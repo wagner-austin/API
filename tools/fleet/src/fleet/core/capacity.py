@@ -474,7 +474,7 @@ def room_for_any(
             "registered project's required tags fit it"
         )
     servable = [
-        project["worker_ram_gb"]
+        project
         for project in fitting
         if project["node"] == node["host"] or not node["budget"]["pinned_checks_only"]
     ]
@@ -483,13 +483,16 @@ def room_for_any(
             f"{FleetErrorCode.NODE_NOT_PINNED.value}: {node['host']} checks only the projects "
             "pinned to it, and no project this runner's tags fit is pinned to it"
         )
+    cheapest = min(servable, key=lambda project: project["worker_ram_gb"])
     # The declaration a registry row holding only the required keys decodes
     # to, so each optional field is the decoder's own default rather than a
-    # second spelling of it here (MCPs board task 1410260c).
+    # second spelling of it here (MCPs board task 1410260c). assess never
+    # reads a suite's duration, so the row carries the cheapest project's
+    # own rather than a number invented for it.
     row: JSONObject = {
-        "worker_ram_gb": min(servable),
+        "worker_ram_gb": cheapest["worker_ram_gb"],
         "minimum_workers": 1,
-        "expected_minutes": 1,
+        "expected_minutes": cheapest["expected_minutes"],
         "required_tags": [],
         "source": None,
         "node": node["host"],
