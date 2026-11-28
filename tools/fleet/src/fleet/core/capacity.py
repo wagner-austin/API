@@ -419,6 +419,18 @@ def job_ceiling(node: NodeConfig, project: ProjectConfig) -> int:
     return max(project["minimum_workers"], -(-spare // share) // project["worker_cores"])
 
 
+def _worker_ram_gb(project: ProjectConfig) -> float:
+    """Order projects by the memory one worker holds, for :func:`room_for_any`.
+
+    Args:
+        project: A registered project.
+
+    Returns:
+        Its ``worker_ram_gb``.
+    """
+    return project["worker_ram_gb"]
+
+
 def room_for_any(
     node: NodeConfig,
     state: NodeState,
@@ -483,7 +495,7 @@ def room_for_any(
             f"{FleetErrorCode.NODE_NOT_PINNED.value}: {node['host']} checks only the projects "
             "pinned to it, and no project this runner's tags fit is pinned to it"
         )
-    cheapest = min(servable, key=lambda project: project["worker_ram_gb"])
+    cheapest = min(servable, key=_worker_ram_gb)
     # The declaration a registry row holding only the required keys decodes
     # to, so each optional field is the decoder's own default rather than a
     # second spelling of it here (MCPs board task 1410260c). assess never
