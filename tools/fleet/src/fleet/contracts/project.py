@@ -138,6 +138,16 @@ class ProjectConfig(TypedDict):
             namespace beside a container started and removed every 4 s (MCPs
             board task 649fcc7a). Optional, because it is the exception:
             absent reads as False, and any value but a boolean is refused.
+        shared_venv: True for a poetry project whose recipe runs with
+            ``VIRTUAL_ENV`` naming one virtualenv per lock on the node, kept
+            in the cache generation and held by one run at a time
+            (:mod:`fleet.core.shared_venv`), instead of installing its lock
+            into the run directory. For a lock that pulls CUDA wheels:
+            MCPs/embed-api unpacked 6.6 to 7.2 GB on every run (MCPs board
+            task 1410260c). Optional: absent reads as False, and any value
+            but a boolean is refused, as is True beside ``loopback_only`` or
+            the ``docker`` tag, whose recipes run where the build's
+            ``VIRTUAL_ENV`` does not reach.
         worker_cores: The CPU cores one worker of this project occupies,
             which :func:`fleet.core.capacity.assess` charges for each worker
             granted against the node's cores and its checks' CPU quota, and
@@ -182,6 +192,7 @@ class ProjectConfig(TypedDict):
     source: ProjectSource | None
     node: str | None
     loopback_only: bool
+    shared_venv: bool
     worker_cores: int
     worker_cores_measurement: str | None
     release_artifact: ReleaseArtifact | None
@@ -268,6 +279,7 @@ def encode_project_config(project: ProjectConfig) -> JSONObject:
         "source": encode_project_source(project["source"]),
         "node": project["node"],
         "loopback_only": project["loopback_only"],
+        "shared_venv": project["shared_venv"],
         "worker_cores": project["worker_cores"],
         "worker_cores_measurement": project["worker_cores_measurement"],
         "release_artifact": encode_release_artifact(project["release_artifact"]),
@@ -310,12 +322,54 @@ def decode_loopback_only(value: JSONValue) -> bool:
             here is a misspelt declaration, and reading it as either answer
             would run the check in a namespace its author did not choose.
     """
+    return _decode_flag(
+        value,
+        field="loopback_only",
+        decides="whether the check runs in a network namespace holding only lo",
+    )
+
+
+def decode_shared_venv(value: JSONValue) -> bool:
+    """Decode a project's optional ``shared_venv``.
+
+    Args:
+        value: The key's value, or None when the key is absent.
+
+    Returns:
+        True for a project whose runs share one virtualenv per lock on a
+        node, False when the key is absent.
+
+    Raises:
+        JSONTypeError: When the value is not a boolean: a string or a number
+            here is a misspelt declaration, and reading it as either answer
+            would share, or not share, a virtualenv its author did not choose.
+    """
+    return _decode_flag(
+        value,
+        field="shared_venv",
+        decides="whether the recipe runs in one virtualenv per lock on the node",
+    )
+
+
+def _decode_flag(value: JSONValue, *, field: str, decides: str) -> bool:
+    """Decode an optional boolean of a project's declaration, absent reading as False.
+
+    Args:
+        value: The key's value, or None when the key is absent.
+        field: The key, named in the refusal.
+        decides: What the flag decides, named in the refusal.
+
+    Returns:
+        The flag, False when the key is absent.
+
+    Raises:
+        JSONTypeError: When the value is not a boolean.
+    """
     if value is None:
         return False
     if not isinstance(value, bool):
         raise JSONTypeError(
-            f"project.loopback_only must be true, false or absent, got {value!r}; it decides "
-            "whether the check runs in a network namespace holding only lo"
+            f"project.{field} must be true, false or absent, got {value!r}; it decides {decides}"
         )
     return value
 
@@ -426,6 +480,15 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
             "and a zero produces one that has already expired when it is taken"
         )
     worker_cores = decode_worker_cores(value.get("worker_cores"))
+    required_tags = decode_required_tags(value.get("required_tags"), field="project.required_tags")
+    loopback_only = decode_loopback_only(value.get("loopback_only"))
+    shared_venv = decode_shared_venv(value.get("shared_venv"))
+    if shared_venv and (loopback_only or NodeTag.DOCKER in required_tags):
+        raise JSONTypeError(
+            "project.shared_venv must not be true beside loopback_only or the docker tag: a "
+            "loopback-only recipe runs through fleet-check-unit and a docker project's as "
+            "execdocker, and the shared virtualenv's VIRTUAL_ENV reaches neither"
+        )
     return ProjectConfig(
         worker_ram_gb=worker_ram_gb,
         minimum_workers=minimum_workers,
@@ -434,12 +497,11 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
             value.get("exclusive_resources"), field="project.exclusive_resources"
         ),
         external_paths=decode_names(value.get("external_paths"), field="project.external_paths"),
-        required_tags=decode_required_tags(
-            value.get("required_tags"), field="project.required_tags"
-        ),
+        required_tags=required_tags,
         source=decode_project_source(value["source"], field="project.source"),
         node=decode_pinned_node(value.get("node")),
-        loopback_only=decode_loopback_only(value.get("loopback_only")),
+        loopback_only=loopback_only,
+        shared_venv=shared_venv,
         worker_cores=worker_cores,
         worker_cores_measurement=decode_worker_cores_measurement(
             value.get("worker_cores_measurement"), worker_cores=worker_cores
@@ -456,6 +518,7 @@ __all__ = [
     "decode_loopback_only",
     "decode_pinned_node",
     "decode_project_config",
+    "decode_shared_venv",
     "decode_worker_cores",
     "decode_worker_cores_measurement",
     "encode_project_config",

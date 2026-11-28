@@ -35,6 +35,9 @@ class Recipe(TypedDict):
             its ``make check`` runs in a network namespace holding only lo
             once its install steps have run in the host's
             (:mod:`fleet.contracts.check_unit`).
+        shared_venv: True when the project declares ``shared_venv``, so its
+            recipe runs with ``VIRTUAL_ENV`` naming the node's virtualenv
+            for its lock (:mod:`fleet.core.shared_venv`).
         artifact: The archive the project declares as its release, which the
             build reads once the recipe ends (:mod:`fleet.core.release_artifact`),
             or None.
@@ -44,13 +47,15 @@ class Recipe(TypedDict):
     install: tuple[InstallStep, ...]
     isolated_docker: bool
     loopback_only: bool
+    shared_venv: bool
     artifact: ReleaseArtifact | None
 
 
 def recipe_for(plan: ProjectConfig, *, path: str, install: tuple[InstallStep, ...]) -> Recipe:
     """The recipe for one project, isolated when it declares the docker tag,
-    in a loopback-only network when it declares ``loopback_only``, and read
-    for its release archive when it declares one.
+    in a loopback-only network when it declares ``loopback_only``, in the
+    node's virtualenv for its lock when it declares ``shared_venv``, and
+    read for its release archive when it declares one.
 
     The one place each declaration becomes what the build does, so the
     queue's lane and the working-tree lane cannot disagree about which builds
@@ -70,6 +75,7 @@ def recipe_for(plan: ProjectConfig, *, path: str, install: tuple[InstallStep, ..
         install=install,
         isolated_docker=NodeTag.DOCKER in plan["required_tags"],
         loopback_only=plan["loopback_only"],
+        shared_venv=plan["shared_venv"],
         artifact=plan["release_artifact"],
     )
 

@@ -71,6 +71,7 @@ from fleet.core.names import (
 from fleet.core.phase_markers import sh_phase_lines
 from fleet.core.release_artifact import sh_artifact_lines
 from fleet.core.run_summary import sh_run_summary_line
+from fleet.core.shared_venv import closes_lock, shared_venv_lines
 from fleet.core.slice_load import (
     CGROUP_ROOT,
     CHECK_CGROUP,
@@ -285,6 +286,7 @@ def build_script(
     isolated_docker: bool,
     agent: str,
     loopback_unit: str | None,
+    shared_venv: bool,
     artifact: ReleaseArtifact | None,
 ) -> str:
     """Ready the tree, run the recipe in the project, write its status last.
@@ -326,6 +328,12 @@ def build_script(
             through ``fleet-check-unit loopback`` in a network namespace
             holding only lo (:mod:`fleet.contracts.check_unit`); None for
             every other project.
+        shared_venv: True for a project that declares ``shared_venv``,
+            whose recipe then runs, once the install steps have, with
+            ``VIRTUAL_ENV`` naming the node's virtualenv for its lock, held
+            by this run alone (:mod:`fleet.core.shared_venv`); the
+            declaration refuses it beside ``loopback_only`` or the docker
+            tag, so a docker project's build never reads it.
         artifact: The project's declared release archive, read into the
             transcript once the recipe ends (:mod:`fleet.core.release_artifact`),
             or None, which prints that none applies. The recipe's check
@@ -392,13 +400,17 @@ def build_script(
         lines.append(
             f'if [ "$status" -ne 0 ]; then {sh_run_summary_line(log)}; {written}; exit 0; fi'
         )
-    lines.append(f"cd '{names.recipe_directory(target, path)}'")
+    recipe = names.recipe_directory(target, path)
+    command = recipe_command(loopback_unit)
+    if shared_venv:
+        lines.extend(shared_venv_lines(recipe=recipe, path=path, log=log))
+        command = closes_lock(command)
+    lines.append(f"cd '{recipe}'")
     lines.extend(sh_slice_load_start_lines(MEASURED_SLICES, CGROUP_ROOT, CHECK_CGROUP))
-    lines.extend(sh_phase_lines(phase=MAKE_TARGET, command=recipe_command(loopback_unit), log=log))
+    lines.extend(sh_phase_lines(phase=MAKE_TARGET, command=command, log=log))
     lines.extend(sh_slice_load_end_lines(MEASURED_SLICES, log, CHECK_CGROUP))
     lines.extend(sh_vm_test_lines(log))
     lines.extend(sh_artifact_lines(log=log, root=target, artifact=artifact, run_as=""))
-    recipe = names.recipe_directory(target, path)
     lines.extend(sh_results_lines(recipe=recipe, target=target))
     lines.append(sh_run_summary_line(log))
     lines.append(written)

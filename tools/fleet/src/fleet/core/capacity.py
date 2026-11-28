@@ -492,6 +492,7 @@ def room_for_any(
         source=None,
         node=node["host"],
         loopback_only=False,
+        shared_venv=False,
         worker_cores=1,
         worker_cores_measurement=None,
         release_artifact=None,

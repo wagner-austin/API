@@ -476,6 +476,7 @@ def launch(
             isolated_docker=recipe["isolated_docker"],
             agent=lease["agent"],
             loopback_unit=loopback_unit(recipe, run_id),
+            shared_venv=recipe["shared_venv"],
             artifact=recipe["artifact"],
         ),
     )
