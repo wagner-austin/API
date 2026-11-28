@@ -42,6 +42,16 @@ and telling them apart meant reading each transcript on its node. Two
 reopens of MCPs task e6c9604f rest on the same gap: a criterion that a
 package completes the step could be decided by no query.
 
+The Python step (MCPs' and API's alike) prints its trial timings before its
+summary or its named error, among them how many mutant trials ran the whole
+suite because coverage recorded no test on their line::
+
+    mutation timing: mutant whole-suite runs=0 seconds=0.000
+
+A check whose decorator mutants each ran a 22 to 45 minute suite stopped at
+its bound (coax-drone's fleet job afb54e6a), and that the routing which ended
+it holds was in the transcript alone (MCPs board task e2231560).
+
 Each pattern is anchored at a line's start, so a test that prints a step's
 line inside an assertion or a diff (``+     "mutation: FAILED: ...``, as the
 step's own suites do) is not read as the step's outcome.
@@ -75,6 +85,20 @@ SPAN: Final[re.Pattern[str]] = re.compile(r"mutation testing (\d+)s of its own (
 HISTORY: Final[re.Pattern[str]] = re.compile(
     r"^mutation: (?:passed|FAILED): \d+ of \d+ mutant\(s\) made in .*; (\d+)s mutation testing, "
     r"(\d+) verdict\(s\) reused from kept history$",
+    re.MULTILINE,
+)
+
+#: The Python step's count of mutant trials that ran the whole suite, which
+#: it prints before its summary or its named error.
+WHOLE_SUITE: Final[re.Pattern[str]] = re.compile(
+    r"^mutation timing: mutant whole-suite runs=(\d+) seconds=", re.MULTILINE
+)
+
+#: The Python step's summary, which names its files as source files where
+#: StrykerJS names src files and osrs-lab's build mutation steps: a check it
+#: ended printed its whole-suite count, so a tail without one lost it.
+PYTHON_SUMMARY: Final[re.Pattern[str]] = re.compile(
+    r"^mutation: (?:passed|FAILED): \d+ of \d+ mutant\(s\) made in \d+ source file\(s\) ",
     re.MULTILINE,
 )
 
@@ -191,6 +215,31 @@ def _reused(tail: str) -> str:
     return f"reused:{history.group(2)}"
 
 
+def _whole_suite(tail: str) -> str:
+    """How many of the ending run's mutant trials ran the whole suite, or the empty string.
+
+    Read off the last whole-suite line before the line the step ended on,
+    and only when no earlier run's ending lies between them, so a count is
+    never reported for a later step that prints none (StrykerJS, PIT).
+
+    Args:
+        tail: The transcript's last lines, colours stripped.
+
+    Returns:
+        ``whole-suite:<count>``; ``whole-suite:unread`` for a Python step's
+        summary whose count the tail does not hold; else ``""``.
+    """
+    ending = _ending(tail)
+    if ending is None:
+        return ""
+    count = _last(WHOLE_SUITE, tail[: ending[0]])
+    if count is not None and _ending(tail[count.end() : ending[0]]) is None:
+        return f"whole-suite:{count.group(1)}"
+    if PYTHON_SUMMARY.match(tail, ending[0]) is None:
+        return ""
+    return f"whole-suite:{UNREAD}"
+
+
 def read_outcome(tail: str) -> str:
     """Read how the mutation step ended off a transcript tail.
 
@@ -240,26 +289,28 @@ def read_mutation(tail: str) -> str:
         step. A step that keeps a history adds a third part,
         ``reused:<count>``, as in ``passed:0/2041,289s,reused:0``; a step
         that keeps none has no reuse to report, so the part is absent rather
-        than unread.
+        than unread. A Python step adds ``whole-suite:<count>``, how many of
+        its mutant trials ran the whole suite, as in
+        ``passed:0/896,unread,whole-suite:0`` (MCPs board task e2231560);
+        a step printing no such count has no part.
     """
     outcome = _outcome(tail)
     span = _span(tail)
     if not (outcome or span):
         return UNREAD
-    reused = _reused(tail)
-    reading = f"{outcome or UNREAD},{span or UNREAD}"
-    if not reused:
-        return reading
-    return f"{reading},{reused}"
+    parts = [outcome or UNREAD, span or UNREAD, _reused(tail), _whole_suite(tail)]
+    return ",".join(part for part in parts if part)
 
 
 __all__ = [
     "HISTORY",
     "NOT_APPLICABLE",
+    "PYTHON_SUMMARY",
     "REFUSAL",
     "SPAN",
     "SUMMARY",
     "UNREAD",
+    "WHOLE_SUITE",
     "read_mutation",
     "read_outcome",
     "read_span",
