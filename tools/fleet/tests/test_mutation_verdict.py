@@ -208,3 +208,109 @@ def test_the_verdict_line_carries_the_field_before_the_results_path() -> None:
         " artifact=unread mutation=failed:8/453,801s/900s stalls=unread containers=unread "
         "results=pendragon:/home/corvis/fleet/stage/logs/MCPs-packages-db-pendragon-1794104941.results"
     )
+
+
+#: Fleet job 97bc70f3, coax-drone at b0e296fe on serendipity
+#: (coax-drone-serendipity-1795872426.log lines 441-454): MCPs' Python step
+#: ran its 896 mutants on five workers, none by the whole suite, and printed
+#: no maketools budget line, so its span is unread (MCPs board task b9bf5690).
+WHOLE_SUITE_TAIL = (
+    ".../check-env/bin/python3 -m mcp_shared_py.mutation lease-bounded --bound-seconds 3600 "
+    "--suite-report exports/verification/pytest.junit.xml\n"
+    "mutation timing: baseline selected runs=138 seconds=487.277\n"
+    "mutation timing: baseline whole-suite runs=0 seconds=0.000\n"
+    "mutation timing: mutant selected runs=1187 seconds=4013.587\n"
+    "mutation timing: mutant whole-suite runs=0 seconds=0.000\n"
+    "mutation timing: slow mutant selected seconds=26.579 calc/budget/dc_link.py:253:69 "
+    "core/ReplaceBinaryOperator_Div_FloorDiv occurrence=3 tests=20\n"
+    "mutation timing: slow baseline selected seconds=23.578 tests=5\n"
+    "mutation: trials ran on 5 worker(s) of the 5 PYTEST_XDIST_AUTO_NUM_WORKERS granted, 4 in a "
+    "detached worktree of HEAD beside the package itself\n"
+    "mutation: the step took 919 s, bounded by the fleet lease of the check that ran it, not by a "
+    "maketools check lock\n"
+    "mutation: 896 mutant(s): 896 run by the tests covering their line, 0 by the whole suite "
+    "(lines run only at import), 0 by no test; 194 more in annotations, parameter markers and "
+    "typing-only decorators are not code\n"
+    "mutation: passed: 0 of 896 mutant(s) made in 13 source file(s) changed against origin/main "
+    "(merge base dbd4af8a6ae33275b4d39c90be939e649e27abca) survived\n"
+)
+
+#: Fleet job afb54e6a, coax-drone at 903f70d7 on loki
+#: (coax-drone-loki-1795780797.log lines 261-270 and 1111, the MUTANT NOT RUN
+#: lines between them left out): one decorator's mutant ran the whole suite
+#: for 2691 s and the step stopped at its bound (MCPs board task b9bf5690).
+OVER_BOUND_TAIL = (
+    "mutation timing: baseline selected runs=13 seconds=546.516\n"
+    "mutation timing: baseline whole-suite runs=1 seconds=1319.661\n"
+    "mutation timing: mutant selected runs=298 seconds=765.287\n"
+    "mutation timing: mutant whole-suite runs=1 seconds=2691.325\n"
+    "mutation timing: slow mutant whole-suite seconds=2691.325 "
+    "calc/budget/quantity_electric.py:208:5 core/RemoveDecorator occurrence=30 tests=0\n"
+    "mutation: the step took 5335 s, bounded by the fleet lease of the check that ran it, not by "
+    "a maketools check lock\n"
+    "mutation: 1160 mutant(s): 1145 run by the tests covering their line, 15 by the whole suite "
+    "(lines run only at import), 0 by no test; 187 more in annotations and parameter markers are "
+    "not code\n"
+    "MUTANT NOT RUN, THE BOUND CAME calc/budget/quantity_electric.py:321:35 "
+    'ReplaceBinaryOperator_Mul_LShift -> "return Charge(self.si * other.si)"\n'
+    "mcp_shared_py.mutation.context.MutationStepError: MUTATION_OVER_BOUND: 299 of the 1160 "
+    "mutant(s) the tests run in 18 source file(s) had been run when the step's 3600 s bound "
+    "came, so 861 were not run, beside 1 already uncaught, each named above; HEAD's bytes are "
+    "back in each file it mutates and its span is recorded. A change too large to mutate inside "
+    "the bound is one to split\n"
+)
+
+
+def test_a_python_step_reads_how_many_mutants_ran_the_whole_suite() -> None:
+    # Board task e2231560: only the transcript said no decorator mutant ran
+    # the whole suite, so no query on the queue's post could decide it.
+    assert read_mutation(WHOLE_SUITE_TAIL) == "passed:0/896,unread,whole-suite:0"
+    assert read_mutation(OVER_BOUND_TAIL) == "error:MUTATION_OVER_BOUND,unread,whole-suite:1"
+
+
+def test_the_whole_suite_count_is_the_mutants_line_s_own() -> None:
+    # The baseline's whole-suite line is not the mutants', and the count is
+    # read, not assumed.
+    baseline = WHOLE_SUITE_TAIL.replace(
+        "baseline whole-suite runs=0 seconds=0.000", "baseline whole-suite runs=7 seconds=1.000"
+    )
+    assert read_mutation(baseline) == "passed:0/896,unread,whole-suite:0"
+    fifteen = WHOLE_SUITE_TAIL.replace(
+        "mutant whole-suite runs=0 seconds=0.000", "mutant whole-suite runs=15 seconds=2691.325"
+    )
+    assert read_mutation(fifteen) == "passed:0/896,unread,whole-suite:15"
+
+
+def test_a_python_summary_whose_timing_the_tail_lost_reads_the_count_unread() -> None:
+    summary = WHOLE_SUITE_TAIL.splitlines()[-1] + "\n"
+    assert read_mutation(summary) == "passed:0/896,unread,whole-suite:unread"
+
+
+def test_the_whole_suite_count_is_read_only_for_the_run_that_ended_the_check() -> None:
+    # StrykerJS ended the check after the Python step: it prints no such
+    # line, so the earlier run's count is not reported as its own.
+    assert read_mutation(WHOLE_SUITE_TAIL + PASSED_TAIL) == "passed:0/275,509s/900s"
+    assert read_mutation(PASSED_TAIL + WHOLE_SUITE_TAIL) == "passed:0/896,509s/900s,whole-suite:0"
+    # A timing line a test printed inside an assertion is not the step's.
+    quoted = '+     "mutation timing: mutant whole-suite runs=4 seconds=1.000",\n'
+    assert read_mutation(quoted + WHOLE_SUITE_TAIL.splitlines()[-1]) == (
+        "passed:0/896,unread,whole-suite:unread"
+    )
+
+
+def test_the_verdict_line_carries_the_whole_suite_count() -> None:
+    judged = verdict.judge(
+        job_id="97bc70f3-e2df-4a6f-920a-848a053276b8",
+        project="coax-drone",
+        sha="b0e296fed4e6ad93c98fb3b80bcd10a2c2dc25d2",
+        node="serendipity",
+        exit_code=0,
+        tail=WHOLE_SUITE_TAIL,
+        ended_unix=1795872162,
+        log_path="/home/corvis/fleet/stage/logs/coax-drone-serendipity-1795872426.log",
+        results_path="/home/corvis/fleet/stage/logs/coax-drone-serendipity-1795872426.results",
+        run_id="coax-drone-serendipity-1795872426",
+        workers=5,
+    )
+    assert judged["mutation"] == "passed:0/896,unread,whole-suite:0"
+    assert " mutation=passed:0/896,unread,whole-suite:0 " in verdict.render_verdict(judged)
