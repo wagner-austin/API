@@ -116,7 +116,7 @@ def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
     return (
         f"venv_key=$(python3 -c \"{KEY_PROGRAM}\" '{recipe}/poetry.lock' "
         f"'{recipe}/pyproject.toml')",
-        f"venvs=\"$tool_cache/{VENVS_DIRECTORY}/{project_directory(path)}\"",
+        f'venvs="$tool_cache/{VENVS_DIRECTORY}/{project_directory(path)}"',
         'mkdir -p "$venvs"',
         'shared_venv="$venvs/$venv_key"',
         f'exec {LOCK_FD}>"$shared_venv.lock"',
