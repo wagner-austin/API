@@ -67,6 +67,7 @@ def _plan() -> ProjectConfig:
         source=None,
         node=None,
         loopback_only=False,
+        shared_venv=False,
         worker_cores=1,
         worker_cores_measurement=None,
         release_artifact=None,

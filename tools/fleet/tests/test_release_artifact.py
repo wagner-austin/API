@@ -138,6 +138,7 @@ class TestTheBuilds:
             isolated_docker=False,
             agent="opus-research-w1-1106",
             loopback_unit=None,
+            shared_venv=False,
             artifact=JAR,
         )
 
@@ -158,6 +159,7 @@ class TestTheBuilds:
             isolated_docker=True,
             agent="opus-research-w1-1106",
             loopback_unit=None,
+            shared_venv=False,
             artifact=JAR,
         ).splitlines()
 

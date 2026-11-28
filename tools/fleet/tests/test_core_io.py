@@ -43,6 +43,7 @@ _PROJECTS = {
         source=None,
         node=None,
         loopback_only=False,
+        shared_venv=False,
         worker_cores=worker_cores,
         worker_cores_measurement=measurement,
         release_artifact=None,

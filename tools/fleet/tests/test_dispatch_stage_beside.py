@@ -148,7 +148,12 @@ def _launch(tmp_path: pathlib.Path, stage_tree: dispatch.TreeStager) -> None:
         stage_tree=stage_tree,
         companions=(),
         recipe=Recipe(
-            path="execution", install=(), isolated_docker=False, loopback_only=False, artifact=None
+            path="execution",
+            install=(),
+            isolated_docker=False,
+            loopback_only=False,
+            shared_venv=False,
+            artifact=None,
         ),
         registry=_registry(tmp_path),
         registry_commit="7973682" + "0" * 33,

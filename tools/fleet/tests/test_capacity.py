@@ -171,6 +171,7 @@ def _project(
         source=None,
         node=node,
         loopback_only=loopback_only,
+        shared_venv=False,
         worker_cores=worker_cores,
         worker_cores_measurement=worker_cores_measurement,
         release_artifact=None,

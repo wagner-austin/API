@@ -27,6 +27,7 @@ def test_every_act_renders_its_script() -> None:
         isolated_docker=False,
         agent="opus-demo-0929",
         loopback_unit=None,
+        shared_venv=False,
         artifact=None,
     )
     assert names.RESULT_NAME in dialect.result_script("/s/run")

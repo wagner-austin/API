@@ -44,6 +44,7 @@ def test_preparation_and_recipe_receive_the_same_workspace(
         isolated_docker=False,
         agent="gpt6-deploy-1005",
         loopback_unit=None,
+        shared_venv=False,
         artifact=None,
     )
     result = subprocess.run(["/bin/sh"], input=body, text=True, capture_output=True, check=True)
@@ -78,6 +79,7 @@ def test_the_recipe_reads_the_booked_memory_as_the_double_admission_weighed(
         isolated_docker=False,
         agent="opus-mcps-1125-8f88",
         loopback_unit=None,
+        shared_venv=False,
         artifact=None,
     )
     subprocess.run(["/bin/sh"], input=body, text=True, capture_output=True, check=True)

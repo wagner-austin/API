@@ -73,6 +73,7 @@ def _isolated(
         isolated_docker=True,
         agent="opus-demo-0929",
         loopback_unit=None,
+        shared_venv=False,
         artifact=None,
     )
 
@@ -96,6 +97,7 @@ def _plan(required_tags: tuple[NodeTag, ...]) -> ProjectConfig:
         source=None,
         node=None,
         loopback_only=False,
+        shared_venv=False,
         worker_cores=1,
         worker_cores_measurement=None,
         release_artifact=None,
@@ -265,6 +267,7 @@ def test_a_docker_project_that_declares_loopback_only_is_refused_by_name() -> No
             isolated_docker=True,
             agent="opus-demo-0929",
             loopback_unit="fleet-slime-lavender-1792900000",
+            shared_venv=False,
             artifact=None,
         )
 
@@ -287,6 +290,7 @@ def test_the_recipe_is_isolated_exactly_when_the_project_declares_docker(
         install=(NPM_CI,),
         isolated_docker=isolated,
         loopback_only=False,
+        shared_venv=False,
         artifact=None,
     )
     assert recipe.working_tree_recipe("libs/x", _plan(tags))["isolated_docker"] is isolated

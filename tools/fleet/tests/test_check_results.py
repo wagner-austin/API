@@ -153,6 +153,7 @@ def test_the_build_copies_after_the_recipe_and_before_its_last_two_lines() -> No
         isolated_docker=False,
         agent="opus-demo-0929",
         loopback_unit=None,
+        shared_venv=False,
         artifact=None,
     ).splitlines()
 

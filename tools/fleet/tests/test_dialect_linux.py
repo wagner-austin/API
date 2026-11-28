@@ -106,6 +106,7 @@ def _build(
         isolated_docker=False,
         agent="opus-demo-0929",
         loopback_unit=loopback_unit,
+        shared_venv=False,
         artifact=None,
     )
 
@@ -151,6 +152,7 @@ class TestBuildScript:
                 isolated_docker=False,
                 agent="Opus Demo",
                 loopback_unit=None,
+                shared_venv=False,
                 artifact=None,
             )
 
