@@ -33,10 +33,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from platform_core.errors import AppError, FleetErrorCode
+from platform_core.json_utils import JSONObject
 
 from fleet.contracts.budget import NodeBudget, admissible_workers
 from fleet.contracts.node import NodeConfig, NodeState
-from fleet.contracts.project import ProjectConfig, run_ram_gb
+from fleet.contracts.project import ProjectConfig, decode_project_config, run_ram_gb
 from fleet.contracts.tags import NodeTag, missing_tags
 from fleet.contracts.width_offer import WidthOffer
 from fleet.core.live_clause import live_clause
@@ -482,24 +483,18 @@ def room_for_any(
             f"{FleetErrorCode.NODE_NOT_PINNED.value}: {node['host']} checks only the projects "
             "pinned to it, and no project this runner's tags fit is pinned to it"
         )
-    default_tenant = ProjectConfig(
-        worker_ram_gb=min(servable),
-        minimum_workers=1,
-        expected_minutes=1,
-        exclusive_resources=(),
-        external_paths=(),
-        required_tags=(),
-        source=None,
-        node=node["host"],
-        loopback_only=False,
-        shared_venv=False,
-        worker_cores=1,
-        worker_cores_measurement=None,
-        release_artifact=None,
-        mutation_checker=None,
-        host_target=None,
-    )
-    verdict = assess(node, state, default_tenant, tags)
+    # The declaration a registry row holding only the required keys decodes
+    # to, so each optional field is the decoder's own default rather than a
+    # second spelling of it here (MCPs board task 1410260c).
+    row: JSONObject = {
+        "worker_ram_gb": min(servable),
+        "minimum_workers": 1,
+        "expected_minutes": 1,
+        "required_tags": [],
+        "source": None,
+        "node": node["host"],
+    }
+    verdict = assess(node, state, decode_project_config(row), tags)
     if verdict["code"] is None:
         return None
     return f"{verdict['code'].value}: {verdict['reason']}"
