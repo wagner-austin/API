@@ -39,7 +39,6 @@ from fleet.contracts.source import InstallStep
 from fleet.contracts.workspace import decode_fleet_workspace
 from fleet.core import dialect, names, recipe
 from fleet.core.shared_venv import (
-    LOCK_FD,
     MADE_MARKER,
     ROOT_PROJECT_DIRECTORY,
     VENVS_DIRECTORY,
@@ -160,7 +159,9 @@ class TestTheBuild:
         assert installed < first
         assert lines[first : first + len(rendered)] == rendered
         assert lines.index(f"cd '{project}'") > first + len(rendered) - 1
-        assert f"make check {LOCK_FD}>&- >> '{log}' 2>&1" in lines
+        # Descriptor 9 is opened on the lock, locked, and closed for the recipe.
+        assert rendered[4:6] == ['exec 9>"$shared_venv.lock"', "flock 9"]
+        assert f"make check 9>&- >> '{log}' 2>&1" in lines
 
     def test_a_project_that_does_not_declare_it_sets_no_virtualenv(self) -> None:
         lines = _build(shared=False, install=())
