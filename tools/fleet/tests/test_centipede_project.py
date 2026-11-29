@@ -3,7 +3,7 @@
 centipede (wagner-austin/centipede) is one game at its root, and its make
 check ends in the StrykerJS mutation step MCPs keeps in
 mcp-shared/src/mutation (MCPs board task ebf8750b), run from ``../MCPs`` as
-``mutation lease-bounded --bound-seconds 900 --fleet-project centipede``
+``mutation fleet --fleet-project centipede``
 with no copy in centipede. So the row carries MCPs as a companion and installs
 MCPs' npm workspace with MCPs' own fleet-prepare ``install`` step, the one the
 personal wiki's row runs, before centipede's ``npm ci``: tsx, StrykerJS
@@ -26,6 +26,7 @@ finished, 625 MB, and that plus 0.25 GB, 0.86 GB rounded up to 0.87.
 from __future__ import annotations
 
 from fleet.contracts.mutation_checker import MutationChecker
+from fleet.contracts.project import run_ram_gb
 from fleet.contracts.source import InstallStep, ProjectCompanion, ProjectSource
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import decode_fleet_workspace, require_project
@@ -70,3 +71,19 @@ def test_the_mutation_checker_is_the_measured_cap_with_its_margin() -> None:
     assert project["mutation_checker"] == MutationChecker(
         heap_mb=625, ram_gb=0.87, measurement=MEASURED
     )
+
+
+def test_every_grant_books_the_observed_complete_process_group_peak() -> None:
+    """A small worker grant cannot book less than the browser run already held.
+
+    Sedona's loopback cgroup memory.peak read 4,976,304,128 bytes on
+    2026-11-29 at 15:55:54 UTC and again at 16:28 UTC, while fleet job
+    f18c19dc ran centipede a2d81ae with two Chromium files concurrently.
+    The group includes Node, Vite, Chromium and charged cache. The run was
+    still active, so this is an observed lower bound, not its final peak.
+    Its nine-worker grant booked only 4.5 GiB. Board task 3a94f992.
+    """
+    project = require_project(decode_fleet_workspace(shipped_document()), "centipede")
+    for extra in range(65):
+        workers = project["minimum_workers"] + extra
+        assert run_ram_gb(project, workers) * 1024**3 >= 4_976_304_128
