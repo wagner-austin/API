@@ -1,4 +1,4 @@
-"""The memory a project's mutation step charges each StrykerJS test runner, as the registry declares.
+"""The memory a project's mutation step charges each StrykerJS test runner, as declared.
 
 Board task 0d315e08. A project's mutation step (MCPs
 ``mcp-shared/src/mutation``) runs StrykerJS, which starts ``floor(c/2)``

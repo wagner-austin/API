@@ -1,4 +1,4 @@
-"""A project's mutation step memory, declared in the registry (MCPs board task 330b0465, board task 0d315e08).
+"""A project's mutation step memory, as the registry declares it (board tasks 330b0465, 0d315e08).
 
 Each booking below is worked by hand from the rule: a run is booked its
 workers times ``worker_ram_gb``, or, for a project that declares a mutation
@@ -162,7 +162,7 @@ class TestTheStep:
     def test_one_half_without_the_other_is_refused_by_name(
         self, checker: JSONValue, runner: JSONValue, missing: str
     ) -> None:
-        with pytest.raises(JSONTypeError, match=f"project.{missing} is absent beside"):
+        with pytest.raises(JSONTypeError, match=rf"project\.{missing} is absent beside"):
             decode_mutation_step(checker, runner)
 
     def test_the_floor_is_one_checker_beside_stryker_and_one_runner(self) -> None:
@@ -200,7 +200,7 @@ class TestTheStep:
         assert encode_project_config(bare)["mutation_runner"] is None
 
     def test_a_row_with_a_checker_and_no_runner_is_refused(self) -> None:
-        with pytest.raises(JSONTypeError, match="project.mutation_runner is absent beside"):
+        with pytest.raises(JSONTypeError, match=r"project\.mutation_runner is absent beside"):
             decode_project_config(_project(mutation_checker=DECLARED))
 
     def test_minimum_workers_is_not_held_against_the_floor(self) -> None:
