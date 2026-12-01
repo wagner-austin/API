@@ -47,7 +47,7 @@ _PROJECTS = {
         worker_cores=worker_cores,
         worker_cores_measurement=measurement,
         release_artifact=None,
-        mutation_checker=None,
+        mutation=None,
         host_target=None,
     )
     for project, worker_ram_gb, minimum_workers, worker_cores, measurement in (

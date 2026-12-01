@@ -20,9 +20,10 @@ So a project declares ``heap_mb``, the cap the step passes as
 ``ram_gb``, what the step charges a checker against the check's grant: the
 cap and the memory V8 holds beside its heap.
 
-The step's smallest run is StrykerJS's own process, one test runner and one
-checker, the first two charged one worker each, then its own process and two
-runners once the checker is freed: :func:`mutation_floor_gb`.
+The step's smallest run is StrykerJS's own process, charged one worker, one
+test runner, charged its declared ``mutation_runner``
+(:mod:`fleet.contracts.mutation_runner`), and one checker, then its own
+process and two runners once the checker is freed: :func:`mutation_floor_gb`.
 Admission books a run of a project that declares a checker at no less than
 that floor, whatever its workers
 (:func:`~fleet.contracts.project.run_ram_gb`), and refuses a node whose
@@ -46,16 +47,17 @@ from platform_core.json_utils import (
 )
 from typing_extensions import ReadOnly, TypedDict
 
+from fleet.contracts.mutation_runner import (
+    MutationRunner,
+    decode_mutation_runner,
+    encode_mutation_runner,
+)
+
 #: The fields a declaration carries, exactly.
 MUTATION_CHECKER_FIELDS: frozenset[str] = frozenset({"heap_mb", "ram_gb", "measurement"})
 
 #: Megabytes in the gigabyte ``ram_gb`` counts, as V8 counts ``--max-old-space-size``.
 MB_PER_GB = 1024
-
-#: The processes of the step's smallest run charged one worker each beside its
-#: checker, or beside the second runner that follows it: StrykerJS's own
-#: process and one test runner (a vitest host with one fork).
-WORKERS_BESIDE_ONE_CHECKER = 2
 
 
 class MutationChecker(TypedDict):
@@ -75,7 +77,20 @@ class MutationChecker(TypedDict):
     measurement: ReadOnly[str]
 
 
-def mutation_floor_gb(checker: MutationChecker, *, worker_ram_gb: float) -> float:
+class MutationStep(TypedDict):
+    """A project's mutation step: what its checkers and its test runners are charged.
+
+    Attributes:
+        checker: One TypeScript checker's heap cap and charge.
+        runner: One test runner's charge
+            (:mod:`fleet.contracts.mutation_runner`).
+    """
+
+    checker: ReadOnly[MutationChecker]
+    runner: ReadOnly[MutationRunner]
+
+
+def mutation_floor_gb(step: MutationStep, *, worker_ram_gb: float) -> float:
     """The least memory the mutation step can run in.
 
     StrykerJS's smallest run, at concurrency 2, holds its own process, one
@@ -83,14 +98,62 @@ def mutation_floor_gb(checker: MutationChecker, *, worker_ram_gb: float) -> floa
     runners once the checker is freed, so it peaks at the larger phase.
 
     Args:
-        checker: The project's declared checker.
+        step: The project's declared checker and runner.
         worker_ram_gb: The project's memory per test worker, charged for
-            StrykerJS's own process and for each test runner.
+            StrykerJS's own process.
 
     Returns:
-        ``max(checker.ram_gb, worker_ram_gb) + 2 x worker_ram_gb``.
+        ``worker_ram_gb + runner.ram_gb + max(checker.ram_gb, runner.ram_gb)``.
     """
-    return max(checker["ram_gb"], worker_ram_gb) + WORKERS_BESIDE_ONE_CHECKER * worker_ram_gb
+    runner_gb = step["runner"]["ram_gb"]
+    return worker_ram_gb + runner_gb + max(step["checker"]["ram_gb"], runner_gb)
+
+
+def decode_mutation_step(checker: JSONValue, runner: JSONValue) -> MutationStep | None:
+    """Decode a project's mutation step from its two keys.
+
+    Args:
+        checker: The row's ``mutation_checker``, or None when absent.
+        runner: The row's ``mutation_runner``, or None when absent.
+
+    Returns:
+        The step, or None for a row that declares neither.
+
+    Raises:
+        JSONTypeError: When the row declares one key without the other, or
+            from :func:`decode_mutation_checker` and
+            :func:`~fleet.contracts.mutation_runner.decode_mutation_runner`.
+    """
+    decoded_checker = decode_mutation_checker(checker)
+    decoded_runner = decode_mutation_runner(runner)
+    if decoded_checker is None and decoded_runner is None:
+        return None
+    if decoded_checker is None or decoded_runner is None:
+        missing = "mutation_runner" if decoded_runner is None else "mutation_checker"
+        raise JSONTypeError(
+            f"project.{missing} is absent beside the other half of the mutation step; a "
+            "project whose check runs the step declares what its checker and its test runner "
+            "are each charged, from a measured run, and no default stands in for either"
+        )
+    return MutationStep(checker=decoded_checker, runner=decoded_runner)
+
+
+def encode_mutation_step(step: MutationStep | None) -> JSONObject:
+    """Encode a project's mutation step as its row's two keys.
+
+    Args:
+        step: The step, or None.
+
+    Returns:
+        ``mutation_checker`` and ``mutation_runner``, each None for a project
+        that declares no step.
+    """
+    if step is None:
+        return {"mutation_checker": None, "mutation_runner": None}
+    return {
+        "mutation_checker": encode_mutation_checker(step["checker"]),
+        "mutation_runner": encode_mutation_runner(step["runner"]),
+    }
 
 
 def decode_mutation_checker(value: JSONValue) -> MutationChecker | None:

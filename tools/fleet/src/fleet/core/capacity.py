@@ -382,8 +382,8 @@ def _booked_verdict(
                 f"{node['budget']['reserved_ram_gb']:.1f} GB{live_clause(state)}, under the "
                 f"{booked:.2f} GB a run of this project is booked whatever its workers: its "
                 "mutation step's smallest run, one TypeScript checker beside StrykerJS and one "
-                "test runner (project.mutation_checker). It takes the next job when that much "
-                "is free."
+                "test runner (project.mutation_checker, project.mutation_runner). It takes the "
+                "next job when that much is free."
             ),
         )
     return DispatchVerdict(workers=workers, code=None, reason="")
