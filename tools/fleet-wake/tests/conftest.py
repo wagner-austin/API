@@ -169,7 +169,7 @@ def write_fleet_workspace(tmp_path: pathlib.Path, *, project: str) -> pathlib.Pa
             # NO RELEASE ARCHIVE, SPELLED OUT: the bridge packages nothing a
             # host runs (MCPs board task 0c8ace8d).
             release_artifact=None,
-            mutation_checker=None,
+            mutation=None,
             host_target=None,
         )
     )
