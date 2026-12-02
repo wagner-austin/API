@@ -102,8 +102,10 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # 82 since MCPs/packages/claude-hooks-linux, whose live watcher cases run
     # a built taskboard and mcp-proxy (MCPs board task c35a9ac3). 83 since
     # MCPs/packages/council-inventory, the independent inventory of every
-    # council's published records (MCPs board task ed80074e).
-    assert len(prepared) == 83
+    # council's published records (MCPs board task ed80074e). 84 since
+    # MCPs/books-mcp, Corvis Books' editions and verbatim chunks (MCPs board
+    # task 9b3c338a).
+    assert len(prepared) == 84
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(
