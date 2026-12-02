@@ -28,14 +28,14 @@ import subprocess
 from typing import Final
 
 import pytest
-from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue
+from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue, load_json_str
 
 from fleet.contracts.project import (
     decode_project_config,
     decode_shared_venv,
     encode_project_config,
 )
-from fleet.contracts.source import InstallStep
+from fleet.contracts.source import InstallStep, decode_install
 from fleet.contracts.workspace import decode_fleet_workspace
 from fleet.core import dialect, names, recipe
 from fleet.core.phase_markers import PHASE_MARKER
@@ -203,6 +203,22 @@ class TestTheBuild:
         assert install_order(steps, shared_venv=False) == (steps, ())
         assert install_order((), shared_venv=True) == ((), ())
         assert DEPS_PHASE == "deps"
+
+    def test_a_decoded_deps_step_is_found_by_its_phase_s_text_alone(self) -> None:
+        # Decoded as the registry is read, each phase is a string of its own, not
+        # the interned literal, and "browsers" sorts before "deps" yet stays out.
+        document = load_json_str(
+            '[{"phase": "browsers", "argv": ["make", "browsers"]},'
+            ' {"phase": "deps", "argv": ["poetry", "-C", "a", "install"]},'
+            ' {"phase": "install", "argv": ["make", "prepare"]}]'
+        )
+        browsers, sync, prepare = decode_install(document, field="install")
+
+        assert sync["phase"] is not DEPS_PHASE
+        assert install_order((browsers, sync, prepare), shared_venv=True) == (
+            (browsers, prepare),
+            (sync,),
+        )
 
     def test_a_project_that_does_not_declare_it_sets_no_virtualenv(self) -> None:
         lines = _build(shared=False, install=())
