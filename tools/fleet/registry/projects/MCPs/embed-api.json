@@ -7,7 +7,20 @@
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
     "path": "embed-api",
-    "install": [],
+    "install": [
+      {
+        "phase": "deps",
+        "argv": [
+          "poetry",
+          "-C",
+          "embed-api",
+          "install",
+          "--no-cache",
+          "--with",
+          "dev"
+        ]
+      }
+    ],
     "companions": []
   }
 }

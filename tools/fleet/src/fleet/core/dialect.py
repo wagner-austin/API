@@ -71,7 +71,7 @@ from fleet.core.names import (
 from fleet.core.phase_markers import sh_phase_lines
 from fleet.core.release_artifact import sh_artifact_lines
 from fleet.core.run_summary import sh_run_summary_line
-from fleet.core.shared_venv import closes_lock, shared_venv_lines
+from fleet.core.shared_venv import closes_lock, install_order, shared_venv_lines
 from fleet.core.slice_load import (
     CGROUP_ROOT,
     CHECK_CGROUP,
@@ -275,6 +275,29 @@ def digest_script(target: str) -> str:
     return f"{PROLOGUE}sha256sum '{target}/{names.ARCHIVE_NAME}' | cut -d ' ' -f 1\n"
 
 
+def _install_step_lines(step: InstallStep, *, log: str, written: str, in_venv: bool) -> list[str]:
+    """One declared install step: echoed, timed as its phase, and ending the run on failure.
+
+    Args:
+        step: The step, its argv run at the export's root.
+        log: The run's transcript.
+        written: The line that writes the run's status to its result file.
+        in_venv: True for a step run inside the shared virtualenv, whose
+            command then runs with the lock's descriptor closed, as the
+            recipe's does (:func:`~fleet.core.shared_venv.closes_lock`).
+
+    Returns:
+        The step's ``sh`` lines.
+    """
+    command = " ".join(step["argv"])
+    run = closes_lock(command) if in_venv else command
+    return [
+        f"printf '$ %s\\n' '{command}' >> '{log}'",
+        *sh_phase_lines(phase=step["phase"], command=run, log=log),
+        f'if [ "$status" -ne 0 ]; then {sh_run_summary_line(log)}; {written}; exit 0; fi',
+    ]
+
+
 def build_script(
     *,
     target: str,
@@ -331,7 +354,10 @@ def build_script(
         shared_venv: True for a project that declares ``shared_venv``,
             whose recipe then runs, once the install steps have, with
             ``VIRTUAL_ENV`` naming the node's virtualenv for its lock, held
-            by this run alone (:mod:`fleet.core.shared_venv`); the
+            by this run alone (:mod:`fleet.core.shared_venv`). Its ``deps``
+            steps run after the others, inside that virtualenv, so the
+            sync they declare fills the one the recipe reads before the
+            check's clock starts; the
             declaration refuses it beside ``loopback_only`` or the docker
             tag, so a docker project's build never reads it.
         artifact: The project's declared release archive, read into the
@@ -393,17 +419,15 @@ def build_script(
         f"export {' '.join(BUILD_EXPORTS)}",
         f"cd '{target}'",
     ]
-    for step in install:
-        command = " ".join(step["argv"])
-        lines.append(f"printf '$ %s\\n' '{command}' >> '{log}'")
-        lines.extend(sh_phase_lines(phase=step["phase"], command=command, log=log))
-        lines.append(
-            f'if [ "$status" -ne 0 ]; then {sh_run_summary_line(log)}; {written}; exit 0; fi'
-        )
+    before, inside = install_order(install, shared_venv=shared_venv)
+    for step in before:
+        lines.extend(_install_step_lines(step, log=log, written=written, in_venv=False))
     recipe = names.recipe_directory(target, path)
     command = recipe_command(loopback_unit)
     if shared_venv:
         lines.extend(shared_venv_lines(recipe=recipe, path=path, log=log))
+        for step in inside:
+            lines.extend(_install_step_lines(step, log=log, written=written, in_venv=True))
         command = closes_lock(command)
     lines.append(f"cd '{recipe}'")
     lines.extend(sh_slice_load_start_lines(MEASURED_SLICES, CGROUP_ROOT, CHECK_CGROUP))

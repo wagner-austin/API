@@ -38,24 +38,18 @@ from fleet.contracts.project import (
 from fleet.contracts.source import InstallStep
 from fleet.contracts.workspace import decode_fleet_workspace
 from fleet.core import dialect, names, recipe
+from fleet.core.phase_markers import PHASE_MARKER
 from fleet.core.shared_venv import (
+    DEPS_PHASE,
     MADE_MARKER,
     ROOT_PROJECT_DIRECTORY,
     VENVS_DIRECTORY,
     closes_lock,
+    install_order,
     project_directory,
     shared_venv_lines,
 )
-from tests._registry import shipped_document
-
-#: The registry's projects whose locks pull torch's CUDA wheels from the cu128
-#: index, each read from its MCPs pyproject.toml on 2026-11-28.
-CUDA_PROJECTS: Final = (
-    "MCPs/doc-extract-api",
-    "MCPs/embed-api",
-    "MCPs/transcriber-api",
-    "MCPs/voice-call",
-)
+from tests._registry import CUDA_PROJECTS, shipped_document
 
 #: The export a run is staged to.
 TARGET: Final = "/home/corvis/fleet/stage/MCPs-embed-api-pendragon-1795900000"
@@ -162,6 +156,53 @@ class TestTheBuild:
         # Descriptor 9 is opened on the lock, locked, and closed for the recipe.
         assert rendered[4:6] == ['exec 9>"$shared_venv.lock"', "flock 9"]
         assert f"make check 9>&- >> '{log}' 2>&1" in lines
+
+    def test_its_deps_steps_sync_inside_the_virtualenv_before_the_check_s_clock(self) -> None:
+        # MCPs board task e486b11b: voice-call's check on sedona spent 400 of its
+        # 411 s filling a cold virtualenv inside the clock (fleet job 84376b52).
+        prepare = InstallStep(phase="install", argv=("make", "-s", "-C", "scripts/fleet-prepare"))
+        sync = InstallStep(
+            phase="deps", argv=("poetry", "-C", "embed-api", "install", "--with", "dev")
+        )
+        lines = _build(shared=True, install=(sync, prepare))
+        log = names.log_path(TARGET)
+        project = names.recipe_directory(TARGET, "embed-api")
+        rendered = list(shared_venv_lines(recipe=project, path="embed-api", log=log))
+
+        prepared = lines.index(f"make -s -C scripts/fleet-prepare >> '{log}' 2>&1")
+        locked = lines.index(rendered[0])
+        exported = lines.index("export VIRTUAL_ENV")
+        synced = lines.index(f"poetry -C embed-api install --with dev 9>&- >> '{log}' 2>&1")
+        entered = lines.index(f"cd '{project}'")
+        checked = lines.index(f"make check 9>&- >> '{log}' 2>&1")
+        # Declared first, the sync still runs after every other step and after the
+        # virtualenv is locked and exported, and before the recipe's clock starts.
+        assert prepared < locked < exported < synced < entered < checked
+        started = f"printf '{PHASE_MARKER} %s started %s\\n' 'deps' "
+        assert [line for line in lines[exported:synced] if line.startswith(started)] != []
+        echoed = f"printf '$ %s\\n' 'poetry -C embed-api install --with dev' >> '{log}'"
+        assert lines.count(echoed) == 1
+
+    def test_a_project_that_does_not_declare_it_runs_its_deps_steps_in_declared_order(self) -> None:
+        sync = InstallStep(phase="deps", argv=("poetry", "-C", "libs/a", "sync", "--with", "dev"))
+        prepare = InstallStep(phase="install", argv=("make", "-s", "-C", "scripts/fleet-prepare"))
+        lines = _build(shared=False, install=(sync, prepare))
+        log = names.log_path(TARGET)
+
+        synced = lines.index(f"poetry -C libs/a sync --with dev >> '{log}' 2>&1")
+        assert synced < lines.index(f"make -s -C scripts/fleet-prepare >> '{log}' 2>&1")
+        assert not [line for line in lines if "VIRTUAL_ENV" in line or "9>&-" in line]
+
+    def test_the_steps_are_split_around_the_virtualenv_only_for_a_shared_project(self) -> None:
+        first = InstallStep(phase="deps", argv=("poetry", "-C", "a", "install"))
+        prepare = InstallStep(phase="install", argv=("make", "prepare"))
+        second = InstallStep(phase="deps", argv=("poetry", "-C", "a", "run", "true"))
+        steps = (first, prepare, second)
+
+        assert install_order(steps, shared_venv=True) == ((prepare,), (first, second))
+        assert install_order(steps, shared_venv=False) == (steps, ())
+        assert install_order((), shared_venv=True) == ((), ())
+        assert DEPS_PHASE == "deps"
 
     def test_a_project_that_does_not_declare_it_sets_no_virtualenv(self) -> None:
         lines = _build(shared=False, install=())

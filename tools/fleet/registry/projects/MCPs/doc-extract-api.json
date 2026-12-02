@@ -46,6 +46,18 @@
           "test-database",
           "CONTAINER=corvis-fleet-testdb"
         ]
+      },
+      {
+        "phase": "deps",
+        "argv": [
+          "poetry",
+          "-C",
+          "doc-extract-api",
+          "install",
+          "--no-cache",
+          "--with",
+          "dev"
+        ]
       }
     ],
     "companions": []

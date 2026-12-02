@@ -44,6 +44,18 @@
           "test-database",
           "CONTAINER=corvis-fleet-testdb"
         ]
+      },
+      {
+        "phase": "deps",
+        "argv": [
+          "poetry",
+          "-C",
+          "voice-call",
+          "install",
+          "--no-cache",
+          "--with",
+          "dev"
+        ]
       }
     ],
     "companions": []

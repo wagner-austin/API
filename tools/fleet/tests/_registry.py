@@ -30,6 +30,18 @@ from tests._egress_fixtures import REACHED
 #: The registry this commit ships, beside the tests.
 SHIPPED_REGISTRY: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parents[1] / "registry"
 
+#: The registry's projects whose locks pull torch's CUDA wheels from the cu128
+#: index, each read from its MCPs pyproject.toml on 2026-11-28 (MCPs board task
+#: 1410260c); on 2026-12-02 each poetry.lock held 17 ``nvidia-*``, ``torch`` and
+#: ``triton`` entries and no other MCPs lock held one (MCPs board task e486b11b).
+#: No MCPs checkout is beside this one where the suite runs, so they are pinned.
+CUDA_PROJECTS: Final = (
+    "MCPs/doc-extract-api",
+    "MCPs/embed-api",
+    "MCPs/transcriber-api",
+    "MCPs/voice-call",
+)
+
 
 def shipped_document() -> JSONObject:
     """The shipped registry, assembled.
@@ -130,6 +142,7 @@ def write_registry(directory: pathlib.Path, document: JSONObject) -> pathlib.Pat
 
 
 __all__ = [
+    "CUDA_PROJECTS",
     "SHIPPED_REGISTRY",
     "idle_state",
     "shipped_document",

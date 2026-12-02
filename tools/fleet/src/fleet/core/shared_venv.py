@@ -48,14 +48,28 @@ run holds, so a node keeps one per lock in use. The lock files stay, since
 removing one a waiting run has opened would let a third run lock a new file
 of the same name beside it.
 
-THE INSTALL STEPS RUN WITHOUT IT. ``VIRTUAL_ENV`` is exported after the
-project's declared install steps, which run maketools at the tree's root,
-and only the recipe sees it.
+THE INSTALL STEPS RUN WITHOUT IT, BUT THE SYNC RUNS INSIDE IT. ``VIRTUAL_ENV``
+is exported after the project's declared install steps, which run maketools
+at the tree's root, so they never see it. Its ``deps`` steps alone
+(:data:`DEPS_PHASE`) run after it, under the lock, so the sync they declare
+fills the virtualenv the recipe then reads, timed as their own phase and
+outside the check's clock (MCPs board task e486b11b). Before, a cold
+virtualenv was filled by the recipe's own install inside the clock:
+MCPs/voice-call's check on sedona ran 411 s of its 300 s budget, 400 s of it
+setting up torch 2.10.0+cu128 and the nvidia-* wheels and 10 s the suite
+(fleet job 84376b52). A ``deps`` step run before the virtualenv is exported
+would sync an in-project ``.venv`` the recipe never reads.
 """
 
 from __future__ import annotations
 
 from typing import Final
+
+from fleet.contracts.source import InstallStep
+
+#: The install phase a ``shared_venv`` project syncs its lock in, run inside
+#: the shared virtualenv rather than before it.
+DEPS_PHASE: Final = "deps"
 
 #: Where the shared virtualenvs live, inside the run's cache generation.
 VENVS_DIRECTORY: Final = "venvs"
@@ -142,6 +156,25 @@ def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
     )
 
 
+def install_order(
+    install: tuple[InstallStep, ...], *, shared_venv: bool
+) -> tuple[tuple[InstallStep, ...], tuple[InstallStep, ...]]:
+    """Split a project's install steps around its shared virtualenv.
+
+    Args:
+        install: The project's declared install steps, in order.
+        shared_venv: Whether the project declares ``shared_venv``.
+
+    Returns:
+        The steps run before the virtualenv is locked and exported, then
+        those run inside it: a ``shared_venv`` project's :data:`DEPS_PHASE`
+        steps, each in its declared order. Every step of any other project
+        runs before.
+    """
+    inside = tuple(step for step in install if shared_venv and step["phase"] == DEPS_PHASE)
+    return tuple(step for step in install if step not in inside), inside
+
+
 def closes_lock(command: str) -> str:
     """The recipe's command with the run's lock descriptor closed for it.
 
@@ -155,6 +188,7 @@ def closes_lock(command: str) -> str:
 
 
 __all__ = [
+    "DEPS_PHASE",
     "KEY_LENGTH",
     "KEY_PROGRAM",
     "LOCK_FD",
@@ -162,6 +196,7 @@ __all__ = [
     "ROOT_PROJECT_DIRECTORY",
     "VENVS_DIRECTORY",
     "closes_lock",
+    "install_order",
     "project_directory",
     "shared_venv_lines",
 ]
