@@ -193,12 +193,14 @@ rule by reading the diff.
   commit's `src`; one that passes there does not test the change.
   Enforcement: `tools/fleet` runs the new tests at the parent and fails on any
   that pass (board task 8c8dfa18).
-- **Changed code survives no mutant.** The `src` a commit changes is mutation
-  tested and every mutant fails a test; a survivor is killed by a test or,
-  when it changes nothing observable, removed by rewriting the code. An
-  ignore list, a pragma or a narrowed mutation scope is an exemption list.
-  Enforcement: the mutation step in every package's `make check`, piloted on
-  `libs/platform_core` and `tools/fleet` (board task e52e5148).
+- **Coverage stays required; mutation is optional.** Apply the operator's
+  2026-12-02 amendment in `~/PROJECTS/MCPs/CODING_PROMPT.md`: the complete
+  required check finishes within five minutes at existing coverage
+  thresholds. Exhaustive mutation is not part of mandatory validation.
+  Use explicit targeted mutation diagnostics when useful for important
+  logic, reporting scope and survivors. Omission is not a zero-survivor
+  result. Fix slow and redundant tests without moving required work
+  outside the five-minute budget.
 - **Expected values come from outside the code under test**: worked by hand,
   cited from a published source, read off real data, or computed by a simpler
   reference; never pasted from the function's own output. The tell is a long
