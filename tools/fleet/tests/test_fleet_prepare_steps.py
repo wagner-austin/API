@@ -127,6 +127,13 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     instagram = decode_fleet_workspace(shipped_document())["projects"]["MCPs/instagram-mcp"]
     assert instagram["exclusive_resources"] == ("corvis-fleet-testdb",)
     assert NodeTag.TESTDB in instagram["required_tags"]
+    # MCPs board task 5d0b7ad8: books-mcp's suite runs its tools against
+    # corvis_test; on pendragon, which holds no test database, fleet job
+    # 35113553 stopped at corvis-db's global setup with no test run.
+    assert prepared["MCPs/books-mcp"] == prepared["MCPs/instagram-mcp"]
+    books = decode_fleet_workspace(shipped_document())["projects"]["MCPs/books-mcp"]
+    assert books["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert NodeTag.TESTDB in books["required_tags"]
     assert unprepared == ["MCPs/phone-release-execution"]
     # Board task 007bfc7e: these lanes run execution and its nested proxy
     # twin. The existing planner includes their dependencies and generated
@@ -184,8 +191,9 @@ def test_a_test_database_step_names_its_container_and_its_phase() -> None:
     # 34 since MCPs/packages/claude-hooks-linux, for its live watcher cases'
     # disposable board (MCPs board task c35a9ac3); 35 since
     # MCPs/packages/council-inventory, whose runs are stored in corvis_test
-    # (MCPs board task ed80074e).
-    assert len(databases) == 35
+    # (MCPs board task ed80074e); 36 since MCPs/books-mcp, whose tools read
+    # and commit through the Books store (MCPs board task 5d0b7ad8).
+    assert len(databases) == 36
     assert {step["phase"] for step in databases} == {"test-database"}
     assert {step["argv"][5:] for step in databases} == {("CONTAINER=corvis-fleet-testdb",)}
 
