@@ -7,6 +7,7 @@
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
     "path": "embed-api",
+    "base_branch": "main",
     "install": [
       {
         "phase": "deps",
