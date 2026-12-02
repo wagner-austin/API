@@ -12,8 +12,8 @@
     "measurement": "ziggurat 2026-11-28, StrykerJS 10.1.1: one TypeScript checker finished src/leg-pose.ts (4 mutants) at a 500 MB heap cap, the least in 100 MB steps, peaking at 0.71 GB RSS; heap_mb is 1.25 times that cap and ram_gb heap_mb plus 0.25 GB (MCPs wiki typescript-mutation-step)"
   },
   "mutation_runner": {
-    "ram_gb": 4.5,
-    "measurement": "sedona 2026-12-01, fleet job e11cc868 (centipede 372237e, StrykerJS 10.1.1, 6 runners): the kernel OOM task dump 18 minutes into the mutants held each runner as six Chromium processes and its vitest processes; the largest held 4.46 GB (renderer 4.01, Chromium helpers 0.16, vitest 0.29, RSS plus swap), still growing when killed, so a lower bound rounded up (board task 0d315e08)"
+    "ram_gb": 6.5,
+    "measurement": "sedona 2026-12-01, fleet job 0a2503f2 (centipede 372237e, StrykerJS 10.1.1, 2 runners, 2 h of mutants, no swap): the largest Chromium renderer held 5.45 GB RSS at 23:31:14Z, the rest of a runner's Chromium tree at most 0.45 GB over 25 matched samples, and both vitest hosts together 0.60 GB at that instant, so that runner held at most 6.5 GB (board task 0d315e08)"
   },
   "source": {
     "remote": "https://github.com/wagner-austin/centipede.git",

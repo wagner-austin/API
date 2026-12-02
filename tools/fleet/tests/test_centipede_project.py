@@ -25,18 +25,27 @@ finished, 625 MB, and that plus 0.25 GB, 0.86 GB rounded up to 0.87.
 A test runner is a vitest host running the browser project in its own
 headless Chromium, far more than a test worker of the ordinary check, so the
 row declares it apart (board task 0d315e08): fleet job e11cc868 charged six
-runners 1.5 GB each and sedona's kernel killed one at 4.01 GB.
+runners 1.5 GB each and sedona's kernel killed one at 4.01 GB. Fleet job
+0a2503f2 then ran two runners on sedona for two hours of mutants, sampled
+every minute and its Chromium trees every ten seconds: its largest renderer
+held 5.45 GB, the rest of its tree at most 0.45 and both vitest hosts 0.60,
+so the row declares 6.5 GB. Two such runners beside StrykerJS are booked
+14.5 GB, more than sedona's 13.8 GB after its owner's reservation, so sedona
+takes no centipede check and lavender does.
 """
 
 from __future__ import annotations
+
+from platform_core.errors import FleetErrorCode
 
 from fleet.contracts.mutation_checker import MutationChecker, MutationStep
 from fleet.contracts.mutation_runner import MutationRunner
 from fleet.contracts.project import run_ram_gb
 from fleet.contracts.source import InstallStep, ProjectCompanion, ProjectSource
-from fleet.contracts.tags import NodeTag
+from fleet.contracts.tags import NodeTag, node_tags
 from fleet.contracts.workspace import decode_fleet_workspace, require_project
-from tests._registry import shipped_document
+from fleet.core.capacity import assess
+from tests._registry import idle_state, shipped_document, shipped_workspace
 
 #: The measurement the row cites, word for word.
 MEASURED = (
@@ -48,11 +57,11 @@ MEASURED = (
 
 #: The runner measurement the row cites, word for word.
 RUNNER_MEASURED = (
-    "sedona 2026-12-01, fleet job e11cc868 (centipede 372237e, StrykerJS 10.1.1, 6 runners): "
-    "the kernel OOM task dump 18 minutes into the mutants held each runner as six Chromium "
-    "processes and its vitest processes; the largest held 4.46 GB (renderer 4.01, Chromium "
-    "helpers 0.16, vitest 0.29, RSS plus swap), still growing when killed, so a lower bound "
-    "rounded up (board task 0d315e08)"
+    "sedona 2026-12-01, fleet job 0a2503f2 (centipede 372237e, StrykerJS 10.1.1, 2 runners, "
+    "2 h of mutants, no swap): the largest Chromium renderer held 5.45 GB RSS at 23:31:14Z, "
+    "the rest of a runner's Chromium tree at most 0.45 GB over 25 matched samples, and both "
+    "vitest hosts together 0.60 GB at that instant, so that runner held at most 6.5 GB "
+    "(board task 0d315e08)"
 )
 
 
@@ -85,22 +94,55 @@ def test_the_mutation_step_is_the_measured_checker_and_browser_runner() -> None:
 
     assert project["mutation"] == MutationStep(
         checker=MutationChecker(heap_mb=625, ram_gb=0.87, measurement=MEASURED),
-        runner=MutationRunner(ram_gb=4.5, measurement=RUNNER_MEASURED),
+        runner=MutationRunner(ram_gb=6.5, measurement=RUNNER_MEASURED),
     )
 
 
-def test_sedona_s_booking_holds_two_browser_runners_and_not_six() -> None:
+def test_every_booking_holds_two_browser_runners_beside_stryker() -> None:
     """Fleet job e11cc868 booked 10.5 GB for 7 workers and StrykerJS ran 6 runners in it.
 
     Worked by hand: StrykerJS's own process is charged one 1.5 GB worker and
-    each runner 4.5 GB, so 10.5 GB holds 1.5 + 2 x 4.5 = 10.5 and not
-    1.5 + 3 x 4.5 = 15.0. The floor is the same two runners beside StrykerJS,
-    10.5 GB, so even the four-worker minimum (6.0 GB of workers) books it.
+    each runner 6.5 GB, so the smallest run, two runners beside StrykerJS once
+    the 0.87 GB checker is freed, is 1.5 + 2 x 6.5 = 14.5 GB. The seven
+    workers e11cc868 was granted (10.5 GB of workers) and the four-worker
+    minimum (6.0 GB) both book that floor.
     """
     project = require_project(decode_fleet_workspace(shipped_document()), "centipede")
 
-    assert run_ram_gb(project, 7) == 10.5
-    assert run_ram_gb(project, project["minimum_workers"]) == 10.5
+    assert run_ram_gb(project, 7) == 14.5
+    assert run_ram_gb(project, project["minimum_workers"]) == 14.5
+
+
+def test_an_idle_sedona_refuses_it_for_memory_and_an_idle_lavender_takes_it() -> None:
+    """sedona's 15.3 GB less its owner's 1.5 GB is 13.8 GB, under the 14.5 GB floor.
+
+    Each node is weighed idle with all its declared memory free, the most it
+    could ever report, so sedona's refusal holds whatever else it runs.
+    lavender's 31.1 GB less 6.0 reserved is 25.1 GB, over the floor.
+    """
+    workspace = shipped_workspace()
+    project = workspace["projects"]["centipede"]
+    sedona = workspace["nodes"]["sedona"]
+    lavender = workspace["nodes"]["lavender"]
+
+    refused = assess(
+        sedona,
+        idle_state(sedona, free_ram_gb=sedona["ram_gb"]),
+        project,
+        node_tags(sedona),
+    )
+    assert (refused["workers"], refused["code"]) == (0, FleetErrorCode.NODE_MEMORY_EXHAUSTED)
+    assert "13.80 GB left" in refused["reason"]
+    assert "under the 14.50 GB a run of this project is booked" in refused["reason"]
+
+    taken = assess(
+        lavender,
+        idle_state(lavender, free_ram_gb=lavender["ram_gb"]),
+        project,
+        node_tags(lavender),
+    )
+    assert taken["code"] is None
+    assert taken["workers"] >= project["minimum_workers"]
 
 
 def test_every_grant_books_the_observed_complete_process_group_peak() -> None:

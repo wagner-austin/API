@@ -177,10 +177,10 @@ class TestTheStep:
         assert mutation_floor_gb(_step(0.3, 0.5), worker_ram_gb=0.5) == 1.5
 
     def test_a_runner_is_charged_its_own_declaration_not_a_worker(self) -> None:
-        # centipede's browser runner: checking holds 1.5 + 0.87 + 4.5 = 6.87;
-        # the two runners after it hold 1.5 + 2 x 4.5 = 10.5, the larger. Charged
+        # centipede's browser runner: checking holds 1.5 + 0.87 + 6.5 = 8.87;
+        # the two runners after it hold 1.5 + 2 x 6.5 = 14.5, the larger. Charged
         # one 1.5 GB worker each, the runners would have floored at 4.5.
-        assert mutation_floor_gb(_step(0.87, 4.5), worker_ram_gb=1.5) == 10.5
+        assert mutation_floor_gb(_step(0.87, 6.5), worker_ram_gb=1.5) == 14.5
         # A runner lighter than a worker: checking holds 0.5 + 1.0 + 0.25 = 1.75,
         # testing 0.5 + 2 x 0.25 = 1.0.
         assert mutation_floor_gb(_step(1.0, 0.25), worker_ram_gb=0.5) == 1.75
