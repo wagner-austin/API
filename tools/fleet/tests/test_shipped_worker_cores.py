@@ -204,26 +204,28 @@ def test_lavender_books_mcp_shared_at_the_cores_its_workers_use() -> None:
     4 of lavender's 8 quota cores beside MCPs/sms-gateway (fleet job 5e3c7b7a),
     using about 6 of them, the share was throttled 367 s and two 30 s cases
     timed out. Charged 2, it is granted 3 workers booked at 6 cores, so only a
-    suite whose minimum fits the 2 left is placed beside it."""
+    suite whose minimum fits the 2 left is placed beside it: MCPs/netfile-mcp,
+    whose row declares the 1 core and minimum of 2 the retired sms-gateway's
+    did (MCPs board task ed6b7418), is."""
     workspace = shipped_workspace()
     shared = workspace["projects"]["MCPs/mcp-shared"]
-    gateway = workspace["projects"]["MCPs/sms-gateway"]
+    netfile = workspace["projects"]["MCPs/netfile-mcp"]
     contracts = workspace["projects"]["MCPs/repo-contracts"]
     node = workspace["nodes"]["lavender"]
     shared_tags = node_tags(node) | frozenset(shared["required_tags"])
-    gateway_tags = node_tags(node) | frozenset(gateway["required_tags"])
+    netfile_tags = node_tags(node) | frozenset(netfile["required_tags"])
     contracts_tags = node_tags(node) | frozenset(contracts["required_tags"])
     state = idle_state(node)
     state["check_cpu_quota"] = 8.0
 
     assert shared["worker_cores"] == 2
     assert shared["worker_cores_measurement"] == SHARED_CORES_MEASUREMENT
-    assert (gateway["worker_cores"], gateway["minimum_workers"]) == (1, 2)
+    assert (netfile["worker_cores"], netfile["minimum_workers"]) == (1, 2)
     assert (contracts["worker_cores"], contracts["minimum_workers"]) == (2, 3)
     assert assess(node, state, shared, shared_tags) == {"workers": 3, "code": None, "reason": ""}
 
     state["live"] = LiveLoad(runs=1, workers=3, cores=6, ram_gb=1.5)
-    assert assess(node, state, gateway, gateway_tags) == {
+    assert assess(node, state, netfile, netfile_tags) == {
         "workers": 2,
         "code": None,
         "reason": "",
@@ -261,22 +263,22 @@ def test_execution_twin_takes_lavenders_whole_share_and_one_worker_anywhere() ->
     workspace = shipped_workspace()
     twin = workspace["projects"]["MCPs/execution-twin"]
     contracts = workspace["projects"]["MCPs/repo-contracts"]
-    probe = workspace["projects"]["MCPs/login-probe"]
+    netfile = workspace["projects"]["MCPs/netfile-mcp"]
     lavender = workspace["nodes"]["lavender"]
     twin_tags = node_tags(lavender) | frozenset(twin["required_tags"])
     contracts_tags = node_tags(lavender) | frozenset(contracts["required_tags"])
-    probe_tags = node_tags(lavender) | frozenset(probe["required_tags"])
+    netfile_tags = node_tags(lavender) | frozenset(netfile["required_tags"])
     state = idle_state(lavender)
     state["check_cpu_quota"] = 8.0
 
     assert (twin["worker_cores"], twin["minimum_workers"]) == (8, 1)
     assert twin["worker_cores_measurement"] == TWIN_CORES_MEASUREMENT
     assert (contracts["worker_cores"], contracts["minimum_workers"]) == (2, 3)
-    assert (probe["worker_cores"], probe["minimum_workers"]) == (1, 2)
+    assert (netfile["worker_cores"], netfile["minimum_workers"]) == (1, 2)
     assert assess(lavender, state, twin, twin_tags) == {"workers": 1, "code": None, "reason": ""}
 
     state["live"] = LiveLoad(runs=1, workers=1, cores=8, ram_gb=4.5)
-    beside = ((contracts, contracts_tags, 3, 6), (probe, probe_tags, 2, 2))
+    beside = ((contracts, contracts_tags, 3, 6), (netfile, netfile_tags, 2, 2))
     for suite, tags, minimum, occupies in beside:
         beside_twin = assess(lavender, state, suite, tags)
         assert (beside_twin["workers"], beside_twin["code"]) == (

@@ -104,8 +104,10 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # MCPs/packages/council-inventory, the independent inventory of every
     # council's published records (MCPs board task ed80074e). 84 since
     # MCPs/books-mcp, Corvis Books' editions and verbatim chunks (MCPs board
-    # task 9b3c338a).
-    assert len(prepared) == 84
+    # task 9b3c338a). 77 since the operator retired brief-generator,
+    # coloring-book, irvine-parcel, login-probe, recap-generator, sms-gateway
+    # and voice-call (MCPs board task ed6b7418).
+    assert len(prepared) == 77
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(
@@ -192,8 +194,10 @@ def test_a_test_database_step_names_its_container_and_its_phase() -> None:
     # disposable board (MCPs board task c35a9ac3); 35 since
     # MCPs/packages/council-inventory, whose runs are stored in corvis_test
     # (MCPs board task ed80074e); 36 since MCPs/books-mcp, whose tools read
-    # and commit through the Books store (MCPs board task 5d0b7ad8).
-    assert len(databases) == 36
+    # and commit through the Books store (MCPs board task 5d0b7ad8); 33 since
+    # brief-generator, recap-generator and voice-call were retired (MCPs board
+    # task ed6b7418).
+    assert len(databases) == 33
     assert {step["phase"] for step in databases} == {"test-database"}
     assert {step["argv"][5:] for step in databases} == {("CONTAINER=corvis-fleet-testdb",)}
 
@@ -215,7 +219,7 @@ def test_a_peer_wikis_step_runs_last_beside_the_companions_it_places() -> None:
         and any(step["argv"][4:] == ("peer-wikis",) for step in project["source"]["install"])
     }
 
-    assert sorted(placing) == ["MCPs/brief-generator", "MCPs/packages/wiki-check"]
+    assert sorted(placing) == ["MCPs/packages/wiki-check"]
     for source in placing.values():
         assert source["install"][-1]["phase"] == "peer-wikis"
         directories = {companion["directory"] for companion in source["companions"]}

@@ -128,11 +128,13 @@ from tests._registry import idle_state, shipped_workspace
 #: serendipity leaves its owner only the operating system's 2 cores since
 #: MCPs board task e447de72 (the operator, 2026-10-19: "i dont uze amt kf rhe
 #: pcs perosnally rhwyre all workers"), so 6 cores are left to the fleet.
-#: lenovold keeps the same 2 of its 4, which MCPs/sms-gateway's declared
-#: minimum of 2 workers takes whole (MCPs board task 6747753b).
+#: lenovold keeps the same 2 of its 4, which a declared minimum of 2 workers
+#: takes whole (MCPs board task 6747753b): MCPs/sms-gateway's until it was
+#: retired, now MCPs/netfile-mcp's, whose row declares the same 0.5 GB, 2
+#: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
     "diphtheria": ("MCPs/doc-extract-api", 4),
-    "lenovold": ("MCPs/sms-gateway", 2),
+    "lenovold": ("MCPs/netfile-mcp", 2),
     "serendipity": ("MCPs/mcp-shared", 3),
 }
 

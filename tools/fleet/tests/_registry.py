@@ -34,12 +34,12 @@ SHIPPED_REGISTRY: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parents
 #: index, each read from its MCPs pyproject.toml on 2026-11-28 (MCPs board task
 #: 1410260c); on 2026-12-02 each poetry.lock held 17 ``nvidia-*``, ``torch`` and
 #: ``triton`` entries and no other MCPs lock held one (MCPs board task e486b11b).
+#: voice-call, the fourth, was retired on 2026-12-02 (MCPs board task ed6b7418).
 #: No MCPs checkout is beside this one where the suite runs, so they are pinned.
 CUDA_PROJECTS: Final = (
     "MCPs/doc-extract-api",
     "MCPs/embed-api",
     "MCPs/transcriber-api",
-    "MCPs/voice-call",
 )
 
 
