@@ -40,7 +40,6 @@ FORMERLY_WINDOWS = (
     "clients/NavProbe",
     "clients/TankpitBot-execution",
     "corvis-stick",
-    "slime",
     "tree-bot",
 )
 
@@ -51,7 +50,6 @@ LINUX_PROJECTS = (
     "Dashboards/rabbit",
     "LSTM",
     "clients/TankpitBot/web",
-    "idle",
     "libs/cleargbm_rs",
     "libs/covenant_nn",
     "metabolomics-dashboard",

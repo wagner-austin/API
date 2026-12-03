@@ -36,15 +36,10 @@ from tests._registry import shipped_document
 
 #: The projects that declare ``loopback_only``, and why each check reads only lo.
 LOOPBACK_REASONS = {
-    "idle": (
-        "its browser tests import their modules from vitest's Vite server on localhost:63315, "
-        "and it needs gpu, which lavender alone of the enabled nodes that run checks carries, "
-        "beside three GitHub Actions runners; its check reads nothing else since idle b5f133d"
-    ),
     "centipede": (
-        "its browser tests import the game from vitest's Vite server on localhost as idle's do, "
-        "it needs gpu for the same WebGL, and its lint checks lifted files against "
-        "lift-lock.json without fetching (MCPs board task 2a06915d)"
+        "its browser tests import the game from vitest's Vite server on localhost, it needs "
+        "gpu for its WebGL, and its lint checks lifted files against lift-lock.json without "
+        "fetching (MCPs board task 2a06915d)"
     ),
 }
 

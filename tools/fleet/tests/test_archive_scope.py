@@ -162,7 +162,7 @@ class TestOwnership:
         assert not owns("libs/instrument", "libs/instrument_io/tests/fixtures")
 
     def test_a_project_that_is_the_repository_owns_everything_in_it(self) -> None:
-        """slime declares path '' and its payload must not change."""
+        """centipede declares path '' and its payload must not change."""
         assert owns("", "anything/at/all")
 
 

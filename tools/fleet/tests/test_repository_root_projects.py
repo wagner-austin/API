@@ -9,11 +9,10 @@ published maketools, which reads ``../MCPs``
 at ``origin/main``, so each
 carries MCPs as a companion at ``main``: the fleet clones it beside the export
 with ``origin/main`` at its real commit (fleet.core.stage_repository,
-companion_repository_commands). idle's check reads nothing beside it, and its
-browser project draws with WebGL in Chromium, so it takes the gpu tag; so
-does centipede's (MCPs board task 2a06915d), whose lint checks its lifted
-files against lift-lock.json offline and whose browser project draws the game
-with WebGL in Chromium. centipede's row also carries MCPs for its
+companion_repository_commands). centipede's check takes the gpu tag (MCPs
+board task 2a06915d): its lint checks its lifted files against lift-lock.json
+offline and its browser project draws the game with WebGL in Chromium.
+centipede's row also carries MCPs for its
 mutation step and declares ``base_branch``, which this case's parameters
 cannot state, so tests/test_centipede_project.py pins it.
 tree-bot's and Dashboards/rabbit's checks read nothing beside them and
@@ -63,15 +62,6 @@ MCPS_COMPANION = ProjectCompanion(
 @pytest.mark.parametrize(
     ("name", "tags", "install", "companions"),
     [
-        (
-            "idle",
-            (NodeTag.GPU,),
-            (
-                NPM_CI,
-                InstallStep(phase="install", argv=("npx", "playwright", "install", "chromium")),
-            ),
-            (),
-        ),
         ("chat", (), (NPM_CI,), (MCPS_COMPANION,)),
         ("hardware-wiki", (), (), (MCPS_COMPANION,)),
         ("tech-wiki", (), (), (MCPS_COMPANION,)),

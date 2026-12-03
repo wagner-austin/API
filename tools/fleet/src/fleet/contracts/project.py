@@ -100,7 +100,7 @@ class ProjectConfig(TypedDict):
         required_tags: What a node must carry for this suite to run on it,
             from :class:`~fleet.contracts.tags.NodeTag`; empty for a suite
             any reachable node may run, which is every poetry project here.
-            REQUIRED, never defaulted: ``slime`` (MCPs board task 41f45bd7)
+            REQUIRED, never defaulted: ``centipede`` (MCPs board task 2a06915d)
             drives a real scene through Chromium on the machine's GPU, and a
             project that needed that and
             did not say so would be sent to a CPU-only linux box and time out

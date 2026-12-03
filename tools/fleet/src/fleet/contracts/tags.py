@@ -25,7 +25,7 @@ carries: the fleet took its last Windows machine, loki, out of dispatch on
 have tge bottlnecks. so no windows shit then ok ?"), and with it the
 ``windows`` and ``elevated`` tags, which only loki carried, so every project
 that required either queued for one laptop. A project still naming
-``linux`` asks for what every node has. ``gpu`` because slime's browser
+``linux`` asks for what every node has. ``gpu`` because centipede's browser
 suite drives a real scene on the machine's GPU and is too slow to run under
 the software rasteriser; the tag
 means a CUDA device ``nvidia-smi`` reports, which is what ``gpu`` on the

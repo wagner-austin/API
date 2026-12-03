@@ -77,7 +77,7 @@ def owns(project_path: str, data_path: str) -> bool:
     Returns:
         True when the directory lies inside the project, so the project's own
         check keeps it. A project that IS the repository owns every data
-        directory in it, which is why ``slime`` and the MCPs packages keep
+        directory in it, which is why ``centipede`` and the MCPs packages keep
         the payload they have always had.
 
         Compared against ``project_path + "/"`` rather than by string prefix,

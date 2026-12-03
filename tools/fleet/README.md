@@ -898,9 +898,10 @@ measured with. The directory is REPLACED each run unless its refs, its branch
 and an empty `git status --ignored` say it is already that commit's clean
 clone, and the bundle stays in a `<directory>.stage` beside it, so what the
 recipe reads is one commit's clone and nothing else. Every project declares
-`companions`. All current projects declare `[]`: slime now verifies a committed
-integrity lock offline instead of reading a second checkout (20e977b6).
-The companion transport remains available for projects that genuinely need it.
+`companions`, `[]` for a check that reads only its own tree. centipede carries
+MCPs at `main`, because its mutation step runs from MCPs' shared harness
+(MCPs board task 2359f0ac), and the repositories whose checks run MCPs'
+published maketools carry it the same way.
 
 **Every remote script ends at the first command that failed**
 (`fleet.core.dialect.checked_script`): `sh` scripts carry `set -e`. Measured
@@ -1423,14 +1424,14 @@ a frame every few seconds, so on a CPU-only or linux node it would not fail —
 it would time out, in a way that reads as a regression in the change under
 test. So a project declares what it needs, and the declaration is REQUIRED,
 `[]` for the ordinary suite any node may run. slime required `gpu` and
-`windows` until board task e705f08c; with no Windows node left it requires
-`gpu`, and whether its check passes on a Linux node's card is that check's
-own answer, a Windows dependency it finds removed from slime, never answered
-with the tag:
+`windows` until board task e705f08c, and left the registry with idle when
+the operator retired both games on 2026-12-03 (MCPs board task da2de05c).
+centipede is the browser project that requires `gpu` now, for the WebGL its
+browser suite draws in Chromium (MCPs board task 2a06915d):
 
 ```json
-"slime": {
-  "worker_ram_gb": 0.5, "minimum_workers": 4, "expected_minutes": 15,
+"centipede": {
+  "worker_ram_gb": 1.5, "minimum_workers": 4, "expected_minutes": 90,
   "required_tags": ["gpu"]
 }
 ```
@@ -1465,25 +1466,20 @@ capacity answer, because that node will take the work later. A project
 naming `windows` or `elevated` is refused at decode, since no node carries
 either after board task e705f08c.
 
-**`slime` is a project of another repository**, `github.com/wagner-austin/slime`
-(private, the same account as this one), not a path under `--repo-root`, so
-`fleet-run` (which stages the working tree under that root by its
-`pyproject.toml`) refuses it at staging with `PROJECT_MANIFEST_MISSING`. The
-queue path runs it: its `source` names that remote with `path: ""` and the
-two install steps a clean export needs (`npm ci`, then `npx playwright
-install chromium webkit`), and `fleet-node-agent` exports the submitted sha
-from it (fd5cabfa, A2). Its source declares no companions: the vendored code
-and published-revision integrity lock travel in slime's own export, and its
-normal lint does not read or fetch MCPs (20e977b6).
-`fleet-preflight --project slime --node sedona`
-answers with a worker count (measured 2026-09-21: `slime would run on sedona
-with 10 worker(s)`). Its `expected_minutes` is the full `make check` w1 timed
-on austinpc that night (03:45Z to 03:53Z); its `worker_ram_gb` is an estimate
-for vitest's jsdom workers and should be re-pinned from the first fleet run's
-memory reading. The three MCPs packages declared beside it
-(`MCPs/packages/wiki-search`, `MCPs/mcp-shared-py`, `MCPs/packages/maketools`)
-are the same shape: another repository's remote, the package's directory as
-`path`, and the install its checkout needs at the repository root.
+**`centipede` is a project of another repository**,
+`github.com/wagner-austin/centipede` (private, the same account as this one),
+not a path under `--repo-root`, so `fleet-run` (which stages the working tree
+under that root by its `pyproject.toml`) refuses it at staging with
+`PROJECT_MANIFEST_MISSING`. The queue path runs it: its `source` names that
+remote with `path: ""`, MCPs as a companion, and the install steps a clean
+export needs (MCPs' `fleet-prepare install`, `npm ci`, then `npx playwright
+install chromium`), and `fleet-node-agent` exports the submitted sha from it.
+slime was the first project of this shape (fd5cabfa, A2) and left the
+registry on 2026-12-03 (MCPs board task da2de05c). The MCPs packages
+(`MCPs/packages/wiki-search`, `MCPs/mcp-shared-py`, `MCPs/packages/maketools`
+and the rest) are the same shape: another repository's remote, the package's
+directory as `path`, and the install its checkout needs at the repository
+root.
 
 **`MCPs/packages/wiki-search` requires `linux`** (MCPs board task fd5cabfa,
 2026-09-25). Its install builds `hnswlib-node` from source with node-gyp,

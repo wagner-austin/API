@@ -127,7 +127,7 @@ REQUIRED_TOOLS: Final[tuple[RequiredTool, ...]] = (
     ),
     RequiredTool(
         name="node",
-        reason="slime and the TypeScript packages run tsc, eslint and vitest under node",
+        reason="centipede and the TypeScript packages run tsc, eslint and vitest under node",
         install={},
         uninstall={},
     ),

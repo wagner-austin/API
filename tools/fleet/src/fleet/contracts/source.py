@@ -11,7 +11,7 @@ stages ``git archive`` of it, so the tree on the node equals the commit by
 construction and the queue row's sha is the citation.
 
 WHY THE SOURCE IS DECLARED AND NOT DISCOVERED. ``git remote get-url`` on the
-hub's checkout answers for this monorepo and for nothing else, and ``slime``
+hub's checkout answers for this monorepo and for nothing else, and ``centipede``
 and the MCPs packages are projects of other repositories the hub may not
 even have cloned. The registry names the remote, the directory inside the
 repository the recipe runs in, and the install steps a clean export needs
@@ -19,8 +19,8 @@ before ``make check`` (an npm workspace installs at its root; a poetry
 project installs inside its own recipe and declares none).
 
 WHY A PROJECT MAY DECLARE COMPANIONS, AND WHY THE NODE CANNOT FETCH THEM
-ITSELF. A repository whose check reads a second repository -- ``slime``
-lints its lifted code against the committed ``MCPs`` workspace beside it --
+ITSELF. A repository whose check reads a second repository -- ``centipede``
+runs MCPs' shared mutation step from the ``MCPs`` checkout beside it --
 has nothing to read on a node, which is handed that project's commit and
 nothing else. The node cannot go and get it: both repositories are private
 and a node holds no git credential, by the design this module's neighbour
@@ -158,7 +158,7 @@ class ProjectSource(TypedDict):
             for a project whose recipe installs its own dependencies.
         companions: The other repositories exported beside this one before
             the install steps run. Empty for a project whose check reads
-            only its own tree, which is every project but ``slime``.
+            only its own tree.
         base_branch: The branch the project's commits are measured against,
             ``main`` or ``refs/heads/main``, in
             :data:`COMPANION_REF_PATTERN`. Declared by a project whose check

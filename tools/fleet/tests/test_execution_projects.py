@@ -11,8 +11,7 @@ e705f08c).
 The project requires ``docker``: its host cases include one that runs
 a docker project's build as the node's execdocker user against that user's
 rootless daemon (MCPs board task a8ee9b21), which only a node carrying the
-tag has. slime/execution and idle/execution require it for the same
-reason: each builds and starts its game's containers.
+tag has.
 
 MCPs/execution-testdb carries MCPs itself as a companion: its pushed-tests
 case replays a 2026-09-28 push, whose commits a node can read only from a
@@ -178,26 +177,6 @@ def test_the_deploy_cases_run_isolated_on_a_rootless_daemon() -> None:
             )
             for service in services
         ),
-        companions=(),
-    )
-
-
-@pytest.mark.parametrize("game", ["slime", "idle"])
-def test_each_games_suite_runs_isolated_on_a_rootless_daemon(game: str) -> None:
-    """A game's make up refuses a commit <game>/execution has not passed at.
-
-    Each suite builds, starts and deletes containers, so it must only ever
-    reach execdocker's rootless daemon: the ``docker`` tag is what makes
-    the runner isolate it (dispatch.recipe_for), and each game's own script
-    refuses any other daemon besides (MCPs board task a8ee9b21).
-    """
-    workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, f"{game}/execution")
-    assert project["required_tags"] == (NodeTag.LINUX, NodeTag.DOCKER)
-    assert project["source"] == ProjectSource(
-        remote=f"https://github.com/wagner-austin/{game}.git",
-        path="execution",
-        install=(InstallStep(phase="install", argv=("npm", "ci")),),
         companions=(),
     )
 

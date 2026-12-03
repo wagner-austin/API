@@ -25,8 +25,7 @@
       "services/covenant-radar-api/mckinnon_sources",
       "services/covenant-radar-api/models"
     ],
-    "https://github.com/wagner-austin/MCPs.git": [],
-    "https://github.com/wagner-austin/slime.git": []
+    "https://github.com/wagner-austin/MCPs.git": []
   },
   "node_serve_seconds": 1200,
   "node_poll_seconds": 5,
