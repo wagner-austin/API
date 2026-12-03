@@ -31,12 +31,19 @@ import subprocess
 
 import pytest
 
-from fleet.contracts.capability import NETNS_PROGRAM, STACK_IMAGES, STACK_NETWORK
+from fleet.contracts.capability import NETNS_PROGRAM
 from fleet.contracts.check_unit import CHECK_UNIT, CHECK_UNIT_HELPER
 from fleet.contracts.detection import TESTDB_CONTAINER
 from fleet.contracts.tagged_tools import NIXOS_TEST_PROGRAM
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION, TOOLCHAIN_PROBE_SCRIPT
+from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 from tests.test_dialect_linux import fields_of
+from tests.test_linux_stack_probe import FIRST_ID, SECOND_ID, inventory_text
+
+#: The invented distributor fixture, independently encoded in test_linux_stack_probe.
+STACK_NETWORK = "worker-test-network"
+STACK_IMAGES = ("registry.invalid/first:v1", "registry.invalid/second:v2")
+STACK_INVENTORY = inventory_text()
 
 #: How every docker ask is started inside a check's unit.
 UNIT = f"{CHECK_UNIT} run"
@@ -57,18 +64,9 @@ NETNS_ASK = f"{UNIT} sh -c {NETNS_PROGRAM}"
 def test_the_stack_line_asks_for_the_network_every_image_and_the_version_inside_a_unit() -> None:
     body = TOOLCHAIN_PROBE_SCRIPT
     unit = f'unit() {{\n  sudo -n {CHECK_UNIT_HELPER} run "$@"\n}}\n'
-    condition = (
-        f"if unit docker network inspect {STACK_NETWORK} > /dev/null 2>&1 &&"
-        f" unit docker image inspect {' '.join(STACK_IMAGES)} > /dev/null 2>&1 &&"
-        " v=\"$(unit docker version --format '{{.Server.Version}}' 2>/dev/null)\"; then\n"
-        "  printf 'stack=yes=%s\\n' \"$v\"\n"
-        "else\n"
-        "  printf 'stack=no=\\n'\n"
-        "fi\n"
-    )
-    assert unit + condition in body
+    assert unit + STACK_PROBE_BODY in body
     assert body.index("printf 'docker=no=\\n'") < body.index(unit)
-    assert body.index(condition) < body.index("report apt-get apt-get")
+    assert body.index(STACK_PROBE_BODY) < body.index("report apt-get apt-get")
 
 
 def test_the_testdb_line_asks_inside_a_unit() -> None:
@@ -79,7 +77,12 @@ def test_the_testdb_line_asks_inside_a_unit() -> None:
 
 
 def _run_with_docker(
-    tmp_path: pathlib.Path, network_status: int, image_status: int, *, unit_starts: bool = True
+    tmp_path: pathlib.Path,
+    network_status: int,
+    image_status: int,
+    *,
+    unit_starts: bool = True,
+    inventory: str | None = STACK_INVENTORY,
 ) -> str:
     """Run the toolchain probe with a fake ``sudo`` and ``docker`` first on PATH.
 
@@ -88,6 +91,7 @@ def _run_with_docker(
         network_status: What ``docker network inspect`` exits with.
         image_status: What ``docker image inspect`` exits with.
         unit_starts: False for a helper that refuses every unit.
+        inventory: Distributor bytes, or None to exercise a missing inventory.
 
     Returns:
         The probe's standard output.
@@ -96,10 +100,15 @@ def _run_with_docker(
     # NixOS runner host envfs serves /usr/bin from the caller's PATH, so a
     # fake handing on to /usr/bin/sudo ran itself until the 120 s timeout
     # (lavender, fleet job 2a55334f, MCPs board task 9aba868d).
+    if inventory is not None:
+        (tmp_path / "test-images.json").write_text(inventory, encoding="utf-8")
     host_sudo = shutil.which("sudo")
     assert host_sudo is not None, "the probe's other sudo calls need the host's sudo on PATH"
     tools = tmp_path / "tools"
     tools.mkdir()
+    gpu = tools / "nvidia-smi"
+    gpu.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    gpu.chmod(0o755)
     calls = (tmp_path / "calls").as_posix()
     runner = tools / "sudo"
     runner.write_bytes(
@@ -118,7 +127,9 @@ def _run_with_docker(
             f"echo \"$*\" >> '{calls}'\n"
             'case "$1" in\n'
             f"  network) exit {network_status} ;;\n"
-            f"  image) exit {image_status} ;;\n"
+            f"  image) [ {image_status} -eq 0 ] || exit {image_status}\n"
+            f'    case "$5" in *first:v1) echo \'{FIRST_ID}\' ;;'
+            f" *) echo '{SECOND_ID}' ;; esac ;;\n"
             "  version) echo 29.8.1 ;;\n"
             "  container) exit 1 ;;\n"
             "esac\n"
@@ -179,7 +190,8 @@ class TestTheStackLineUnderSh:
         assert fields["testdb"] == "no="
         assert _calls(tmp_path) == [
             *_in_unit(f"network inspect {STACK_NETWORK}"),
-            *_in_unit(f"image inspect {' '.join(STACK_IMAGES)}"),
+            *_in_unit(f"image inspect --format {{{{.Id}}}} {STACK_IMAGES[0]}"),
+            *_in_unit(f"image inspect --format {{{{.Id}}}} {STACK_IMAGES[1]}"),
             *_in_unit("version --format {{.Server.Version}}"),
             *_in_unit(TESTDB_ASK),
             NIXOS_TEST_ASK,
@@ -207,7 +219,7 @@ class TestTheStackLineUnderSh:
         assert fields["stack"] == "no="
         assert _calls(tmp_path) == [
             *_in_unit(f"network inspect {STACK_NETWORK}"),
-            *_in_unit(f"image inspect {' '.join(STACK_IMAGES)}"),
+            *_in_unit(f"image inspect --format {{{{.Id}}}} {STACK_IMAGES[0]}"),
             *_in_unit(TESTDB_ASK),
             NIXOS_TEST_ASK,
             NETNS_ASK,

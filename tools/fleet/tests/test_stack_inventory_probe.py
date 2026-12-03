@@ -24,9 +24,7 @@ def test_a_daemon_alone_cannot_replace_the_distributor_inventory(
     tmp_path: Path, inventory: str | None
 ) -> None:
     """Missing, malformed, incomplete and empty inventories grant no stack tag."""
-    if inventory is not None:
-        (tmp_path / "test-images.json").write_text(inventory, encoding="utf-8")
-    fields = fields_of(_run_with_docker(tmp_path, 0, 0))
+    fields = fields_of(_run_with_docker(tmp_path, 0, 0, inventory=inventory))
     assert fields["stack"] == "no="
     assert fields["testdb"] == "no="
     assert list(fields)[-2:] == ["apt-get", "pipx"]

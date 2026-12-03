@@ -20,8 +20,6 @@ from platform_core.json_utils import JSONTypeError
 from fleet.contracts.capability import (
     NETNS_PROGRAM,
     PROBE_NAME,
-    STACK_IMAGES,
-    STACK_NETWORK,
     Capability,
     decode_capability,
     detected,
@@ -94,16 +92,6 @@ class TestTheCapabilityTables:
         assert NETNS_PROGRAM == (
             "rootlesskit --net=slirp4netns unshare --net true > /dev/null 2>&1"
             " && rootlesskit --version"
-        )
-
-    def test_the_stack_is_the_network_and_the_three_suites_images(self) -> None:
-        """What doc-extract-api, transcriber-api and pg-backup-sidecar start
-        in their own make check (MCPs board task 554bffc1)."""
-        assert STACK_NETWORK == "mcp-network"
-        assert STACK_IMAGES == (
-            "mcps-doc-extract-worker:latest",
-            "mcps-transcriber-worker:latest",
-            "mcps-pg-backup-sidecar:latest",
         )
 
 
