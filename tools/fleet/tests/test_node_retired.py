@@ -148,8 +148,13 @@ class TestARunTheRollRetired:
         launch(sourced_config)
         loaded = _retired(sourced_config)
         _test_hooks.run = FakeRun(
-            [ok(""), ok(f"0 {PAST_THE_LEASE}"), ok(""),
-             ok(PASSING_TAIL + NO_UNIT_MEMORY), *retire_replies()]
+            [
+                ok(""),
+                ok(f"0 {PAST_THE_LEASE}"),
+                ok(""),
+                ok(PASSING_TAIL + NO_UNIT_MEMORY),
+                *retire_replies(),
+            ]
         )
         endpoint = FakeQueue([_held(), dump_json_str({"job": queue_job(status="passed")})])
         _test_hooks.http_post = endpoint

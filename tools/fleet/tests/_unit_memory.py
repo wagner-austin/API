@@ -19,28 +19,40 @@ def native_record(*, peak: int, swap: int | None, historical: bool = False) -> J
         Native journal object with a hand-worked epoch timestamp.
     """
     record: JSONObject = {
-        "_BOOT_ID": "b" * 32, "__CURSOR": "s=original;i=42",
+        "_BOOT_ID": "b" * 32,
+        "__CURSOR": "s=original;i=42",
         "__REALTIME_TIMESTAMP": "1000001",
     }
     if historical:
-        record.update({
-            "_PID": "1", "_UID": "0", "UNIT": UNIT,
-            "INVOCATION_ID": "a" * 32,
-            "MESSAGE_ID": "ae8f7b866b0347b9af31fe1c80b127c0",
-            "MEMORY_PEAK": str(peak),
-        })
+        record.update(
+            {
+                "_PID": "1",
+                "_UID": "0",
+                "UNIT": UNIT,
+                "INVOCATION_ID": "a" * 32,
+                "MESSAGE_ID": "ae8f7b866b0347b9af31fe1c80b127c0",
+                "MEMORY_PEAK": str(peak),
+            }
+        )
         if swap is not None:
             record["MEMORY_SWAP_PEAK"] = str(swap)
     else:
-        record.update({
-            "_SYSTEMD_UNIT": UNIT, "_SYSTEMD_INVOCATION_ID": "a" * 32,
-            "MESSAGE": "FLEET_UNIT_MEMORY " + dump_json_str({
-                "unit": UNIT,
-                "cgroup": "/system.slice/system-dispatch.slice/"
-                f"system-dispatch-checks.slice/{UNIT}",
-                "peakBytes": peak, "swapPeakBytes": swap,
-            }),
-        })
+        record.update(
+            {
+                "_SYSTEMD_UNIT": UNIT,
+                "_SYSTEMD_INVOCATION_ID": "a" * 32,
+                "MESSAGE": "FLEET_UNIT_MEMORY "
+                + dump_json_str(
+                    {
+                        "unit": UNIT,
+                        "cgroup": "/system.slice/system-dispatch.slice/"
+                        f"system-dispatch-checks.slice/{UNIT}",
+                        "peakBytes": peak,
+                        "swapPeakBytes": swap,
+                    }
+                ),
+            }
+        )
     return record
 
 

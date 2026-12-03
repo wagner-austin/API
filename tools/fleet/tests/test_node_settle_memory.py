@@ -58,9 +58,9 @@ def test_memory_is_reported_before_close_and_an_unanswered_write_keeps_the_run(
     tail = PASSING_TAIL + "\nFLEET_MEMORY_JOURNAL " + dump_json_str([record]) + "\n"
     remote = FakeRun([ok(""), ok("0 1757000060"), ok(""), ok(tail)])
     _test_hooks.run = remote
-    endpoint = FakeQueue([
-        held_answer(taskId=VERDICT_TASK, claimedBy="fleet-node-lavender"), Unanswered()
-    ])
+    endpoint = FakeQueue(
+        [held_answer(taskId=VERDICT_TASK, claimedBy="fleet-node-lavender"), Unanswered()]
+    )
     _test_hooks.http_post = answering(endpoint)
 
     assert node_agent.main(node_argv(sourced_config)) == 0
@@ -84,21 +84,32 @@ def test_memory_is_reported_before_close_and_an_unanswered_write_keeps_the_run(
     assert len(remote.calls) == 4
 
     # Retry the same original evidence, then close only after the receipt is accepted.
-    retried_remote = FakeRun([
-        ok(""), ok("0 1757000060"), ok(""), ok(tail),
-        *retire_replies(), *asked(sourced_config, fetch=True),
-    ])
+    retried_remote = FakeRun(
+        [
+            ok(""),
+            ok("0 1757000060"),
+            ok(""),
+            ok(tail),
+            *retire_replies(),
+            *asked(sourced_config, fetch=True),
+        ]
+    )
     _test_hooks.run = retried_remote
-    retried = FakeQueue([
-        held_answer(taskId=VERDICT_TASK, claimedBy="fleet-node-lavender"),
-        dump_json_str({"job": queue_job(status="running")}),
-        dump_json_str({"job": queue_job(status="passed")}),
-        dump_json_str({"claimed": None}),
-    ])
+    retried = FakeQueue(
+        [
+            held_answer(taskId=VERDICT_TASK, claimedBy="fleet-node-lavender"),
+            dump_json_str({"job": queue_job(status="running")}),
+            dump_json_str({"job": queue_job(status="passed")}),
+            dump_json_str({"claimed": None}),
+        ]
+    )
     _test_hooks.http_post = answering(retried)
     assert node_agent.main(node_argv(sourced_config)) == 0
     assert retried.tools == [
-        "dispatch_list", "dispatch_report", "dispatch_report", "dispatch_claim"
+        "dispatch_list",
+        "dispatch_report",
+        "dispatch_report",
+        "dispatch_claim",
     ]
     assert retried.arguments[1] == endpoint.arguments[1]
     assert retried.arguments[2]["action"] == "close"
@@ -108,17 +119,26 @@ def test_running_stop_hook_keeps_original_run_open(sourced_config: pathlib.Path)
     launch(sourced_config)
     loaded = _config.load_workspace({_config.CONFIG_FLAG: str(sourced_config)})
     original = loaded.ledger.read_bytes()
-    remote = FakeRun([
-        ok(""), ok("0 1757000060"), ok(""),
-        ok(PASSING_TAIL + "\nFLEET_MEMORY_JOURNAL null\n"),
-    ])
+    remote = FakeRun(
+        [
+            ok(""),
+            ok("0 1757000060"),
+            ok(""),
+            ok(PASSING_TAIL + "\nFLEET_MEMORY_JOURNAL null\n"),
+        ]
+    )
     _test_hooks.run = remote
     endpoint = FakeQueue([])
     _test_hooks.http_post = endpoint
-    job = decode_job(queue_job(
-        status="running", node="lavender", runId=DEMO_RUN_ID,
-        claimedBy="fleet-node-lavender",
-    ), answer="original running job")
+    job = decode_job(
+        queue_job(
+            status="running",
+            node="lavender",
+            runId=DEMO_RUN_ID,
+            claimedBy="fleet-node-lavender",
+        ),
+        answer="original running job",
+    )
     collected = node_collect.collect_one_job(
         loaded, QUEUE_CREDENTIALS, job, {"agent": "fleet-node-lavender"}
     )

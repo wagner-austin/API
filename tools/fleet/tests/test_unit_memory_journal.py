@@ -38,8 +38,7 @@ def _collect(
         f"  cat {shlex.quote(str(root / 'journal'))}\n"
         f"  return {journal_exit}\n"
         "}\n"
-        "printf 'recipe output\\n'\n"
-        + memory_read_script(run_id=RUN_ID, target=str(root))
+        "printf 'recipe output\\n'\n" + memory_read_script(run_id=RUN_ID, target=str(root))
     )
     return subprocess.run(
         ["bash", "-c", script], capture_output=True, text=True, check=False, timeout=10
@@ -63,9 +62,15 @@ def test_real_collection_retains_exact_original_units_and_reuses_the_saved_read(
     transcript = (root / "result.txt.log").read_bytes()
     assert transcript == ("\nFLEET_MEMORY_JOURNAL " + saved.decode()).encode()
     assert (root / "matches").read_text().splitlines() == [
-        "--quiet", "--no-pager", "--all", "--output=json",
-        "SYSLOG_IDENTIFIER=fleet-unit-memory", f"_SYSTEMD_UNIT=fleet-{RUN_ID}.service",
-        "+", "SYSLOG_IDENTIFIER=fleet-unit-memory", f"_SYSTEMD_UNIT={UNIT}",
+        "--quiet",
+        "--no-pager",
+        "--all",
+        "--output=json",
+        "SYSLOG_IDENTIFIER=fleet-unit-memory",
+        f"_SYSTEMD_UNIT=fleet-{RUN_ID}.service",
+        "+",
+        "SYSLOG_IDENTIFIER=fleet-unit-memory",
+        f"_SYSTEMD_UNIT={UNIT}",
     ]
     (root / "journal").unlink()
     second = _collect(root, journal_exit=17)
@@ -118,9 +123,18 @@ def test_failed_transcript_append_cannot_publish_an_unrecorded_cache(
 
 def test_historical_query_names_both_original_units_and_only_the_system_manager() -> None:
     assert shlex.split(journal_command(RUN_ID, MemorySource.JOURNAL)) == [
-        "journalctl", "--quiet", "--no-pager", "--all", "--output=json",
-        "_PID=1", "_UID=0", "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0",
-        f"UNIT=fleet-{RUN_ID}.service", "+",
-        "_PID=1", "_UID=0", "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0",
+        "journalctl",
+        "--quiet",
+        "--no-pager",
+        "--all",
+        "--output=json",
+        "_PID=1",
+        "_UID=0",
+        "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0",
+        f"UNIT=fleet-{RUN_ID}.service",
+        "+",
+        "_PID=1",
+        "_UID=0",
+        "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0",
         f"UNIT={UNIT}",
     ]
