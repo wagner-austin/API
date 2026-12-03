@@ -75,7 +75,7 @@ def test_shipped_shared_suite_does_not_hold_the_database(tmp_path: pathlib.Path,
     """
     workspace = shipped_workspace()
     projects = workspace["projects"]
-    names = ("MCPs/packages/db", "MCPs/mcp-shared", "MCPs/packages/tenant")
+    names: tuple[str, ...] = ("MCPs/packages/db", "MCPs/mcp-shared", "MCPs/packages/tenant")
     database, shared, other_database = (
         run_lease.open_lease(
             node=node,
