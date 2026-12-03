@@ -118,8 +118,7 @@ class TestClaiming:
         assert workers >= project["minimum_workers"]
         booked = workers * 1.1
         script = runner.stdin[-3 - len(PROBED)]
-        assert script is not None
-        assert f"CORVIS_TEST_RAM_GB='{booked!r}'\n".encode() in script
+        assert script and f"CORVIS_TEST_RAM_GB='{booked!r}'\n".encode() in script
         assert records.live_load(
             loaded.ledger, node="lavender", projects=loaded.workspace["projects"]
         )["ram_gb"] == booked

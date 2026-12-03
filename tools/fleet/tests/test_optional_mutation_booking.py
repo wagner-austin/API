@@ -23,5 +23,4 @@ def test_sedona_admits_the_check_with_the_observed_eleven_gb_available() -> None
     assert run_ram_gb(project, verdict["workers"]) == verdict["workers"] * 1.5
     assert run_ram_gb(project, verdict["workers"]) <= 11.2
     step = project["mutation"]
-    assert step is not None
-    assert mutation_floor_gb(step, worker_ram_gb=1.5) == 14.5
+    assert step and mutation_floor_gb(step, worker_ram_gb=1.5) == 14.5
