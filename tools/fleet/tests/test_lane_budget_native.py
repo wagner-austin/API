@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
+import time
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 
+from fleet.contracts.check_unit import CHECK_UNIT_HELPER
 from fleet.core import names
 from fleet.core.dialect import PROLOGUE
 from fleet.core.lane_budget import receipt_path, stopping_script, timeout_path
@@ -42,27 +43,45 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         [
             "sudo",
             "-n",
-            "systemd-run",
-            "--quiet",
-            "--wait",
-            "--collect",
-            f"--unit={unit}",
-            f"--uid={os.getuid()}",
-            f"--gid={os.getgid()}",
-            "--property=RuntimeMaxSec=1",
-            "--property=TimeoutStopSec=1",
-            f"--property=ExecStop=/bin/sh {stopping}",
-            f"--property=ExecStopPost=/bin/sh {ended}",
-            "--",
-            "/bin/sh",
+            CHECK_UNIT_HELPER,
+            "start",
+            unit,
+            target,
             str(build),
+            str(ended),
+            "1",
+            str(stopping),
+            "1",
         ],
         capture_output=True,
         text=True,
         check=False,
         timeout=15,
     )
-    assert run.returncode == (1 if timeout else 0), run.stderr
+    assert run.returncode == 0, run.stderr
+    try:
+        deadline = time.monotonic() + 15
+        while True:
+            state = subprocess.run(
+                ["systemctl", "show", unit, "--property=ActiveState", "--value"],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=10,
+            ).stdout.strip()
+            if state in {"inactive", "failed"}:
+                break
+            assert time.monotonic() < deadline, "native unit did not finish its callbacks"
+            time.sleep(0.02)
+    finally:
+        stopped = subprocess.run(
+            ["sudo", "-n", CHECK_UNIT_HELPER, "stop", unit],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        assert stopped.returncode == 0, stopped.stderr
     assert (tmp_path / names.RESULT_NAME).read_text(encoding="utf-8") == (
         "3\n" if timeout else "0\n"
     )
