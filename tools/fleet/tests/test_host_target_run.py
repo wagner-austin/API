@@ -21,8 +21,6 @@ import pathlib
 import runpy
 import sys
 import time
-from collections.abc import Sequence
-
 import pytest
 from platform_core.errors import AppError, FleetErrorCode
 from platform_core.json_utils import JSONObject, JSONTypeError
@@ -36,8 +34,8 @@ from fleet.contracts.retire_record import RetireState
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import _test_hooks, host_target, leases, names, records, retire_owed, run_lease
 from tests._git_fixtures import git
+from tests._hub_and_node import HubAndNode
 from tests._make_interrupted import make_interrupted
-from tests._on_this_machine import on_this_machine
 from tests._registry import write_registry
 from tests._roster_fixtures import machine_document, machines_of
 from tests._toolchain_fixtures import node
@@ -45,7 +43,6 @@ from tests.conftest import (
     DEMO_NOW,
     FakeRun,
     FakeTempRoot,
-    failed,
     ok,
     pin_clock,
     workspace_document,
@@ -169,87 +166,6 @@ def _argv(registry: pathlib.Path) -> list[str]:
     ]
 
 
-#: The make variables this suite inherits from its own ``make check``. A node
-#: runs its script in ssh's fresh login, which carries none of them; inherited,
-#: ``MAKELEVEL`` makes the target's make print ``make[1]: Entering directory``
-#: lines, measured with GNU make on 2026-11-27.
-MAKE_VARIABLES = ("MAKELEVEL", "MAKEFLAGS", "MFLAGS")
-
-
-class HubAndNode:
-    """The hub's git against a real repository, and each ssh carried out here as a node's login.
-
-    Satisfies :class:`~fleet.core._test_hooks.RunProtocol`. The hub's git
-    is given ``url.<repository>.insteadOf <REMOTE>`` through git's own
-    ``GIT_CONFIG_*`` variables, so its real fetch of the registry's https
-    remote reads the case's repository; every ssh and scp runs here without
-    :data:`MAKE_VARIABLES`, or, for a node that does not answer, ends as
-    ssh ends when it cannot connect.
-
-    Attributes:
-        repo: The repository the remote stands for.
-        reachable: Whether the node answers.
-    """
-
-    repo: pathlib.Path
-    reachable: bool
-
-    def __init__(self, repo: pathlib.Path, *, reachable: bool) -> None:
-        """Route to one repository and one node.
-
-        Args:
-            repo: The repository the remote stands for.
-            reachable: Whether the node answers.
-        """
-        self.repo = repo
-        self.reachable = reachable
-
-    def __call__(
-        self,
-        argv: Sequence[str],
-        *,
-        timeout_seconds: int,
-        stdin_bytes: bytes | None = None,
-        unset_env: Sequence[str] = (),
-        set_env: Sequence[tuple[str, str]] = (),
-    ) -> _test_hooks.CommandResult:
-        """Run one command as the hub or the node would.
-
-        Args:
-            argv: The command.
-            timeout_seconds: Its deadline.
-            stdin_bytes: Its standard input.
-            unset_env: Variables it withholds.
-            set_env: Variables it sets.
-
-        Returns:
-            What it did here.
-        """
-        if argv[0] == "git":
-            redirect = (
-                ("GIT_CONFIG_COUNT", "1"),
-                ("GIT_CONFIG_KEY_0", f"url.{self.repo.as_posix()}.insteadOf"),
-                ("GIT_CONFIG_VALUE_0", REMOTE),
-            )
-            return _test_hooks._default_run(
-                argv,
-                timeout_seconds=timeout_seconds,
-                stdin_bytes=stdin_bytes,
-                unset_env=unset_env,
-                set_env=(*set_env, *redirect),
-            )
-        if not self.reachable:
-            # ssh's own status and words for a refused connection.
-            return failed(255, "ssh: connect to host lavender port 22: Connection refused")
-        return on_this_machine(
-            argv,
-            timeout_seconds=timeout_seconds,
-            stdin_bytes=stdin_bytes,
-            unset_env=(*unset_env, *MAKE_VARIABLES),
-            set_env=set_env,
-        )
-
-
 @pytest.fixture(name="hub")
 def _hub(tmp_path: pathlib.Path) -> tuple[pathlib.Path, str]:
     """Point the registry's remote at a real repository and carry ssh out here.
@@ -263,7 +179,7 @@ def _hub(tmp_path: pathlib.Path) -> tuple[pathlib.Path, str]:
     repo, head = _remote(tmp_path)
     pin_clock(DEMO_NOW)
     _test_hooks.temp_root = FakeTempRoot(tmp_path / "scratch")
-    _test_hooks.run = HubAndNode(repo, reachable=True)
+    _test_hooks.run = HubAndNode(repo, remote=REMOTE, reachable=True)
     return repo, head
 
 
@@ -476,7 +392,7 @@ class TestAFailureAfterTheLease:
     ) -> None:
         registry = _registry(tmp_path, host_target_entry=_entry("pass"))
         runs = registry.parent / "runs"
-        _test_hooks.run = HubAndNode(hub[0], reachable=False)
+        _test_hooks.run = HubAndNode(hub[0], remote=REMOTE, reachable=False)
 
         with pytest.raises(AppError) as raised:
             host_target_cli.main(_argv(registry))
@@ -507,7 +423,7 @@ class TestAFailureAfterTheLease:
             ),
             now_unix=DEMO_NOW - 60,
         )
-        _test_hooks.run = HubAndNode(hub[0], reachable=False)
+        _test_hooks.run = HubAndNode(hub[0], remote=REMOTE, reachable=False)
 
         with pytest.raises(AppError) as raised:
             host_target_cli.main(_argv(registry))
