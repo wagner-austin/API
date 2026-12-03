@@ -47,6 +47,7 @@ def test_every_command_is_registered() -> None:
         "native-wheel",
         "poetry-build",
         "reap-stale",
+        "reaped",
         "require-tool",
         "test",
         "uv-venv-check",
