@@ -13,16 +13,6 @@
     "path": "execution",
     "install": [
       {
-        "phase": "install",
-        "argv": [
-          "make",
-          "-s",
-          "-C",
-          "scripts/fleet-prepare",
-          "install"
-        ]
-      },
-      {
         "phase": "rehearsal-images",
         "argv": [
           "make",
@@ -30,6 +20,16 @@
           "-C",
           "execution/prepare",
           "rehearsal-images"
+        ]
+      },
+      {
+        "phase": "install",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "install"
         ]
       },
       {
