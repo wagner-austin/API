@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import subprocess
 from pathlib import Path
 
 import pytest
+from platform_core.json_utils import dump_json_str
 
 from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 
@@ -18,7 +18,7 @@ SECOND_ID = "sha256:" + "b" * 64
 
 def inventory_text() -> str:
     """Encode the two-image input independently of the production validator."""
-    return json.dumps(
+    return dump_json_str(
         {
             "version": 1,
             "network": "worker-test-network",
@@ -26,7 +26,8 @@ def inventory_text() -> str:
                 {"name": "registry.invalid/first:v1", "id": FIRST_ID, "gpu": False},
                 {"name": "registry.invalid/second:v2", "id": SECOND_ID, "gpu": True},
             ],
-        }
+        },
+        compact=False,
     )
 
 
