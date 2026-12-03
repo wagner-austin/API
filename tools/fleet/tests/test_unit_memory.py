@@ -18,8 +18,8 @@ from tests._unit_memory import RUN_ID, UNIT, native_record
 
 def test_generated_native_readings_preserve_every_byte_and_source_field() -> None:
     """Exercise power-of-two boundaries, both producers and unavailable swap."""
-    counts = [1, *[2**power - delta for power in range(1, 54) for delta in (1, 0)
-                   if 2**power - delta <= 2**53 - 1]]
+    counts = [1, *[(1 << power) - delta for power in range(1, 54) for delta in (1, 0)
+                   if (1 << power) - delta <= 2**53 - 1]]
     for peak, swap, historical in itertools.product(counts, [None, 0, 2**32], [False, True]):
         source = MemorySource.JOURNAL if historical else MemorySource.CGROUP
         record = native_record(peak=peak, swap=swap, historical=historical)
