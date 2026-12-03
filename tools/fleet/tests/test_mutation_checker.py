@@ -1,8 +1,7 @@
 """A project's mutation step memory, as the registry declares it (board tasks 330b0465, 0d315e08).
 
-Each booking below is worked by hand from the rule: a run is booked its
-workers times ``worker_ram_gb``, or, for a project that declares a mutation
-step, the step's smallest run when that is more. That run peaks at the
+Ordinary checks book workers times ``worker_ram_gb`` (board task 3c3232ff).
+The separate optional mutation minimum remains measured. It peaks at the
 larger of two phases: while it checks, StrykerJS's own process (one worker),
 one checker (its ``ram_gb``) and one test runner (the runner's ``ram_gb``);
 once the checker is freed, its own process and two runners.
@@ -204,8 +203,8 @@ class TestTheStep:
             decode_project_config(_project(mutation_checker=DECLARED))
 
     def test_minimum_workers_is_not_held_against_the_floor(self) -> None:
-        # 3 x 0.5 = 1.5 under the 2.0 floor: admission books the floor as
-        # memory instead, so the row decodes as written.
+        # 3 x 0.5 = 1.5 under the optional 2.0 floor: the ordinary check
+        # does not run mutation, so the row decodes as written.
         row = decode_project_config(
             _project(mutation_checker=DECLARED, mutation_runner=RUNNER_DECLARED)
         )
@@ -216,15 +215,15 @@ class TestTheBooking:
     @pytest.mark.parametrize(
         ("workers", "booked"),
         [
-            # 1.5 GB of workers under the 2.0 floor: the floor.
-            (3, 2.0),
+            # 1.5 GB of workers under the optional 2.0 floor.
+            (3, 1.5),
             # Exactly the floor either way.
             (4, 2.0),
             # 3.5 GB of workers over the floor: the workers.
             (7, 3.5),
         ],
     )
-    def test_a_project_with_a_step_is_booked_at_least_its_floor(
+    def test_a_project_with_an_optional_step_books_its_workers(
         self, workers: int, booked: float
     ) -> None:
         project = decode_project_config(
@@ -237,7 +236,7 @@ class TestTheBooking:
         project = decode_project_config(_project())
         assert run_ram_gb(project, workers) == booked
 
-    def test_the_booking_is_the_larger_of_the_workers_and_the_floor_over_a_grid(self) -> None:
+    def test_worker_booking_and_optional_minimum_are_separate_over_a_grid(self) -> None:
         # The reference: each phase of the smallest run summed by hand, the
         # larger taken, then compared with the workers by hand.
         for worker_ram_gb in (0.25, 0.3, 0.5, 0.75, 1.5):
@@ -254,7 +253,8 @@ class TestTheBooking:
                     checking = worker_ram_gb + runner_gb + ram_gb
                     testing = worker_ram_gb + runner_gb + runner_gb
                     floor = checking if checking > testing else testing
+                    step = project["mutation"]
+                    assert step and mutation_floor_gb(step, worker_ram_gb=worker_ram_gb) == floor
                     for workers in range(1, 17):
                         workers_gb = workers * worker_ram_gb
-                        expected = floor if floor > workers_gb else workers_gb
-                        assert run_ram_gb(project, workers) == expected
+                        assert run_ram_gb(project, workers) == workers_gb

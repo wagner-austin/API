@@ -1,7 +1,7 @@
-"""centipede's check runs MCPs' mutation step from the companion beside it (board task 2359f0ac).
+"""centipede's optional mutation uses its MCPs companion (board tasks 2359f0ac, 3c3232ff).
 
 centipede (wagner-austin/centipede) is one game at its root, and its make
-check ends in the StrykerJS mutation step MCPs keeps in
+mutation diagnostic uses the StrykerJS step MCPs keeps in
 mcp-shared/src/mutation (MCPs board task ebf8750b), run from ``../MCPs`` as
 ``mutation fleet --fleet-project centipede``
 with no copy in centipede. So the row carries MCPs as a companion and installs
@@ -30,15 +30,13 @@ runners 1.5 GB each and sedona's kernel killed one at 4.01 GB. Fleet job
 every minute and its Chromium trees every ten seconds: its largest renderer
 held 5.45 GB, the rest of its tree at most 0.45 and both vitest hosts 0.60,
 so the row declares 6.5 GB. Two such runners beside StrykerJS are booked
-14.5 GB, more than sedona's 13.8 GB after its owner's reservation, so sedona
-takes no centipede check and lavender does.
+14.5 GB. The ordinary check now runs no mutation and books its test workers
+alone, so sedona can admit it while retaining the diagnostic measurements.
 """
 
 from __future__ import annotations
 
-from platform_core.errors import FleetErrorCode
-
-from fleet.contracts.mutation_checker import MutationChecker, MutationStep
+from fleet.contracts.mutation_checker import MutationChecker, MutationStep, mutation_floor_gb
 from fleet.contracts.mutation_runner import MutationRunner
 from fleet.contracts.project import run_ram_gb
 from fleet.contracts.source import InstallStep, ProjectCompanion, ProjectSource
@@ -98,26 +96,28 @@ def test_the_mutation_step_is_the_measured_checker_and_browser_runner() -> None:
     )
 
 
-def test_every_booking_holds_two_browser_runners_beside_stryker() -> None:
+def test_check_booking_and_optional_browser_mutation_are_separate() -> None:
     """Fleet job e11cc868 booked 10.5 GB for 7 workers and StrykerJS ran 6 runners in it.
 
     Worked by hand: StrykerJS's own process is charged one 1.5 GB worker and
     each runner 6.5 GB, so the smallest run, two runners beside StrykerJS once
     the 0.87 GB checker is freed, is 1.5 + 2 x 6.5 = 14.5 GB. The seven
     workers e11cc868 was granted (10.5 GB of workers) and the four-worker
-    minimum (6.0 GB) both book that floor.
+    minimum (6.0 GB) now book only those workers for the ordinary check.
     """
     project = require_project(decode_fleet_workspace(shipped_document()), "centipede")
 
-    assert run_ram_gb(project, 7) == 14.5
-    assert run_ram_gb(project, project["minimum_workers"]) == 14.5
+    assert run_ram_gb(project, 7) == 10.5
+    assert run_ram_gb(project, project["minimum_workers"]) == 6.0
+    step = project["mutation"]
+    assert step and mutation_floor_gb(step, worker_ram_gb=1.5) == 14.5
 
 
-def test_an_idle_sedona_refuses_it_for_memory_and_an_idle_lavender_takes_it() -> None:
+def test_idle_sedona_and_lavender_both_admit_the_ordinary_check() -> None:
     """sedona's 15.3 GB less its owner's 1.5 GB is 13.8 GB, under the 14.5 GB floor.
 
     Each node is weighed idle with all its declared memory free, the most it
-    could ever report, so sedona's refusal holds whatever else it runs.
+    could ever report. Both have room for the ordinary test workers.
     lavender's 31.1 GB less 6.0 reserved is 25.1 GB, over the floor.
     """
     workspace = shipped_workspace()
@@ -125,15 +125,15 @@ def test_an_idle_sedona_refuses_it_for_memory_and_an_idle_lavender_takes_it() ->
     sedona = workspace["nodes"]["sedona"]
     lavender = workspace["nodes"]["lavender"]
 
-    refused = assess(
+    sedona_grant = assess(
         sedona,
         idle_state(sedona, free_ram_gb=sedona["ram_gb"]),
         project,
         node_tags(sedona),
     )
-    assert (refused["workers"], refused["code"]) == (0, FleetErrorCode.NODE_MEMORY_EXHAUSTED)
-    assert "13.80 GB left" in refused["reason"]
-    assert "under the 14.50 GB a run of this project is booked" in refused["reason"]
+    assert sedona_grant["code"] is None
+    assert sedona_grant["workers"] >= project["minimum_workers"]
+    assert run_ram_gb(project, sedona_grant["workers"]) <= 13.8
 
     taken = assess(
         lavender,

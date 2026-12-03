@@ -1,20 +1,14 @@
-"""Admission books a project's mutation step as memory (MCPs board task 330b0465).
+"""Ordinary admission and accounting reserve workers (MCPs board task 3c3232ff).
 
-Fleet job 752810f4 ran MCPs/packages/db's check on pendragon at 7 workers,
-booked 3.5 GB, and its mutation step started StrykerJS's TypeScript checkers
-beside its runners until systemd killed the unit for memory. The shipped
-packages/db row declares a checker charged 2.0 GB, so a run of it is booked
-at least 2.0 + 2 x 0.5 = 3.0 GB, the step's smallest run, whatever its
-workers: in admission, in a node's live load, and in the smallest job a node
-must have room for. pendragon reserves 1.5 GB for its owner. Every figure
-below is worked by hand from those three numbers.
+The shipped packages/db row retains the measured mutation charges from
+board task 330b0465, but its required check no longer executes mutation.
+Its workers cost 0.5 GB each and pendragon reserves 1.5 GB for its owner.
+Optional diagnostic metadata must not inflate admission or live accounting.
 """
 
 from __future__ import annotations
 
 import pathlib
-
-from platform_core.errors import FleetErrorCode
 
 from fleet.contracts.ledger import NO_EXIT_CODE, LedgerEntry, LedgerOutcome
 from fleet.contracts.node import LiveLoad, NodeConfig, NodeState
@@ -88,21 +82,13 @@ def _running(run_id: str, project: str, workers: int) -> LedgerEntry:
 
 
 class TestAdmission:
-    def test_memory_left_under_the_floor_is_refused_though_its_workers_fit(self) -> None:
+    def test_workers_fit_even_when_optional_mutation_does_not(self) -> None:
         # 5.0 free - 1.0 live - 1.5 reserved = 2.5 GB: 5 workers of 0.5 fit
         # it, over the minimum of 3, and the 3.0 GB floor does not.
         node, db = _pendragon()
         tags = node_tags(node) | frozenset(db["required_tags"])
         verdict = assess(node, _beside(node, 5.0), db, tags)
-        assert (verdict["workers"], verdict["code"]) == (
-            0,
-            FleetErrorCode.NODE_MEMORY_EXHAUSTED,
-        )
-        assert verdict["reason"].startswith(
-            "pendragon has 2.50 GB left after the owner's 1.5 GB, and its 1 live fleet run(s) "
-            "hold 2 worker(s) on 2 core(s) and 1.0 GB, under the 3.00 GB a run of this "
-            "project is booked whatever its workers: its mutation step's smallest run"
-        )
+        assert (verdict["workers"], verdict["code"], verdict["reason"]) == (5, None, "")
 
     def test_memory_left_exactly_at_the_floor_is_granted(self) -> None:
         # 5.5 - 1.0 - 1.5 = 3.0 GB, the floor exactly: 6 workers of 0.5.
@@ -123,20 +109,19 @@ class TestAdmission:
 
 
 class TestBookings:
-    def test_a_live_run_holds_its_floor_and_a_plain_run_its_workers(
+    def test_live_runs_hold_their_workers_with_or_without_mutation_metadata(
         self, tmp_path: pathlib.Path
     ) -> None:
         ledger = tmp_path / "ledger.jsonl"
         records.append_ledger(ledger, _running("db-1", DB, 3))
         records.append_ledger(ledger, _running("py-1", SHARED_PY, 4))
         live = records.live_load(ledger, node="pendragon", projects=shipped_workspace()["projects"])
-        # packages/db at 3 workers is booked its 3.0 GB floor, not 1.5;
-        # mcp-shared-py at 4 is booked 4 x 0.3.
-        assert live == LiveLoad(runs=2, workers=7, cores=7, ram_gb=3.0 + 4 * 0.3)
+        # Neither check runs mutation: 3 x 0.5 plus 4 x 0.3 GB.
+        assert live == LiveLoad(runs=2, workers=7, cores=7, ram_gb=3 * 0.5 + 4 * 0.3)
 
-    def test_the_smallest_job_a_node_holds_is_the_floor_of_its_smallest_checker_project(
+    def test_the_smallest_job_a_node_holds_books_its_minimum_workers(
         self,
     ) -> None:
         node, db = _pendragon()
         # minimum_workers 3 x 0.5 is 1.5 GB; the floor is 3.0.
-        assert smallest_job_gb(node, (db,)) == 3.0
+        assert smallest_job_gb(node, (db,)) == 1.5
