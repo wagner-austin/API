@@ -1,1 +1,0 @@
-"""Sniffer test package."""
