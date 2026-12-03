@@ -77,7 +77,7 @@ def read_lane_budget(tail: str) -> tuple[bool, int, int] | None:
     matches = list(LINE.finditer(tail))
     if not matches:
         return None
-    value = matches[-1].group(1)
+    value: str = matches[-1].group(1)
     if value == "unavailable":
         return None
     match = re.fullmatch(r"([0-9]+) ([0-9]+)", value)
