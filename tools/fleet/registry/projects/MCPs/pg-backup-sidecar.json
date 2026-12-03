@@ -10,7 +10,7 @@
     "cxx",
     "stack"
   ],
-  "node": "diphtheria",
+  "node": null,
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
     "path": "pg-backup-sidecar",

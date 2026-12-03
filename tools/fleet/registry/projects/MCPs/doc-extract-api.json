@@ -9,9 +9,10 @@
   "required_tags": [
     "testdb",
     "cxx",
-    "stack"
+    "stack",
+    "gpu"
   ],
-  "node": "diphtheria",
+  "node": null,
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
     "path": "doc-extract-api",
