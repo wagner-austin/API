@@ -128,7 +128,8 @@ def test_a_project_left_out_is_offered_neither_as_a_fit_nor_as_a_width(
     assert ready["fits"] == ("plain",)
     assert [offer["project"] for offer in ready["widths"]] == ["plain"]
     assert gate["tick"]["fits"] == ("plain",)
-    assert withhold.asked == [("served", "plain")]
+    # Asked once, in the order capacity.fitting_projects offers them: by name.
+    assert withhold.asked == [("plain", "served")]
     assert (
         f"lavender leaves out served until its host runs what its queued jobs check: {NOT_YET}"
         in [record.getMessage() for record in caplog.records]

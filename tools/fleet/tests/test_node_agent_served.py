@@ -134,9 +134,11 @@ def test_a_served_job_handed_over_before_its_host_runs_it_is_given_back_unstaged
         HubAndNode(remote["repo"], remote=MCPS_REMOTE, reachable=True), scripted, loaded.mirrors
     )
     queued = queue_job(project=SERVED_PROJECT, sha=remote["head"])
+    # The collect pass lists this node's claims first (none), as in
+    # test_node_roll's give-back; the served gate's listing of the queue is second.
     queue = FakeQueue(
         [
-            listing_page([queued], None),
+            dump_json_str({"jobs": []}),
             listing_page([queued], None),
             dump_json_str({"claimed": {**queued, "status": "claimed"}}),
             dump_json_str({"job": queued}),
