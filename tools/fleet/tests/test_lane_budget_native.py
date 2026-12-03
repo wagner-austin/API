@@ -16,7 +16,8 @@ from fleet.core.lane_budget import receipt_path, stopping_script, timeout_path
 from fleet.core.linux_unit_end import unit_end_script
 
 
-@pytest.mark.host_linux
+# The ordinary fleet suite runs as the fleet account. The host_linux lane
+# runs as execdocker, which deliberately cannot invoke this sudo helper.
 @pytest.mark.parametrize("timeout", [False, True])
 def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
     tmp_path: Path, timeout: bool
