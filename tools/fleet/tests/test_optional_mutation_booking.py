@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fleet.contracts.mutation_checker import mutation_floor_gb
-from fleet.contracts.project import run_ram_gb
+from fleet.contracts.project import ProjectConfig, run_ram_gb
 from fleet.contracts.tags import node_tags
 from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_workspace
@@ -11,7 +11,9 @@ from tests._registry import idle_state, shipped_workspace
 
 def test_sedona_admits_the_check_with_the_observed_eleven_gb_available() -> None:
     workspace = shipped_workspace()
-    project = workspace["projects"]["centipede"]
+    # Keep the historical four-worker contract that exposed the mutation
+    # overbooking. The current eight-worker boundary is tested separately.
+    project: ProjectConfig = {**workspace["projects"]["centipede"], "minimum_workers": 4}
     node = workspace["nodes"]["sedona"]
     # The preflight refused 11.20 GB available solely for mutation's 14.50 GB
     # minimum. Keep that measurement and the owner's reservation separate.

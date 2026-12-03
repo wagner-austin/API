@@ -52,7 +52,7 @@ def test_lavender_waits_when_another_run_holds_part_of_the_quota(occupied: int) 
     assert "minimum of 8 worker(s) occupies 8" in refused["reason"]
 
 
-@pytest.mark.parametrize("free_ram_gb", [12.0, 13.0, 13.49])
+@pytest.mark.parametrize("free_ram_gb", [12.0, 12.7, 13.0, 13.49])
 def test_sedona_waits_until_eight_workers_fit_beside_its_owner(free_ram_gb: float) -> None:
     workspace = shipped_workspace()
     node = workspace["nodes"]["sedona"]
