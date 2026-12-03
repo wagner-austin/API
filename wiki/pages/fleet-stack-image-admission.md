@@ -11,12 +11,12 @@ source_paths:
   - tools/fleet/tests/test_linux_stack_probe.py
   - tools/fleet/tests/test_stack_placement.py
 source_git_blobs:
-  tools/fleet/src/fleet/core/linux_stack_probe.py: db29a2c824c2f9f3b57ebf6d0e7d11a361d08d42
+  tools/fleet/src/fleet/core/linux_stack_probe.py: de7e4819e4d548d1fb24a3caccd3102cad21f5e9
   tools/fleet/src/fleet/core/linux_toolchain_probe.py: 3bfe6f6dd94301238545c2f087d602fd6b4a4256
   tools/fleet/registry/projects/MCPs/doc-extract-api.json: 2ef50fd8c62c5267ae8412a1d2dd0346f2bc8a58
   tools/fleet/registry/projects/MCPs/transcriber-api.json: 7535f9e022ee19560ff6d18b9daf9513f85d9111
   tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: 04021a60ecda5bb20d5c0a520cb99381ba895a94
-  tools/fleet/tests/test_linux_stack_probe.py: 31a12db4e7bd16696516100c94cc72f57edc78bc
+  tools/fleet/tests/test_linux_stack_probe.py: 5a0cfc9446c5f0ce63daab72619ce5dda6cd369e
   tools/fleet/tests/test_stack_placement.py: caef168da1265cc9b1c3863ab814a3c056a5a860
 fact_checked: "2026-12-03"
 confidence: high
