@@ -1,8 +1,8 @@
 #!/bin/sh
 # Mirror the commit just made to diphtheria's bare copy of this repository,
 # where the corvis wiki services read a clone of it (MCPs board task
-# 3952274e). The four wikis under this repository (wiki/, clients/TankpitBot,
-# clients/NavProbe, clients/RustedWarfareBot, tools/hpc3) and the code-paths
+# 3952274e). The wikis under this repository (wiki/, clients/NavProbe,
+# tools/hpc3) and the code-paths
 # audit's workspace mounts are served from that clone, so a page is
 # searchable and auditable once it is COMMITTED here, and this hook is what
 # makes "committed" mean "mirrored" without a separate step.
