@@ -9,8 +9,6 @@ GPU kernel package the Model-Trainer measurements rely on.
 
 | Client | Description |
 |--------|-------------|
-| [TankpitBot](./TankpitBot) | System identification against an undocumented network protocol — CDP capture, XOR codec, live probes, provenance-carrying beliefs, archive-priced validators, server twin |
-| [RustedWarfareBot](./RustedWarfareBot) | System identification against an obfuscated binary — JVM bytecode injection, build-pinned engine claims, doctrine-controlled experiments, seeded reproducible matches |
 | [NavProbe](./NavProbe) | Reproducibility instrument for simulated navigation — seeded rollouts, canonical digests, determinism verdicts across MJX and MuJoCo-Warp |
 | [OrderedKernels](./OrderedKernels) | Fixed-order GEMM kernels: cross-GPU bit-identical matmuls at tiled-kernel speed, matching Model-Trainer's `rank1` instrument bit for bit |
 
@@ -19,15 +17,10 @@ DiscordBot, the one client that consumed the monorepo's services, was archived o
 client (`docs/adding-clients.md`). Both live on at the tag
 `archive/api-packages-2026-11-01`.
 
-### The instruments
-
-TankpitBot and RustedWarfareBot solve the same problem from opposite ends: one
-reverses a network protocol from the outside, the other instruments a runtime from
-the inside. Both target systems that publish no spec, cannot be verified directly,
-and drift without notice — so both invest more in *learning and checking* the system
-than in acting on it: controlled probes, beliefs carrying confidence and provenance,
-conformance validation against an archive, and claims pinned to the build or capture
-they were measured on.
+TankpitBot and RustedWarfareBot, the game clients that reverse-engineered a
+network protocol and instrumented an obfuscated game runtime, were archived on
+2026-12-02 with their wikis and their HPC3 projects. They live on at the tag
+`archive/2026-12-02-game-bots`.
 
 ## Design Principles
 
