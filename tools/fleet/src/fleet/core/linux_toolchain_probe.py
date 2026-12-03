@@ -198,9 +198,7 @@ TOOLCHAIN_PROBE_BODY = (
     "fi\n"
     "unit() {\n"
     f'  {CHECK_UNIT} run "$@"\n'
-    "}\n"
-    + STACK_PROBE_BODY
-    + "if command -v nvidia-smi > /dev/null 2>&1 &&"
+    "}\n" + STACK_PROBE_BODY + "if command -v nvidia-smi > /dev/null 2>&1 &&"
     ' g="$(nvidia-smi --query-gpu=name,compute_cap --format=csv,noheader 2>/dev/null)" &&'
     ' g="$(printf \'%s\\n\' "$g" | head -n 1)" && [ -n "$g" ] &&'
     ' { [ -z "$lane" ] ||'

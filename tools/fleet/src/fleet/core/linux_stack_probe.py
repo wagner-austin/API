@@ -36,16 +36,16 @@ STACK_PROBE_BODY = (
     "stack_ready() {\n"
     f"  inventory=$(jq -sce {shlex.quote(INVENTORY_FILTER)}"
     ' "$(dirname "$0")/test-images.json") || return 1\n'
-    '  network=$(printf \'%s\\n\' "$inventory" | jq -r .network) || return 1\n'
+    "  network=$(printf '%s\\n' \"$inventory\" | jq -r .network) || return 1\n"
     '  unit docker network inspect "$network" > /dev/null || return 1\n'
-    '  rows=$(printf \'%s\\n\' "$inventory"'
+    "  rows=$(printf '%s\\n' \"$inventory\""
     " | jq -r '.images[] | [.name, .id] | @tsv') || return 1\n"
-    '  printf \'%s\\n\' "$rows" | while read -r image expected; do\n'
-    '    actual=$(unit docker image inspect --format \'{{.Id}}\' "$image") || return 1\n'
+    "  printf '%s\\n' \"$rows\" | while read -r image expected; do\n"
+    "    actual=$(unit docker image inspect --format '{{.Id}}' \"$image\") || return 1\n"
     '    [ "$actual" = "$expected" ] || return 1\n'
     "  done || return 1\n"
     "  v=$(unit docker version --format '{{.Server.Version}}') || return 1\n"
-    '  stack_gpu_images=$(printf \'%s\\n\' "$inventory"'
+    "  stack_gpu_images=$(printf '%s\\n' \"$inventory\""
     " | jq -r '.images[] | select(.gpu) | .id')\n"
     "}\n"
     "if stack_ready 2>/dev/null; then\n"
@@ -55,9 +55,9 @@ STACK_PROBE_BODY = (
     "fi\n"
     "stack_gpu_ready() {\n"
     '  [ -z "$stack_gpu_images" ] && return 0\n'
-    '  printf \'%s\\n\' "$stack_gpu_images" | while read -r image; do\n'
-    '    unit docker run --pull=never --rm --network none --gpus all --entrypoint sh'
-    ' "$image" -c \'test -c /dev/nvidiactl\' > /dev/null 2>&1 || return 1\n'
+    "  printf '%s\\n' \"$stack_gpu_images\" | while read -r image; do\n"
+    "    unit docker run --pull=never --rm --network none --gpus all --entrypoint sh"
+    " \"$image\" -c 'test -c /dev/nvidiactl' > /dev/null 2>&1 || return 1\n"
     "  done\n"
     "}\n"
 )
