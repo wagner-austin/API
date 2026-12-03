@@ -112,9 +112,15 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
     if reason == "lease":
         pin_clock(DEMO_NOW)
         lease = run_lease.open_lease(
-            node="lavender", project="gpu", run_id="held-gpu", agent="test-agent",
-            session_id="test-session", plan=loaded.workspace["projects"]["gpu"],
-            window_seconds=600, node_local=(), now_unix=DEMO_NOW,
+            node="lavender",
+            project="gpu",
+            run_id="held-gpu",
+            agent="test-agent",
+            session_id="test-session",
+            plan=loaded.workspace["projects"]["gpu"],
+            window_seconds=600,
+            node_local=(),
+            now_unix=DEMO_NOW,
         )
         leases.acquire(loaded.leases, lease, now_unix=DEMO_NOW)
 
