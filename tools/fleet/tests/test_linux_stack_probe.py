@@ -67,7 +67,7 @@ def run_probe(
         f"  'image inspect --format {{{{.Id}}}} registry.invalid/second:v2')"
         f" echo '{second_id}'; exit {second_status} ;;\n"
         "  'version --format {{.Server.Version}}') echo 29.9.1 ;;\n"
-        "  run\\ *) case \"${10}\" in\n"
+        '  run\\ *) case "${10}" in\n'
         f"    '{FIRST_ID}') printf '4096\\n' ;;\n"
         f"    '{SECOND_ID}') printf '%s\\n' {shlex.quote(gpu_reading)};"
         f" exit {gpu_status} ;;\n"
