@@ -163,7 +163,6 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
             phase="workspace-build",
             argv=(*PREPARE, "workspace-build", "ROOTS=packages/wiki-check:packages/wiki-search"),
         ),
-        InstallStep(phase="peer-wikis", argv=(*PREPARE, "peer-wikis")),
     )
     # Every prepared tree is installed, then built; a phase that only starts
     # a child beside the build changes neither.
@@ -202,34 +201,83 @@ def test_a_test_database_step_names_its_container_and_its_phase() -> None:
     assert {step["argv"][5:] for step in databases} == {("CONTAINER=corvis-fleet-testdb",)}
 
 
-def test_a_peer_wikis_step_runs_last_beside_the_companions_it_places() -> None:
-    """MCPs fleet-prepare's peer-wikis phase moves the civic wiki's companion
-    from beside the export into the place docker-compose mounts it (MCPs board
-    task b1089284). It must run after install and workspace-build, which store
-    the tree's untracked files, and its row must declare that companion, or the
-    phase refuses FLEET_COMPANION_MISSING on the node. The bookshelf and chau
-    companions it also placed left with those wikis' deregistration (MCPs board
-    task 6ba9c531): one still declared would land beside the export, where
-    wiki-check's guard reads its wiki as unregistered (fleet job b8d91553)."""
-    workspace = decode_fleet_workspace(shipped_document())
-    placing = {
-        name: project["source"]
-        for name, project in workspace["projects"].items()
-        if project["source"] is not None
-        and any(step["argv"][4:] == ("peer-wikis",) for step in project["source"]["install"])
-    }
-
-    assert sorted(placing) == ["MCPs/packages/wiki-check"]
-    for source in placing.values():
-        assert source["install"][-1]["phase"] == "peer-wikis"
-        directories = {companion["directory"] for companion in source["companions"]}
-        assert "irvine-civic-wiki" in directories
-        assert not {"bookshelf", "chau"} & directories
-
-
 #: The repositories of the wikis MCPs deregistered on 2026-11-06 (MCPs board
 #: task d549ae86), named without their ``.git`` suffix.
 DEREGISTERED_WIKI_REPOSITORIES = ("wagner-austin/bookshelf", "wagner-austin/chau")
+
+#: The seven research wiki repositories MCPs board task 2736973e folded into
+#: folders of ``wagner-austin/wiki`` and archived on 2026-12-03.
+ABSORBED_WIKI_REPOSITORIES = (
+    "wagner-austin/tech-wiki",
+    "wagner-austin/irvine-civic-wiki",
+    "wagner-austin/legal-wiki",
+    "wagner-austin/markets-wiki",
+    "wagner-austin/hardware-wiki",
+    "wagner-austin/me-wiki",
+    "wagner-austin/creator-wiki",
+)
+
+
+def _absorbed_wiki_sources(sources: Mapping[str, ProjectSource]) -> list[str]:
+    """Each project whose own remote or a companion's is an absorbed wiki repository.
+
+    Args:
+        sources: Each project's source, by project name.
+
+    Returns:
+        ``<project>: <remote>`` for every such remote, sorted.
+    """
+    return sorted(
+        f"{name}: {remote}"
+        for name, source in sources.items()
+        for remote in (source["remote"], *(c["remote"] for c in source["companions"]))
+        if remote.removesuffix(".git").endswith(ABSORBED_WIKI_REPOSITORIES)
+    )
+
+
+def test_no_project_checks_or_brings_an_absorbed_wiki_repository() -> None:
+    """Every research wiki is a folder of ``wagner-austin/wiki`` (MCPs board
+    task 2736973e), so no row checks one of the seven archived repositories
+    or clones one beside its export, and no row runs MCPs fleet-prepare's
+    removed peer-wikis phase, which placed the civic wiki's companion where
+    docker-compose mounted it (MCPs board task b1089284)."""
+    workspace = decode_fleet_workspace(shipped_document())
+    sources = {
+        name: project["source"]
+        for name, project in workspace["projects"].items()
+        if project["source"] is not None
+    }
+
+    assert _absorbed_wiki_sources(sources) == []
+    assert [
+        name
+        for name, steps in _steps().items()
+        if any(step["argv"][4:] == ("peer-wikis",) for step in steps)
+    ] == []
+    # The negative: one absorbed companion planted on the wiki-check row.
+    planted = ProjectCompanion(
+        remote="https://github.com/wagner-austin/me-wiki.git", ref="main", directory="me-wiki"
+    )
+    wiki_check = sources["MCPs/packages/wiki-check"]
+    seeded = ProjectSource(
+        remote=wiki_check["remote"],
+        path=wiki_check["path"],
+        install=wiki_check["install"],
+        companions=(planted,),
+    )
+    assert _absorbed_wiki_sources({"MCPs/packages/wiki-check": seeded}) == [
+        "MCPs/packages/wiki-check: https://github.com/wagner-austin/me-wiki.git"
+    ]
+    # And an absorbed repository checked as a project of its own.
+    retired = ProjectSource(
+        remote="https://github.com/wagner-austin/tech-wiki.git",
+        path="",
+        install=(),
+        companions=(),
+    )
+    assert _absorbed_wiki_sources({"tech-wiki": retired}) == [
+        "tech-wiki: https://github.com/wagner-austin/tech-wiki.git"
+    ]
 
 
 def _deregistered_wiki_companions(

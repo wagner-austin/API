@@ -2,9 +2,8 @@
 
 The review pass gathers a PASSED check for every repository a closure
 touches, and a repository whose check can run only on a workstation shows as
-FAILED there. hardware-wiki's, tech-wiki's (MCPs board task 4558ee91),
-creator-wiki's (5a83f413), metabolomics-dashboard's, chat's and
-corvis-stick's checks run MCPs'
+FAILED there. The research wiki repository's, metabolomics-dashboard's,
+chat's and corvis-stick's checks run MCPs'
 published maketools, which reads ``../MCPs``
 at ``origin/main``, so each
 carries MCPs as a companion at ``main``: the fleet clones it beside the export
@@ -26,13 +25,16 @@ reproduces; on serendipity, with no card, that left train.py at 99.67% and
 the check under its 100% floor (fleet job 1b48e90e). The Dashboards root's
 check ends in a provenance gate that runs the deliverable-write validator
 against the wikis its articles cite, all found beside the repository as a
-workstation keeps them in ``~/PROJECTS``, so the root carries those five
+workstation keeps them in ``~/PROJECTS``, so the root carries those four
 repositories as companions under the directory names they have there. The
-personal wiki's check (MCPs board task 96def18f) is TypeScript tooling whose
-package.json links corvis-db, corvis-wiki-check and corvis-wiki-cli by
-``file:../MCPs/packages/...``, so it carries MCPs as a companion, installs
+research wikis are folders of the one ``wiki`` repository since MCPs board
+task 2736973e, whose root check runs host-code over every folder and then
+the tech and personal folders' own checks. The personal wiki's check (MCPs
+board task 96def18f) is TypeScript tooling whose package.json links
+corvis-db, corvis-wiki-check and corvis-wiki-cli by
+``file:../../MCPs/packages/...``, so it carries MCPs as a companion, installs
 MCPs' workspace and builds those three packages there with MCPs' own
-fleet-prepare before its own ``npm ci``, and takes the pdftotext and cxx tags
+fleet-prepare before ``npm ci --prefix personal``, and takes the pdftotext and cxx tags
 MCPs' wiki-check project takes. One of its cases drives the production vault
 read against a live Postgres with the vault's schema, so it also takes the
 testdb tag and the node's ``corvis-fleet-testdb`` container, and MCPs'
@@ -63,9 +65,6 @@ MCPS_COMPANION = ProjectCompanion(
     ("name", "tags", "install", "companions"),
     [
         ("chat", (), (NPM_CI,), (MCPS_COMPANION,)),
-        ("hardware-wiki", (), (), (MCPS_COMPANION,)),
-        ("tech-wiki", (), (), (MCPS_COMPANION,)),
-        ("creator-wiki", (), (), (MCPS_COMPANION,)),
         (
             "wiki",
             (NodeTag.TESTDB, NodeTag.CXX, NodeTag.PDFTOTEXT),
@@ -94,7 +93,7 @@ MCPS_COMPANION = ProjectCompanion(
                         "CONTAINER=corvis-fleet-testdb",
                     ),
                 ),
-                NPM_CI,
+                InstallStep(phase="install", argv=("npm", "ci", "--prefix", "personal")),
             ),
             (MCPS_COMPANION,),
         ),
@@ -142,13 +141,15 @@ def test_rabbit_is_checked_from_its_directory_in_dashboards() -> None:
 def test_extraction_eval_is_checked_from_its_directory_in_the_wiki() -> None:
     """The wiki's one Python package, a poetry project whose check reads
     nothing beside it; its recipes run under either platform's shell since
-    MCPs board task 22cb1ba7, whose review found it on no node."""
+    MCPs board task 22cb1ba7, whose review found it on no node. It sits in
+    the personal wiki's folder since the research wikis became folders of
+    one repository (MCPs board task 2736973e)."""
     workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "wiki/tools/extraction-eval")
+    project = require_project(workspace, "wiki/personal/tools/extraction-eval")
     assert project["required_tags"] == ()
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/wiki.git",
-        path="tools/extraction-eval",
+        path="personal/tools/extraction-eval",
         install=(),
         companions=(),
     )
@@ -170,11 +171,6 @@ def test_the_dashboards_root_carries_the_validator_and_the_wikis_it_reads() -> N
             ),
             ProjectCompanion(
                 remote="https://github.com/wagner-austin/wiki.git", ref="main", directory="wiki"
-            ),
-            ProjectCompanion(
-                remote="https://github.com/wagner-austin/me-wiki.git",
-                ref="main",
-                directory="me-wiki",
             ),
             MCPS_COMPANION,
             ProjectCompanion(

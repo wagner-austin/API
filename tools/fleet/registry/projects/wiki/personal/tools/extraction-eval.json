@@ -5,7 +5,7 @@
   "required_tags": [],
   "source": {
     "remote": "https://github.com/wagner-austin/wiki.git",
-    "path": "tools/extraction-eval",
+    "path": "personal/tools/extraction-eval",
     "install": [],
     "companions": []
   }

@@ -19,11 +19,6 @@
         "directory": "wiki"
       },
       {
-        "remote": "https://github.com/wagner-austin/me-wiki.git",
-        "ref": "main",
-        "directory": "me-wiki"
-      },
-      {
         "remote": "https://github.com/wagner-austin/MCPs.git",
         "ref": "main",
         "directory": "MCPs"

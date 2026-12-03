@@ -47,7 +47,9 @@
         "phase": "install",
         "argv": [
           "npm",
-          "ci"
+          "ci",
+          "--prefix",
+          "personal"
         ]
       }
     ],
