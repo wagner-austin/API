@@ -13,8 +13,6 @@ from fleet.contracts.capability import (
     NETNS_PROGRAM,
     RUST_CHECK_SUBCOMMANDS,
     RUST_CHECK_TOOLS,
-    STACK_IMAGES,
-    STACK_NETWORK,
 )
 from fleet.contracts.check_unit import CHECK_UNIT
 from fleet.contracts.detection import GPU_CDI_DEVICE, TESTDB_CONTAINER
@@ -25,6 +23,7 @@ from fleet.contracts.tagged_tools import (
     HOOKS_ROUTE_FILE,
     NIXOS_TEST_PROGRAM,
 )
+from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 
 #: The toolchain probe's body, verbatim.
 #:
@@ -56,12 +55,9 @@ from fleet.contracts.tagged_tools import (
 #:
 #: THE ``stack`` LINE ASKS THE PATH's DAEMON, the one the stack suites'
 #: ``docker run`` reaches, and answers its ServerVersion only when that
-#: daemon holds :data:`fleet.contracts.capability.STACK_NETWORK` and every
-#: one of the images in ``STACK_IMAGES`` (MCPs board task 554bffc1). Its
-#: three asks are one ``if`` condition for the same ``set -e`` reason, so a
-#: node with no docker, no network or one image missing answers
-#: ``stack=no=``. Measured 2026-09-29: diphtheria holds all four on 29.8.1,
-#: and lavender-wsl's daemon has no ``mcp-network``.
+#: daemon holds the network and exact image IDs in the distributor's
+#: inventory, verified by :mod:`fleet.core.linux_stack_probe`. An absent or
+#: invalid inventory, missing network or changed image answers ``stack=no=``.
 #:
 #: THE ``gpu`` AND ``testdb`` LINES are what the runner claims those tags
 #: with (MCPs board task 939ec5c7, :mod:`fleet.contracts.detection`). ``gpu``
@@ -88,6 +84,9 @@ from fleet.contracts.tagged_tools import (
 #: GPU vendor from CDI'; on 2026-10-27 lavender's, sedona's and diphtheria's
 #: rootless daemons listed ``nvidia.com/gpu=all`` once each carried the toolkit.
 #: A node with no docker lane answers by nvidia-smi alone.
+#: When a verified stack inventory declares GPU images, those exact image IDs
+#: must also start through the check daemon with a CUDA device request and
+#: expose the NVIDIA control device. CPU images add no GPU requirement.
 #:
 #: THE ``hooks`` LINE is the MCPs claude-hooks check's environment (MCPs
 #: board task ec895824): the route file under the account's home and one
@@ -200,21 +199,19 @@ TOOLCHAIN_PROBE_BODY = (
     "unit() {\n"
     f'  {CHECK_UNIT} run "$@"\n'
     "}\n"
-    f"if unit docker network inspect {STACK_NETWORK} > /dev/null 2>&1 &&"
-    f" unit docker image inspect {' '.join(STACK_IMAGES)} > /dev/null 2>&1 &&"
-    " v=\"$(unit docker version --format '{{.Server.Version}}' 2>/dev/null)\"; then\n"
-    "  printf 'stack=yes=%s\\n' \"$v\"\n"
-    "else\n"
-    "  printf 'stack=no=\\n'\n"
-    "fi\n"
-    "if command -v nvidia-smi > /dev/null 2>&1 &&"
+    + STACK_PROBE_BODY
+    + "if command -v nvidia-smi > /dev/null 2>&1 &&"
     ' g="$(nvidia-smi --query-gpu=name,compute_cap --format=csv,noheader 2>/dev/null)" &&'
     ' g="$(printf \'%s\\n\' "$g" | head -n 1)" && [ -n "$g" ] &&'
     ' { [ -z "$lane" ] ||'
     ' sudo -n -u execdocker docker -H "unix:///run/user/$(id -u execdocker)/docker.sock"'
     " info --format '{{json .DiscoveredDevices}}' 2>/dev/null"
     f" | grep -qF '\"{GPU_CDI_DEVICE}\"'; }}; then\n"
-    "  printf 'gpu=yes=%s\\n' \"$g\"\n"
+    "  if stack_gpu_ready; then\n"
+    "    printf 'gpu=yes=%s\\n' \"$g\"\n"
+    "  else\n"
+    "    printf 'gpu=no=\\n'\n"
+    "  fi\n"
     "else\n"
     "  printf 'gpu=no=\\n'\n"
     "fi\n"
