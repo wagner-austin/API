@@ -316,6 +316,23 @@ class TestClaiming:
         assert claiming.fills == 0
         assert claiming.recovering is False
 
+    def test_refills_when_a_queued_capacity_holder_disappears(self) -> None:
+        steps = Recorded(
+            collects=[None],
+            fills=[None, None, None],
+            listings=[frozenset({JOB}), frozenset(), frozenset()],
+        )
+        claiming = steps.claiming()
+
+        claiming.passes(fill=True)
+        claiming.poll()
+        claiming.poll()
+        claiming.poll()
+
+        assert steps.calls == ["collect", "fill", "queued", "fill", "queued", "fill", "queued"]
+        assert claiming.fills == 3
+        assert steps.settled == 0
+
     def test_raises_a_listing_failure_the_queue_answered(self) -> None:
         malformed = AppError(code=FleetErrorCode.QUEUE_ANSWER_MALFORMED, message="no id")
         steps = Recorded(collects=[malformed])
