@@ -33,10 +33,6 @@ name: packages
 #     excluded by the selector's caller below, not by a rule inside the
 #     selector. services/turkic-api kept its own workflow too until the
 #     operator had it archived on 2026-11-01 (MCPs board task a276f973).
-#   * clients/TankpitBot keeps its own workflow, for the Playwright, guard,
-#     undecoded-field and wiki-gate steps it runs beside its suite. It runs
-#     on ubuntu-latest since MCPs board task 0e0acaef; it ran on
-#     windows-latest while its suite split paths on a backslash.
 #   * libs/covenant_ml keeps its own workflow on ubuntu-latest. Its encrypted
 #     WRDS/HPC3 evaluator requires Linux private-storage semantics; the entire
 #     suite, including those security cases, runs in covenant-ml.yml.
@@ -159,7 +155,7 @@ jobs:
           # leaves them out by name, since each runs host cases against what
           # a hosted runner lacks (board tasks 465689f5, 46934cd6, 715b9ec5).
           selected="$(python scripts/ci_select_packages.py < changed.txt \
-            | python -c "import json,sys; own={'clients/NavProbe','libs/cleargbm_rs','clients/TankpitBot','clients/OrderedKernels','libs/covenant_ml'}; \
+            | python -c "import json,sys; own={'clients/NavProbe','libs/cleargbm_rs','clients/OrderedKernels','libs/covenant_ml'}; \
                          print(json.dumps([p for p in json.load(sys.stdin) if p not in own]))")"
           echo "selected: $selected"
           echo "packages=$selected" >> "$GITHUB_OUTPUT"
