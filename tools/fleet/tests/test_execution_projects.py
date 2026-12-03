@@ -233,6 +233,14 @@ def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
     task 927bbd25). So each project names its host, and every other node refuses it.
     It holds no test database and no companion, so it takes the npm workspace
     build's tags and nothing more.
+
+    It declares ``base_branch`` main (MCPs board task 8038e292): the
+    served-lane phase waits until its host has deployed the queued commit as
+    main carries it, ``git merge-base HEAD origin/main`` in the export, which
+    only a stage placed on the commit's history beside main's tip can answer
+    (:func:`fleet.core.stage_repository.base_branch_commands`). Fleet job
+    91ea3d40 ran demure's lane while the hub deployed the same commit, and 13
+    cases died on the services it restarted.
     """
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, f"MCPs/execution-served-{host}")
@@ -249,6 +257,7 @@ def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
             InstallStep(phase="served-lane", argv=(*prepare, "served-lane")),
         ),
         companions=(),
+        base_branch="main",
     )
 
 
@@ -261,7 +270,8 @@ def test_the_gateway_hosts_served_lane_holds_the_test_database() -> None:
     reads both texts the board recorded (MCPs board task ea46a7a4, A3). So
     it migrates the node's test database before the served-lane marker is
     written, which stays the last step, and holds that database
-    exclusively, as every lane writing ``corvis_test`` does.
+    exclusively, as every lane writing ``corvis_test`` does. It declares
+    ``base_branch`` main as every served lane does (MCPs board task 8038e292).
     """
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, "MCPs/execution-served-diphtheria")
@@ -282,6 +292,7 @@ def test_the_gateway_hosts_served_lane_holds_the_test_database() -> None:
             InstallStep(phase="served-lane", argv=(*prepare, "served-lane")),
         ),
         companions=(),
+        base_branch="main",
     )
 
 
