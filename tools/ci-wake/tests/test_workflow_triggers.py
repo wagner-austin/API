@@ -85,7 +85,6 @@ class TestTheWorkflowsThatExist:
             "packages.yml",
             "covenant-ml.yml",
             "navprobe.yml",
-            "tankpitbot.yml",
         ):
             assert workflows[name].push == transport_filtered
         for ref in (MAIN, "refs/heads/feature/x", DX_MOD, "refs/tags/pushed-tests/v1"):
