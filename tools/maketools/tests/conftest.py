@@ -21,12 +21,25 @@ from typing import TypedDict
 
 import pytest
 
-from maketools import _test_hooks
+from maketools import _test_hooks, process_tree_stop
+from maketools.check_deadline import TimerHandle
 from maketools.commands import CommandResult
 from maketools.processes import ProcessRow
 
 #: The deploy cases bound to a rootless execution daemon (board task 465689f5).
-pytest_plugins = ("tests._host",)
+pytest_plugins = ("tests._host", "tests._deadline_subreaper")
+
+
+class RecordedTimer:
+    """A timer whose action a test fires explicitly, with cancellation recorded."""
+
+    def __init__(self, seconds: float, action: Callable[[], None]) -> None:
+        self.seconds = seconds
+        self.action = action
+        self.cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
 
 
 class InheritingCall(TypedDict):
@@ -182,6 +195,10 @@ class World:
         self.capturing_answers: dict[tuple[str, ...], CommandResult] = {}
         self.captured: list[tuple[str, ...]] = []
         self.now_value = 1_000_000.0
+        self.timers: list[RecordedTimer] = []
+        self.subreapers = 0
+        self.stops = 0
+        self.tree_stop = process_tree_stop.TreeStop(stopped=0, survivors=())
         self.slept: list[float] = []
         self.lines: list[str] = []
         self.errors: list[str] = []
@@ -301,12 +318,27 @@ class World:
     def tracked_files(self, repo_root: Path, pathspec: str) -> Sequence[Path]:
         return [repo_root / path for path in self.tracked]
 
+    def arm_timer(self, seconds: float, action: Callable[[], None]) -> TimerHandle:
+        timer = RecordedTimer(seconds, action)
+        self.timers.append(timer)
+        return timer
+
+    def become_subreaper(self) -> None:
+        self.subreapers += 1
+
+    def stop_descendants(self) -> process_tree_stop.TreeStop:
+        self.stops += 1
+        return self.tree_stop
+
     def bind(self) -> None:
         """Point every hook at this world."""
         _test_hooks.run_inheriting = self.run_inheriting
         _test_hooks.run_capturing = self.run_capturing
         _test_hooks.run_answering = self.run_answering
         _test_hooks.now = self.now
+        _test_hooks.arm_timer = self.arm_timer
+        _test_hooks.become_subreaper = self.become_subreaper
+        _test_hooks.stop_descendants = self.stop_descendants
         _test_hooks.sleep = self.sleep
         _test_hooks.write_line = self.write_line
         _test_hooks.write_error = self.write_error
@@ -329,6 +361,9 @@ def restore_defaults() -> None:
     _test_hooks.run_answering = _test_hooks._default_run_answering
     _test_hooks.run_concurrently = _test_hooks._default_run_concurrently
     _test_hooks.now = _test_hooks._default_now
+    _test_hooks.arm_timer = _test_hooks._default_arm_timer
+    _test_hooks.become_subreaper = process_tree_stop.become_subreaper
+    _test_hooks.stop_descendants = process_tree_stop.stop_descendants
     _test_hooks.sleep = _test_hooks._default_sleep
     _test_hooks.write_line = _test_hooks._default_write_line
     _test_hooks.write_error = _test_hooks._default_write_error

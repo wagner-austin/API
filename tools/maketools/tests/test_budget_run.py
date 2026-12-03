@@ -17,6 +17,7 @@ from platform_core.errors import AppError
 from maketools.bounded_spans import MUTATION_SPAN, SPANS_ENVIRONMENT_KEY, span_line
 from maketools.budget_run import run_check_budget
 from maketools.check_budget import OVER_BUDGET_EXIT_CODE, UNBUDGETED_TARGET, WHOLE_CHECK_SPLIT
+from maketools.child_reaper import reaped_argv
 from maketools.cli import dispatch, repository_root
 from maketools.workspace import FANOUT_WALL_SECONDS
 from tests.conftest import InheritingCall, World
@@ -85,7 +86,7 @@ def test_a_check_within_the_budget_passes_and_says_how_much_it_used(
     spans_file = tmp_path.resolve() / "runs" / ".check-spans-deadbeef"
     assert timed.inheriting_calls == [
         InheritingCall(
-            argv=("make", UNBUDGETED_TARGET),
+            argv=reaped_argv(("make", UNBUDGETED_TARGET)),
             cwd=tmp_path,
             env={"PATH": "/bin", SPANS_ENVIRONMENT_KEY: str(spans_file)},
             new_session=False,

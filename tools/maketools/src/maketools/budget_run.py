@@ -17,9 +17,10 @@ check subtracts it from the charge and holds it to its own bound.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Final
+from typing import Final, NamedTuple
 
 from maketools import _test_hooks
 from maketools.bounded_spans import (
@@ -30,11 +31,29 @@ from maketools.bounded_spans import (
     span_lines,
     spans_split,
 )
-from maketools.check_budget import UNBUDGETED_TARGET, WHOLE_CHECK_SPLIT, verdict_lines
+from maketools.check_budget import (
+    BUDGET_SECONDS,
+    OVER_BUDGET_EXIT_CODE,
+    UNBUDGETED_TARGET,
+    WHOLE_CHECK_SPLIT,
+    verdict_lines,
+)
+from maketools.check_deadline import ArmTimerProtocol, CheckDeadline, cleanup_lines
+from maketools.child_reaper import reaped_argv
+from maketools.process_tree_stop import TreeStop
 from maketools.workspace import FANOUT_WALL_SECONDS
 
 #: The span file's name under the package's ``runs/``, before the check's token.
 SPANS_PREFIX: Final[str] = ".check-spans-"
+
+
+class DeadlineContext(NamedTuple):
+    """Bind API's hooks to the shared runner's narrow effect contract."""
+
+    now: Callable[[], datetime]
+    arm_timer: ArmTimerProtocol
+    become_subreaper: Callable[[], None]
+    stop_descendants: Callable[[], TreeStop]
 
 
 def run_check_budget(package_directory: Path, package: str) -> int:
@@ -55,24 +74,39 @@ def run_check_budget(package_directory: Path, package: str) -> int:
     environment = _test_hooks.environ()
     environment[SPANS_ENVIRONMENT_KEY] = str(spans_file)
     started = _test_hooks.now()
+    deadline = CheckDeadline(
+        BUDGET_SECONDS,
+        package,
+        seams=DeadlineContext(
+            now=lambda: datetime.fromtimestamp(_test_hooks.now(), UTC),
+            arm_timer=_test_hooks.arm_timer,
+            become_subreaper=_test_hooks.become_subreaper,
+            stop_descendants=_test_hooks.stop_descendants,
+        ),
+    )
     try:
         exit_code = _test_hooks.run_inheriting(
-            ["make", UNBUDGETED_TARGET],
+            reaped_argv(["make", UNBUDGETED_TARGET]),
             cwd=package_directory,
             env=environment,
             new_session=False,
             timeout_seconds=FANOUT_WALL_SECONDS,
         )
-        whole = timedelta(seconds=_test_hooks.now() - started)
         spans = read_spans(spans_file)
     finally:
+        stop = deadline.settle()
         if spans_file.is_file():
             _test_hooks.remove_file(spans_file)
+    whole = timedelta(seconds=_test_hooks.now() - started)
     charged = whole - covered(spans)
     for line in verdict_lines(package, charged, spans_split(WHOLE_CHECK_SPLIT, spans)):
         _test_hooks.write_line(line)
     for line in span_lines(package, spans):
         _test_hooks.write_line(line)
+    for line in cleanup_lines(stop):
+        _test_hooks.write_line(line)
+    if stop.fired:
+        return OVER_BUDGET_EXIT_CODE
     return bounded_exit_code(exit_code, charged, spans)
 
 

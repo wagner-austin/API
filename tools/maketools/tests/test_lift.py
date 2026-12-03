@@ -48,12 +48,12 @@ def _lock(sha256: str, revision: str = "a" * 40) -> LiftLock:
     """
     return LiftLock(
         remote="https://github.com/wagner-austin/MCPs.git",
-        revision=revision,
         entries=[
             LiftEntry(
                 path="src/maketools/check_budget.py",
                 source="packages/maketools/src/maketools/check_budget.py",
                 sha256=sha256,
+                revision=revision,
             )
         ],
     )
@@ -152,6 +152,13 @@ def test_this_package_s_own_lifts_hold_their_pins() -> None:
         "src/maketools/mutation/step.py",
         "src/maketools/mutation/timing.py",
         "src/maketools/mutation/trials.py",
+        "src/maketools/check_deadline.py",
+        "src/maketools/child_reaper.py",
+        "src/maketools/process_tree_stop.py",
+        "src/maketools/process_table_linux.py",
+        "tests/test_process_lineage.py",
+        "tests/test_process_tree_stop.py",
+        "tests/_deadline_subreaper.py",
     ]
     assert drifted_lifts(PACKAGE_ROOT, lock) == []
 
@@ -162,7 +169,9 @@ def test_lift_check_passes_this_package_and_says_how_many_it_read(
     monkeypatch.chdir(PACKAGE_ROOT)
     assert dispatch(["lift-check"]) == 0
     (line,) = world.lines
-    assert line.startswith("lift-check: 10 of 10 lifted file(s) hold their pinned bytes from MCPs ")
+    assert line == (
+        "lift-check: 17 of 17 lifted file(s) hold their pinned bytes from MCPs (2 source revisions)"
+    )
 
 
 def test_lift_check_fails_a_drifted_package_naming_each_file(
@@ -227,8 +236,14 @@ def test_a_refresh_whose_source_is_absent_at_the_commit_writes_nothing(tmp_path:
     package.mkdir()
     absent = LiftLock(
         remote="r",
-        revision="a" * 40,
-        entries=[LiftEntry(path="moved.py", source="packages/maketools/moved.py", sha256="0")],
+        entries=[
+            LiftEntry(
+                path="moved.py",
+                source="packages/maketools/moved.py",
+                sha256="0",
+                revision="a" * 40,
+            )
+        ],
     )
     (package / LIFT_LOCK_NAME).write_text(encode_lift_lock(absent), encoding="utf-8")
     with pytest.raises(AppError, match=f"MCPs {commit} holds no packages/maketools/moved.py"):
@@ -245,7 +260,7 @@ def test_lift_refresh_through_the_command_line(
     (package / LIFT_LOCK_NAME).write_text(encode_lift_lock(_lock("0" * 64)), encoding="utf-8")
     monkeypatch.chdir(package)
     assert dispatch(["lift-refresh", str(mcps), "HEAD"]) == 0
-    assert read_lift_lock(package)["revision"] == commit
+    assert read_lift_lock(package)["entries"][0]["revision"] == commit
     assert capsys.readouterr().out == (
         f"lift-refresh: 1 lifted file(s) written from MCPs {commit} and pinned\n"
     )

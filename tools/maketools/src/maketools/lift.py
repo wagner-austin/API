@@ -7,7 +7,8 @@ corvis-stick and chat reach the same command, because this repository is
 public, MCPs is private, and this repository's CI has no MCPs checkout
 beside it to call. A lift that nothing checks is a fork waiting to happen,
 so ``lift-lock.json`` beside this package's Makefile pins each lifted file
-to the MCPs revision it came from and to the sha256 of its bytes there.
+to its own MCPs revision and to the sha256 of its bytes there. Independent
+components can advance separately while every source pin stays explicit.
 
 TWO COMMANDS.
 
@@ -15,17 +16,19 @@ TWO COMMANDS.
 names. It reads only this checkout, so it runs in ``make lint`` here and
 in CI alike, and a hand edit to a lifted file fails it by name.
 
-``lift-refresh <mcps> <revision>`` writes each lifted file from that
+``lift-refresh <mcps> <revision> [PATH...]`` writes selected lifted files from that
 commit of the MCPs repository at ``<mcps>``, read with ``git cat-file``
 from its object store rather than from its working tree (which other
-sessions edit), and re-pins the lock to the full commit and the bytes it
-wrote. It is the only way the lock moves, so every pin is a digest of the
+sessions edit), and re-pins their entries to the full commit and bytes it
+wrote. Unselected files retain their bytes, hashes and source commits.
+It is the only way a source pin moves, so every pin is a digest of the
 upstream blob by construction and never a number typed in.
 """
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Final, TypedDict
 
@@ -53,11 +56,13 @@ class LiftEntry(TypedDict):
         path: Where it lives here, relative to this package's root.
         source: Where it lives in MCPs, relative to that repository's root.
         sha256: The hex sha256 of its bytes at the pinned revision.
+        revision: The exact upstream commit supplying this file.
     """
 
     path: str
     source: str
     sha256: str
+    revision: str
 
 
 class LiftLock(TypedDict):
@@ -65,12 +70,10 @@ class LiftLock(TypedDict):
 
     Attributes:
         remote: The MCPs repository the files come from.
-        revision: The MCPs commit every entry was taken at.
         entries: The lifted files.
     """
 
     remote: str
-    revision: str
     entries: list[LiftEntry]
 
 
@@ -91,6 +94,7 @@ def decode_lift_entry(value: JSONValue) -> LiftEntry:
         path=require_str(entry, "path"),
         source=require_str(entry, "source"),
         sha256=require_str(entry, "sha256"),
+        revision=require_str(entry, "revision"),
     )
 
 
@@ -110,7 +114,6 @@ def decode_lift_lock(text: str) -> LiftLock:
     lock = narrow_json_to_dict(load_json_str(text))
     return LiftLock(
         remote=require_str(lock, "remote"),
-        revision=require_str(lock, "revision"),
         entries=[decode_lift_entry(entry) for entry in require_list(lock, "entries")],
     )
 
@@ -125,12 +128,16 @@ def encode_lift_lock(lock: LiftLock) -> str:
         Indented JSON with a final newline.
     """
     entries: list[JSONValue] = [
-        {"path": entry["path"], "source": entry["source"], "sha256": entry["sha256"]}
+        {
+            "path": entry["path"],
+            "source": entry["source"],
+            "sha256": entry["sha256"],
+            "revision": entry["revision"],
+        }
         for entry in lock["entries"]
     ]
     document: dict[str, JSONValue] = {
         "remote": lock["remote"],
-        "revision": lock["revision"],
         "entries": entries,
     }
     return dump_json_str(document, indent=2) + "\n"
@@ -187,14 +194,14 @@ def drifted_lifts(package_root: Path, lock: LiftLock) -> list[str]:
         if not local.is_file():
             found.append(
                 f"{entry['path']}: missing; it is lifted from MCPs {entry['source']} "
-                f"at {lock['revision']}"
+                f"at {entry['revision']}"
             )
             continue
         digest = pinned_digest(local.read_bytes())
         if digest != entry["sha256"]:
             found.append(
                 f"{entry['path']}: sha256 {digest} is not the pinned {entry['sha256']} of "
-                f"MCPs {entry['source']} at {lock['revision']}; make the change in MCPs and "
+                f"MCPs {entry['source']} at {entry['revision']}; make the change in MCPs and "
                 "run lift-refresh, never edit a lifted file here"
             )
     return found
@@ -244,13 +251,16 @@ def upstream_blob(mcps: Path, commit: str, source: str) -> bytes:
     return result["stdout"].encode("utf-8")
 
 
-def refresh_lifts(package_root: Path, mcps: Path, revision: str) -> LiftLock:
+def refresh_lifts(
+    package_root: Path, mcps: Path, revision: str, paths: Sequence[str] = ()
+) -> LiftLock:
     """Write every lifted file from an MCPs commit and re-pin the lock to it.
 
     Args:
         package_root: The directory holding the lock and the lifted files.
         mcps: The MCPs checkout whose object store is read.
         revision: The commit to lift from, as any name git resolves.
+        paths: Local lift paths to refresh; empty selects every entry.
 
     Returns:
         The lock as written.
@@ -260,8 +270,19 @@ def refresh_lifts(package_root: Path, mcps: Path, revision: str) -> LiftLock:
             nothing is written until every source has been read.
     """
     lock = read_lift_lock(package_root)
+    known = frozenset(entry["path"] for entry in lock["entries"])
+    selected = frozenset(paths) if paths else known
+    unknown = selected - known
+    if unknown:
+        raise AppError(
+            MaketoolsErrorCode.LIFT, f"undeclared lift paths: {', '.join(sorted(unknown))}"
+        )
     commit = upstream_commit(mcps, revision)
-    blobs = [(entry, upstream_blob(mcps, commit, entry["source"])) for entry in lock["entries"]]
+    blobs = [
+        (entry, upstream_blob(mcps, commit, entry["source"]))
+        for entry in lock["entries"]
+        if entry["path"] in selected
+    ]
     # A newly lifted file may open a directory this package does not have
     # yet (MCPs board task e52e5148 lifted the mutation step's modules into
     # src/maketools/mutation/), so each file's directory is made first.
@@ -269,12 +290,17 @@ def refresh_lifts(package_root: Path, mcps: Path, revision: str) -> LiftLock:
         lifted = package_root / entry["path"]
         lifted.parent.mkdir(parents=True, exist_ok=True)
         lifted.write_bytes(blob)
+    updated = {
+        entry["path"]: LiftEntry(
+            path=entry["path"], source=entry["source"], sha256=pinned_digest(blob), revision=commit
+        )
+        for entry, blob in blobs
+    }
     refreshed = LiftLock(
         remote=lock["remote"],
-        revision=commit,
         entries=[
-            LiftEntry(path=entry["path"], source=entry["source"], sha256=pinned_digest(blob))
-            for entry, blob in blobs
+            updated[entry["path"]] if entry["path"] in selected else entry
+            for entry in lock["entries"]
         ],
     )
     (package_root / LIFT_LOCK_NAME).write_text(encode_lift_lock(refreshed), encoding="utf-8")

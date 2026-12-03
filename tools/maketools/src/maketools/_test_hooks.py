@@ -20,11 +20,14 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Final, Protocol
 
+from maketools import process_tree_stop
+from maketools.check_deadline import ArmTimerProtocol, TimerHandle
 from maketools.commands import (
     CommandResult,
     RunAnsweringProtocol,
@@ -464,6 +467,24 @@ def _default_tracked_files(repo_root: Path, pathspec: str) -> Sequence[Path]:
     return [repo_root / name for name in result["stdout"].split("\0") if name != ""]
 
 
+def _default_arm_timer(seconds: float, action: Callable[[], None]) -> TimerHandle:
+    """Arm the shared deadline on a real timer thread.
+
+    Args:
+        seconds: Delay before the action.
+        action: The action to run once.
+
+    Returns:
+        The cancellable timer.
+    """
+    timer = threading.Timer(seconds, action)
+    timer.start()
+    return timer
+
+
+arm_timer: ArmTimerProtocol = _default_arm_timer
+become_subreaper: Callable[[], None] = process_tree_stop.become_subreaper
+stop_descendants: Callable[[], process_tree_stop.TreeStop] = process_tree_stop.stop_descendants
 run_inheriting: RunInheritingProtocol = _default_run_inheriting
 run_capturing: RunCapturingProtocol = _default_run_capturing
 run_answering: RunAnsweringProtocol = _default_run_answering

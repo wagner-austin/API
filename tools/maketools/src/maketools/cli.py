@@ -18,10 +18,11 @@ from platform_core.errors import AppError
 from maketools import _test_hooks, workspace
 from maketools.align_command import command_align
 from maketools.budget_run import run_check_budget
+from maketools.child_reaper import run_reaped
 from maketools.concurrent_run import command_concurrent
 from maketools.env_run import run_env
 from maketools.guard_run import run_guard
-from maketools.lift import drifted_lifts, read_lift_lock, refresh_lifts
+from maketools.lift import drifted_lifts, read_lift_lock, refresh_lifts, upstream_commit
 from maketools.makefile_banner_rule import lint_banners
 from maketools.makefile_budget_rule import lint_budgets
 from maketools.makefile_grammar import lint_grammar, render_violation
@@ -43,6 +44,23 @@ PROGRESS_FLAG: Final[str] = "--build-progress"
 #: ``native-wheel``'s flags.
 CRATE_FLAG: Final[str] = "--crate"
 PACKAGE_FLAG: Final[str] = "--package"
+
+
+def command_reaped(arguments: Sequence[str]) -> int:
+    """Run the command under the shared orphan reaper with API's CLI error policy.
+
+    Args:
+        arguments: The executable and its arguments.
+
+    Returns:
+        The command's exit status.
+    """
+    return run_reaped(
+        arguments,
+        working_directory=Path.cwd(),
+        environment=_test_hooks.environ(),
+        usage_error=lambda message: AppError(MaketoolsErrorCode.USAGE, message),
+    )
 
 
 def command_venv_check(arguments: Sequence[str]) -> int:
@@ -202,31 +220,34 @@ def command_lift_check(arguments: Sequence[str]) -> int:
         return 1
     _test_hooks.write_line(
         f"lift-check: {count} of {count} lifted file(s) hold their pinned bytes from MCPs "
-        f"{lock['revision']}"
+        f"({len({entry['revision'] for entry in lock['entries']})} source revisions)"
     )
     return 0
 
 
 def command_lift_refresh(arguments: Sequence[str]) -> int:
-    """``lift-refresh MCPS REVISION``: re-lift every file from an MCPs commit.
+    """``lift-refresh MCPS REVISION [PATH...]``: refresh the selected upstream files.
 
     Args:
-        arguments: The MCPs checkout and the revision to lift from.
+        arguments: The checkout, revision and optional local lift paths.
 
     Returns:
         0 once every file is written and the lock re-pinned.
 
     Raises:
-        AppError: ``MAKETOOLS_USAGE`` unless exactly two arguments are given.
+        AppError: ``MAKETOOLS_USAGE`` unless checkout and revision are given.
     """
-    if len(arguments) != 2:
+    if len(arguments) < 2:
         raise AppError(
             MaketoolsErrorCode.USAGE, f"lift-refresh takes MCPS REVISION, got {list(arguments)}"
         )
-    refreshed = refresh_lifts(Path.cwd(), Path(arguments[0]), arguments[1])
+    mcps = Path(arguments[0])
+    revision = upstream_commit(mcps, arguments[1])
+    paths = arguments[2:]
+    refreshed = refresh_lifts(Path.cwd(), mcps, revision, paths)
+    count = len(set(paths)) if paths else len(refreshed["entries"])
     _test_hooks.write_line(
-        f"lift-refresh: {len(refreshed['entries'])} lifted file(s) written from MCPs "
-        f"{refreshed['revision']} and pinned"
+        f"lift-refresh: {count} lifted file(s) written from MCPs {revision} and pinned"
     )
     return 0
 
@@ -458,6 +479,7 @@ def require_integer(flag: str, value: str) -> int:
 
 
 COMMANDS: Final[Mapping[str, Callable[[Sequence[str]], int]]] = {
+    "reaped": command_reaped,
     "align": command_align,
     "venv-check": command_venv_check,
     "lock-check": command_lock_check,

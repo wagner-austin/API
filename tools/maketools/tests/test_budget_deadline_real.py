@@ -79,6 +79,7 @@ def run_fixture(root: Path, recipe: str) -> subprocess.CompletedProcess[str]:
     """Run the real API budget runner in an isolated interpreter and real make target."""
     (root / "Makefile").write_text("_check-unbudgeted:\n\t@" + recipe + "\n", encoding="utf-8")
     env = _test_hooks.environ()
+    env["MAKEFLAGS"] = "--no-print-directory"
     env["PYTHONPATH"] = os.pathsep.join(
         [str(PACKAGE_ROOT / "src"), str(REPOSITORY_ROOT / "libs/platform_core/src")]
     )
