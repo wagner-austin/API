@@ -42,11 +42,13 @@ class TestTheCommitAJobNeedsItsHostToRun:
     def test_a_commit_on_main_is_its_own(self, tmp_path: pathlib.Path) -> None:
         remote = served_remote(tmp_path)
 
-        assert served_gate.main_commit(remote["repo"], remote["head"], remote["head"]) == (
-            remote["head"]
+        assert (
+            served_gate.main_commit(remote["repo"], remote["head"], remote["head"])
+            == (remote["head"])
         )
-        assert served_gate.main_commit(remote["repo"], remote["base"], remote["head"]) == (
-            remote["base"]
+        assert (
+            served_gate.main_commit(remote["repo"], remote["base"], remote["head"])
+            == (remote["base"])
         )
 
     def test_a_session_s_tip_off_main_needs_the_main_commit_it_is_built_on(
@@ -158,9 +160,7 @@ class TestTheAnswer:
         assert served_gate.read_answer("demure", output) is None
 
     def test_unready_is_the_host_s_reason(self) -> None:
-        output = (
-            "served-ready: unready: demure: its ts deploy 1a2b lacks 3c4d; a fleet hold runs\n"
-        )
+        output = "served-ready: unready: demure: its ts deploy 1a2b lacks 3c4d; a fleet hold runs\n"
 
         assert served_gate.read_answer("demure", output) == (
             "demure: its ts deploy 1a2b lacks 3c4d; a fleet hold runs"
@@ -174,9 +174,7 @@ class TestTheAnswer:
             ("served-ready: maybe\n", "'served-ready: maybe'"),
         ],
     )
-    def test_anything_else_is_refused_quoting_the_last_line(
-        self, output: str, quoted: str
-    ) -> None:
+    def test_anything_else_is_refused_quoting_the_last_line(self, output: str, quoted: str) -> None:
         with pytest.raises(AppError) as refused:
             served_gate.read_answer("demure", output)
 

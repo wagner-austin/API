@@ -123,7 +123,8 @@ def test_a_project_left_out_is_offered_neither_as_a_fit_nor_as_a_width(
         gate, _ = _gate(loaded, withhold)
 
     ready = gate["ready"]
-    assert ready is not None, gate["tick"]["verdict"]
+    if ready is None:
+        raise AssertionError(f"expected lavender ready, it said: {gate['tick']['verdict']}")
     assert ready["fits"] == ("plain",)
     assert [offer["project"] for offer in ready["widths"]] == ["plain"]
     assert gate["tick"]["fits"] == ("plain",)
