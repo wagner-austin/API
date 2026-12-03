@@ -13,7 +13,7 @@ source_paths:
   - README.md
 source_git_blobs:
   "tools/maketools/src/maketools/budget_run.py": df8a39d0cf3fc9a4ad9ec0a296f89a0ea055d44d
-  "tools/maketools/src/maketools/lift.py": 12de0789eb311141d173301e477861e25e51443d
+  "tools/maketools/src/maketools/lift.py": 5c1e7d251fd8a8d9f6c8732c3789888e3d9ab863
   "tools/maketools/tests/test_lift_selection.py": 55f415e0ebbe9f64b085b310b7c08f8ce651ca3a
   "tools/maketools/tests/test_budget_deadline_real.py": fa185dd5171804b432bcb2c5d212ba8f75fb0e90
   "monorepo-guards.toml": 496d1d68863cdea918fb7a0f94153179d711805e
