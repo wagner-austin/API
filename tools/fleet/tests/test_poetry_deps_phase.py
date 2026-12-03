@@ -1,4 +1,4 @@
-"""A package that pulls CUDA wheels syncs before its check's clock (MCPs tasks 74d10d85, abb0a10e).
+"""A package that pulls heavy wheels syncs before its check's clock (MCPs tasks 74d10d85, abb0a10e).
 
 On 2026-11-01 four checks overran their 300 s budget with every test passing:
 each was its package's first check on its node after the fleet's venvs moved
@@ -15,8 +15,9 @@ same fetch would recur.
 A project's install steps run at the export root before ``make check``,
 with the generation's ``POETRY_CACHE_DIR`` and in-project virtualenvs
 already exported (``fleet.core.dialect.build_script``), and each is timed
-as its own phase. So every package whose lock pulls a CUDA wheel (an
-``nvidia-*`` library, ``torch`` or ``triton``, hundreds of MB each) runs its
+as its own phase. So every package whose lock pulls a heavy wheel (an
+``nvidia-*`` library, ``torch`` or ``triton``, hundreds of MB each, or JAX's
+``jaxlib`` and Warp's ``warp-lang``, MCPs board task 108f2a18) runs its
 recipe's own sync there first, in the phase ``deps``, the way grandma-api's
 ``npm ci`` already runs before the clock. The recipe's sync then finds the
 venv warm, and the budget keeps measuring lint and the suite. The packages
@@ -59,9 +60,15 @@ MCPS: Final[str] = "https://github.com/wagner-austin/MCPs.git"
 #: This repository, four hops up from ``tools/fleet/tests/test_*.py``.
 REPO_ROOT: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parents[3]
 
-#: A lock entry for a CUDA wheel.
-CUDA_WHEEL: Final[re.Pattern[str]] = re.compile(
-    r'^name = "(?:nvidia-[a-z0-9-]+|torch|triton)"$', re.MULTILINE
+#: A lock entry for a wheel too large to fetch inside the clock: a CUDA one
+#: (an ``nvidia-*`` library, ``torch`` or ``triton``), or one of the CPU
+#: wheels JAX and Warp ship. clients/NavProbe's first check in serendipity's
+#: generation begun 2026-11-29 (fleet job fb6c1b72, MCPs board task 108f2a18)
+#: fetched jaxlib 0.10.2 (85448560 bytes) and warp-lang 1.16.0 (163074225
+#: bytes) after its clock started and was stopped at 301 s with no test
+#: failed; the warm re-run f60ffcd1 took 81 s.
+HEAVY_WHEEL: Final[re.Pattern[str]] = re.compile(
+    r'^name = "(?:nvidia-[a-z0-9-]+|torch|triton|jaxlib|warp-lang)"$', re.MULTILINE
 )
 
 #: How a recipe line that runs poetry opens.
@@ -73,6 +80,7 @@ RECIPE_VERBS: Final[frozenset[str]] = frozenset({"sync"})
 #: The packages measured overrunning, or found by hand on 2026-11-01, which the scan must find.
 MEASURED: Final[frozenset[str]] = frozenset(
     {
+        "clients/NavProbe",
         "clients/OrderedKernels",
         "libs/covenant_ml",
         "libs/covenant_nn",
@@ -104,8 +112,8 @@ def _api_installs() -> dict[str, tuple[InstallStep, ...]]:
 API_INSTALLS: Final[dict[str, tuple[InstallStep, ...]]] = _api_installs()
 
 
-def _pulls_cuda(path: str) -> bool:
-    """Whether a package's poetry lock pulls a CUDA wheel.
+def _pulls_a_heavy_wheel(path: str) -> bool:
+    """Whether a package's poetry lock pulls a wheel :data:`HEAVY_WHEEL` names.
 
     Args:
         path: The package's directory in the repository.
@@ -114,11 +122,11 @@ def _pulls_cuda(path: str) -> bool:
         True when its lock exists and names one.
     """
     lock = REPO_ROOT / path / "poetry.lock"
-    return lock.is_file() and CUDA_WHEEL.search(lock.read_text(encoding="utf-8")) is not None
+    return lock.is_file() and HEAVY_WHEEL.search(lock.read_text(encoding="utf-8")) is not None
 
 
-#: The registered API packages whose poetry lock pulls a CUDA wheel, sorted.
-CUDA_PACKAGES: Final[tuple[str, ...]] = tuple(sorted(filter(_pulls_cuda, API_INSTALLS)))
+#: The registered API packages whose poetry lock pulls a heavy wheel, sorted.
+HEAVY_PACKAGES: Final[tuple[str, ...]] = tuple(sorted(filter(_pulls_a_heavy_wheel, API_INSTALLS)))
 
 
 def _recipe_deps(path: str) -> tuple[InstallStep, ...]:
@@ -147,10 +155,10 @@ def _recipe_deps(path: str) -> tuple[InstallStep, ...]:
 
 
 def test_the_scan_finds_every_measured_package() -> None:
-    assert frozenset(CUDA_PACKAGES) >= MEASURED, sorted(MEASURED - frozenset(CUDA_PACKAGES))
+    assert frozenset(HEAVY_PACKAGES) >= MEASURED, sorted(MEASURED - frozenset(HEAVY_PACKAGES))
 
 
-@pytest.mark.parametrize("path", CUDA_PACKAGES)
+@pytest.mark.parametrize("path", HEAVY_PACKAGES)
 def test_the_package_syncs_before_its_check(path: str) -> None:
     expected = _recipe_deps(path)
     assert expected[-1]["argv"][3] == "sync"
