@@ -45,8 +45,12 @@ next serve, on the rolled commit, the poll after this one exits. The
 runner's fires that arrive while it serves are skipped, since the row runs
 one at a time, and the next fire after the handover starts the next serve: the node is unwatched
 only for those seconds and the next start's few, once a serve rather than
-for 80 s of every start. A serve past its time claims nothing more, so it
-reaches an idle boundary within a fire or two.
+for 80 s of every start. A positive-duration serve past its time also hands
+over at its first drained poll (MCPs board task 48e0b98d). Sedona retired
+its final run at16:24:36Z on2026-12-03 but waited until16:26:50Z because
+the early handover previously considered only a roll. Neither kind of
+early handover interrupts launching, a watched run or a settle. A zero
+duration still requests one scheduled start, with boundary handover.
 
 WHEN THE LOOP FAILS, THE WATCH SERVES ON TO THE BOUNDARY. The loop runs on
 a thread of its own beside the watch's. Until 2026-10-05 it ran on the main
@@ -130,8 +134,8 @@ class Watched(Protocol):
         """How many held runs are still running.
 
         Returns:
-            Their count; a serve the roll has moved hands over before its
-            boundary only once it is 0.
+            Their count; a drained serve hands over before its boundary
+            only once it is 0.
         """
 
 
@@ -317,12 +321,12 @@ def serve_loop(
                 fills=claiming.fills,
                 reason="its watch thread ended",
             )
-        # MCPs board task 007bfc7e: a serve a claim found rolled claims
-        # nothing more, so it hands over at the first poll with nothing to
-        # settle or launch rather than at the boundary, and the hub runner
-        # starts the next serve on the rolled commit the poll after it exits.
+        # MCPs board tasks 007bfc7e and 48e0b98d: a rolled or age-expired
+        # serve claims nothing more. Once drained, hand over on this poll
+        # so the hub can start its successor. Zero duration explicitly
+        # requests a scheduled start and keeps its boundary unless rolled.
         if (
-            rolled is not None
+            (rolled is not None or (reason is not None and serve_seconds > 0))
             and steps["launching"]() == 0
             and watch.still_watched() == 0
             and watch.close_if_idle()
@@ -333,7 +337,7 @@ def serve_loop(
                 fire=fire,
                 fires=fires,
                 fills=claiming.fills,
-                reason=f"{rolled}, nothing left to settle",
+                reason=f"{rolled or reason}, nothing left to settle",
             )
         handover = fire - HANDOVER_SECONDS
         if now < handover:
