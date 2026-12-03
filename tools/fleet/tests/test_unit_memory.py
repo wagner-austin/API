@@ -66,6 +66,9 @@ def test_invalid_swap_is_refused(swap: int, historical: bool) -> None:
     ("__CURSOR", "x" * 2049, "invalid journal cursor"),
     ("__CURSOR", "x\ny", "invalid journal cursor"),
     ("__CURSOR", "x\ry", "invalid journal cursor"),
+    ("__CURSOR", "s=" + "x" * 2049, "invalid journal cursor"),
+    ("__CURSOR", "s=x\ny", "invalid journal cursor"),
+    ("__CURSOR", "s=x\ry", "invalid journal cursor"),
 ])
 def test_native_identity_is_validated(key: str, value: str, message: str) -> None:
     record = native_record(peak=1, swap=0)

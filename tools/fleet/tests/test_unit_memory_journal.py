@@ -83,7 +83,9 @@ def test_stop_hooks_finish_before_any_journal_snapshot(tmp_path: pathlib.Path, s
     assert list(tmp_path.iterdir()) == []
 
 
-def test_failed_unit_without_retained_measurement_is_explicitly_empty(tmp_path: pathlib.Path) -> None:
+def test_failed_unit_without_retained_measurement_is_explicitly_empty(
+    tmp_path: pathlib.Path,
+) -> None:
     (tmp_path / "journal").write_text("", encoding="utf-8")
     result = _collect(tmp_path, state="failed")
     assert result.returncode == 0, result.stderr
@@ -100,7 +102,9 @@ def test_partial_native_read_failure_does_not_publish_a_cache(tmp_path: pathlib.
     assert (tmp_path / "result.txt.log").exists() is False
 
 
-def test_failed_transcript_append_cannot_publish_an_unrecorded_cache(tmp_path: pathlib.Path) -> None:
+def test_failed_transcript_append_cannot_publish_an_unrecorded_cache(
+    tmp_path: pathlib.Path,
+) -> None:
     (tmp_path / "journal").write_text(dump_json_str(native_record(peak=8, swap=0)))
     (tmp_path / "result.txt.log").mkdir()
     result = _collect(tmp_path)

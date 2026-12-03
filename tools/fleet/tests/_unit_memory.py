@@ -36,7 +36,8 @@ def native_record(*, peak: int, swap: int | None, historical: bool = False) -> J
             "_SYSTEMD_UNIT": UNIT, "_SYSTEMD_INVOCATION_ID": "a" * 32,
             "MESSAGE": "FLEET_UNIT_MEMORY " + dump_json_str({
                 "unit": UNIT,
-                "cgroup": f"/system.slice/system-dispatch.slice/system-dispatch-checks.slice/{UNIT}",
+                "cgroup": "/system.slice/system-dispatch.slice/"
+                f"system-dispatch-checks.slice/{UNIT}",
                 "peakBytes": peak, "swapPeakBytes": swap,
             }),
         })
