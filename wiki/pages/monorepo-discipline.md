@@ -4,6 +4,12 @@ tags: [monorepo, typing, testing, guards, workspace-discipline]
 related:
   - "[[platform-workers-rq-pattern]]"
 source_paths:
+  - tools/fleet/src/fleet/core/lane_budget.py
+  - tools/fleet/src/fleet/core/linux_unit_end.py
+  - tools/fleet/src/fleet/core/run_registry.py
+  - tools/fleet/src/fleet/core/check_figures.py
+  - tools/fleet/tests/test_lane_budget.py
+  - tools/fleet/tests/test_lane_budget_native.py
   - "tools/maketools/src/maketools/budget_run.py"
   - "tools/maketools/src/maketools/lift.py"
   - "tools/maketools/tests/test_lift_selection.py"
@@ -12,6 +18,12 @@ source_paths:
   - libs/monorepo_guards
   - README.md
 source_git_blobs:
+  "tools/fleet/src/fleet/core/lane_budget.py": ee528f6bdc967f9c8503342be20be85141d11091
+  "tools/fleet/src/fleet/core/linux_unit_end.py": be606cc785dc2c3a85332b5c99688a5f8aa3f9c5
+  "tools/fleet/src/fleet/core/run_registry.py": ba1a678a98c5d734c734bc31f6c48df76a307321
+  "tools/fleet/src/fleet/core/check_figures.py": 126f8659ffbbf5ef140b968d2e14e04cf53496ef
+  "tools/fleet/tests/test_lane_budget.py": 4e74805479b929554060116aa94be26f5ee74a24
+  "tools/fleet/tests/test_lane_budget_native.py": 0468ec60da837d4b7eab6368efaf1a09eda69257
   "tools/maketools/src/maketools/budget_run.py": df8a39d0cf3fc9a4ad9ec0a296f89a0ea055d44d
   "tools/maketools/src/maketools/lift.py": 5c1e7d251fd8a8d9f6c8732c3789888e3d9ab863
   "tools/maketools/tests/test_lift_selection.py": 5fc42ef71d31b13ad73eac3484376b5e7c259c32
@@ -80,6 +92,8 @@ API’s `check-budget` arms the shared MCPs deadline before running the required
 
 The shared files are byte-for-byte lifts. Each `lift-lock.json` entry records its own upstream commit and content digest. Use `lift-refresh <mcps> <revision> [PATH...]` to advance selected local paths; omitting paths advances every entry. Selection preserves every unselected file’s bytes, digest and revision, and every selected source is read before any file is written. Unknown selected paths are refused. This lets the deadline implementation advance without silently changing the optional mutation implementation.[^selective-lifts]
 
+For a Linux fleet job, the outer native unit also starts its budget before installation, workspace preparation and the recipe. Its stopping callback reads the service manager's monotonic active timestamps into a separate receipt, and records a timeout before process cleanup. The collector appends that receipt after recipe output; the last native frame supersedes the shorter inner make verdict. An explicit missing receipt cannot fall back to that inner verdict. Timeout overrides a premature success, and a successful result without a native receipt becomes a machinery failure. The duration and threshold use the existing shared maketools budget functions rather than a second rounding rule. This source contract requires the matching MCPs helper to be installed before the API runner is rolled; its source alone is not evidence of delivery or of every lane finishing within five minutes.[^native-lane]
+
 [^1]: [README.md](../../README.md) `:156-157` — verbatim: "**Type Safety**: mypy strict mode, zero `Any` types, zero `cast`, zero `type: ignore`" and "**Test Coverage**: 100% statement + branch coverage enforced". **Quote corrected 2026-08-05:** this footnote previously read "Type Safety: mypy strict mode, zero `Any` types. 100% Test Coverage: Statements and branches" and cited a "§ Services table" it does not come from. Neither half matched the file — the Type Safety line has since been extended with `zero cast, zero type: ignore`, and the coverage line was reworded, so the string "100% Test Coverage" appears nowhere in README.md. Re-read from the file rather than repinned.
 [^2]: Verified 2026-07-31 by sweeping every `pyproject.toml` at depth ≤ 2 under `libs/` and `services/`: 36 of 36 declared `strict = true`. Re-swept 2026-11-01 after the day's archives took thirteen packages out: 23 of 23 declare it. `libs/covenant_ml/pyproject.toml:44,49-52` is representative — `strict = true` plus `disallow_any_unimported`, `disallow_any_expr`, `disallow_any_decorated`, and `disallow_any_explicit` all `true`, which is what makes an explicit `Any` a failure rather than a warning.
 [^3]: Same sweep, 2026-07-31; re-checked 2026-08-14 after the trailing-slash under-pin was found — this page's `libs/monorepo_guards/` entry had been pinned to that package's `.gitignore` rather than to its tree, so nothing under it was watched. The only change since is `ExceptionsRule._log_call_any` in `exceptions_rules.py`, which added `write_line` to the set of calls that count as surfacing a failure in an `except` body (the sanctioned output channel of the stdlib-only clients). This page states the three rules' intent and asserts nothing about that regex, so no claim moved. 36 of 36 `pyproject.toml` files declared both `branch = true` and `fail_under = 100`, with no exceptions, and the 2026-11-01 re-sweep found 23 of 23. `libs/covenant_ml/pyproject.toml:88,93` is representative. Per-package scoping follows from each package carrying its own `[tool.coverage]` block rather than a repo-level one.
@@ -88,3 +102,4 @@ The shared files are byte-for-byte lifts. Each `lift-lock.json` entry records it
 
 [^runtime-deadline]: `tools/maketools/src/maketools/budget_run.py` § run_check_budget; `tools/maketools/tests/test_budget_deadline_real.py` § test_deadline_receipt_fails_and_stops_a_detached_term_ignoring_descendant and § test_real_checks_ending_before_deadline_keep_their_make_outcome.
 [^selective-lifts]: `tools/maketools/src/maketools/lift.py` § LiftEntry and § refresh_lifts; `tools/maketools/tests/test_lift_selection.py` § test_selected_refresh_preserves_unselected_bytes_hash_and_revision, § test_unknown_selection_refuses_before_reading_upstream_or_writing and § test_an_absent_selected_source_does_not_partially_write_earlier_files.
+[^native-lane]: `tools/fleet/src/fleet/core/lane_budget.py` § stopping_script, tail_line and read_lane_budget; `tools/fleet/src/fleet/core/run_registry.py` § stopping_script; `tools/fleet/src/fleet/core/linux_unit_end.py` § unit_end_script; `tools/fleet/src/fleet/core/check_figures.py` § read_budget_reading; `tools/fleet/tests/test_lane_budget.py` § test_required_preparation_and_rehearsal_time_cannot_disappear and test_native_finalization_cannot_keep_a_premature_success; `tools/fleet/tests/test_lane_budget_native.py` § test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup.
