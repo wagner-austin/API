@@ -32,7 +32,7 @@ the whole tree and before any test runs:
 - ``stack`` (MCPs board task 554bffc1). doc-extract-api, transcriber-api
   and pg-backup-sidecar each run, inside their own ``make check``, a test
   that starts one of the corvis compose stack's images on its network
-  (:data:`STACK_IMAGES`, :data:`STACK_NETWORK`). They passed only while
+  (the distributor's verified image inventory). They passed only while
   diphtheria, which builds and runs that stack, was the one testdb node; on
   2026-09-29 lavender-wsl became the second, ran doc-extract-api at MCPs
   b55aa8ce8 and failed two such tests where ``docker run`` exited 125 for
@@ -90,20 +90,6 @@ class Capability(StrEnum):
     NETNS = "netns"
 
 
-#: The network the stack's containers share, which the three suites'
-#: ``docker run --network`` names.
-STACK_NETWORK: Final = "mcp-network"
-
-#: The stack images a suite starts in its own ``make check``: doc-extract-api's
-#: ``tests/test_docker_integration/_helpers.py``, transcriber-api's
-#: ``tests/test_docker_integration.py`` and pg-backup-sidecar's
-#: ``tests/entry.docker.integration.test.ts``, in that order.
-STACK_IMAGES: Final[tuple[str, ...]] = (
-    "mcps-doc-extract-worker:latest",
-    "mcps-transcriber-worker:latest",
-    "mcps-pg-backup-sidecar:latest",
-)
-
 #: The cargo subcommands the ``cargo`` line asks ``--version`` of before it
 #: answers: libs/cleargbm_rs's Makefile gate, ``rust-lint`` and ``rust-cov``.
 RUST_CHECK_SUBCOMMANDS: Final[tuple[str, ...]] = ("fmt", "clippy", "llvm-cov")
@@ -146,8 +132,8 @@ _SOURCE: Final[dict[Capability, str]] = {
         "the execdocker user's rootless daemon reports as its ServerVersion, e.g. '29.8.1'"
     ),
     Capability.STACK: (
-        f"the node account's docker daemon reports as its ServerVersion while it holds "
-        f"{STACK_NETWORK} and {', '.join(STACK_IMAGES)}, e.g. '29.8.1'"
+        "the check account's docker daemon reports as its ServerVersion while it holds "
+        "the network and exact image IDs in the distributor inventory, e.g. '29.8.1'"
     ),
     Capability.NETNS: (
         "rootlesskit --version prints, read only when a check's unit made a rootlesskit "
@@ -277,8 +263,6 @@ def decode_capability(capability: Capability, value: JSONValue) -> str | None:
 __all__ = [
     "NETNS_PROGRAM",
     "PROBE_NAME",
-    "STACK_IMAGES",
-    "STACK_NETWORK",
     "VERSION",
     "Capability",
     "decode_capability",
