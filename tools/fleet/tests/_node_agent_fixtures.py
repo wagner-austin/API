@@ -107,6 +107,9 @@ PASSING_TAIL = (
     "=== ALL CHECKS PASSED ===\n"
 )
 
+#: Collector-owned final frame when no native memory record was retained.
+NO_UNIT_MEMORY = "\nFLEET_MEMORY_JOURNAL []\n"
+
 
 @pytest.fixture(name="credentials_in_env", autouse=True)
 def _credentials_in_env() -> None:
@@ -392,6 +395,7 @@ __all__ = [
     "EXPORT_BUNDLE_BYTES",
     "NOTHING_LAUNCHED",
     "NOTHING_MATCHED",
+    "NO_UNIT_MEMORY",
     "PASSING_TAIL",
     "PROBED",
     "REMOTE",

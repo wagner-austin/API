@@ -66,12 +66,15 @@ from fleet.core import (
     dispatch,
     linux_unit_end,
     names,
+    queue_memory,
     remote,
     retire_owed,
     run_registry,
     verdict,
 )
 from fleet.core.check_results import retained_results_path
+from fleet.core.unit_memory import MemorySource, read_unit_memories
+from fleet.core.unit_memory_journal import memory_read_script, separate_memory_response
 
 
 def settle(
@@ -135,6 +138,14 @@ def settle(
                 f"{read['unreachable']}"
             ),
         )
+    tail, memory = separate_memory_response(tail)
+    if memory is None:
+        return Collected(
+            outcome=CollectOutcome.RUNNING,
+            line=f"{encode_job_line(job)}: waiting for native unit stop hooks",
+        )
+    readings = read_unit_memories(memory, run_id=row["run_id"], source=MemorySource.CGROUP)
+    queue_memory.report_memories(credentials, job=job, readings=readings, identity=identity)
     results_path = retained_results_path(node["stage_root"], row["run_id"])
     log_path = names.retained_log_path(node["stage_root"], row["run_id"])
     judged = verdict.judge(
@@ -236,7 +247,8 @@ def read_tail(node: NodeConfig, *, run_id: str) -> remote.Answered:
     return remote.read_script(
         node["host"],
         dialect.script_path(target, names.LOG_TAIL_STEM),
-        run_registry.log_tail_script(target, verdict.LOG_TAIL_LINES),
+        run_registry.log_tail_script(target, verdict.LOG_TAIL_LINES)
+        + memory_read_script(run_id=run_id, target=target),
     )
 
 

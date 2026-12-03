@@ -23,6 +23,7 @@ from fleet.cli import _config, node_agent, node_collect
 from fleet.contracts.ledger import LedgerEntry
 from fleet.core import _test_hooks, dialect, leases, queue_listing, records
 from tests._node_agent_fixtures import (
+    NO_UNIT_MEMORY,
     PASSING_TAIL,
     PROBED,
     VERDICT_TASK,
@@ -117,7 +118,7 @@ class TestPastItsLease:
                 ok(""),
                 ok("stopped"),
                 ok(""),
-                ok(PASSING_TAIL),
+                ok(PASSING_TAIL + NO_UNIT_MEMORY),
                 *retire_replies(),
                 *asked(sourced_config, fetch=True),
             ]

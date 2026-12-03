@@ -26,6 +26,7 @@ from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import _test_hooks, leases, queue, records
 from tests._holder_fakes import RecordingHolder
 from tests._node_agent_fixtures import (
+    NO_UNIT_MEMORY,
     PASSING_TAIL,
     VERDICT_TASK,
     _credentials_in_env,
@@ -147,7 +148,8 @@ class TestARunTheRollRetired:
         launch(sourced_config)
         loaded = _retired(sourced_config)
         _test_hooks.run = FakeRun(
-            [ok(""), ok(f"0 {PAST_THE_LEASE}"), ok(""), ok(PASSING_TAIL), *retire_replies()]
+            [ok(""), ok(f"0 {PAST_THE_LEASE}"), ok(""),
+             ok(PASSING_TAIL + NO_UNIT_MEMORY), *retire_replies()]
         )
         endpoint = FakeQueue([_held(), dump_json_str({"job": queue_job(status="passed")})])
         _test_hooks.http_post = endpoint

@@ -25,6 +25,7 @@ from fleet.cli import _config, node_watch
 from fleet.cli.node_collected import Collected, CollectOutcome
 from fleet.core import _test_hooks, queue
 from tests._node_agent_fixtures import (
+    NO_UNIT_MEMORY,
     PASSING_TAIL,
     VERDICT_TASK,
     _credentials_in_env,
@@ -262,7 +263,9 @@ class TestCollectEnded:
         launch(sourced_config)
         loaded = _config.load_workspace({_config.CONFIG_FLAG: str(sourced_config)})
         credentials = queue.load_credentials()
-        _test_hooks.run = FakeRun([*ENDED, ok(""), ok(PASSING_TAIL), *retire_replies()])
+        _test_hooks.run = FakeRun(
+            [*ENDED, ok(""), ok(PASSING_TAIL + NO_UNIT_MEMORY), *retire_replies()]
+        )
         endpoint = FakeQueue(
             [held_answer(taskId=VERDICT_TASK), dump_json_str({"job": queue_job(status="passed")})]
         )

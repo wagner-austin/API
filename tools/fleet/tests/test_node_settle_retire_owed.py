@@ -20,6 +20,7 @@ from fleet.cli import node_agent
 from fleet.core import _test_hooks
 from fleet.core.queue_transport import answering
 from tests._node_agent_fixtures import (
+    NO_UNIT_MEMORY,
     PASSING_TAIL,
     VERDICT_TASK,
     _credentials_in_env,
@@ -96,7 +97,7 @@ class TestARetireTheNodeDidNotAnswer:
                 ok(""),  # result: send the script
                 ok("0 1757000060"),  # result: run it
                 ok(""),  # tail: send the script
-                ok(PASSING_TAIL),  # tail: run it
+                ok(PASSING_TAIL + NO_UNIT_MEMORY),  # tail: run it
                 failed(255, BANNER_TIMEOUT),  # retire: send the script, missed
                 *asked(sourced_config, fetch=True),
             ]

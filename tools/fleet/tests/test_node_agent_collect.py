@@ -22,6 +22,7 @@ from platform_core.json_utils import dump_json_str, narrow_json_to_str
 from fleet.cli import node_agent, node_collect
 from fleet.core import _test_hooks, queue
 from tests._node_agent_fixtures import (
+    NO_UNIT_MEMORY,
     PASSING_TAIL,
     PROBED,
     VERDICT_TASK,
@@ -55,7 +56,7 @@ class TestCollecting:
                 ok(""),
                 ok("0 1757000060"),
                 ok(""),
-                ok(tail),
+                ok(tail + NO_UNIT_MEMORY),
                 *retire_replies(),
                 *asked(sourced_config, fetch=True),
             ]
@@ -115,7 +116,7 @@ class TestCollecting:
                 ok(""),
                 ok("0 1757000060"),
                 ok(""),
-                ok(PASSING_TAIL),
+                ok(PASSING_TAIL + NO_UNIT_MEMORY),
                 *retire_replies()[:2],
                 ok(""),  # generations: send the script
                 failed(1, "Remove-Item: access denied"),  # generations: run it
@@ -145,7 +146,7 @@ class TestCollecting:
                 ok(""),
                 ok("2 1757000060"),
                 ok(""),
-                ok("3 failed, 100 passed\n"),
+                ok("3 failed, 100 passed\n" + NO_UNIT_MEMORY),
                 *retire_replies(),
                 *asked(sourced_config, fetch=True),
             ]

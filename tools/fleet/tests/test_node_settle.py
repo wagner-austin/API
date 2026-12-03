@@ -29,6 +29,7 @@ from fleet.cli import node_agent
 from fleet.core import _test_hooks
 from fleet.core.queue_transport import answering
 from tests._node_agent_fixtures import (
+    NO_UNIT_MEMORY,
     PASSING_TAIL,
     VERDICT_TASK,
     _credentials_in_env,
@@ -48,7 +49,7 @@ __all__ = ["_credentials_in_env", "_sourced_config"]
 READ_TO_TAIL = (ok(""), ok("0 1757000060"), ok(""))
 
 #: Those answers, then the tail read's run answering a passing tail.
-READ_AND_TAIL = (*READ_TO_TAIL, ok(PASSING_TAIL))
+READ_AND_TAIL = (*READ_TO_TAIL, ok(PASSING_TAIL + NO_UNIT_MEMORY))
 
 
 def _ledger(config_path: pathlib.Path) -> str:
@@ -217,7 +218,7 @@ class TestTheCloseCarriesTheTypedResult:
         _test_hooks.run = FakeRun(
             [
                 *READ_TO_TAIL,
-                ok(PASSING_TAIL + summary_lines),
+                ok(PASSING_TAIL + summary_lines + NO_UNIT_MEMORY),
                 *retire_replies(),
                 *asked(sourced_config, fetch=True),
             ]
@@ -309,7 +310,7 @@ def _settle_killed(
             ok(""),
             ok(f"{recorded} 1757000060"),
             ok(""),
-            ok(_killed_tail(ending)),
+            ok(_killed_tail(ending) + NO_UNIT_MEMORY),
             *retire_replies(),
             *asked(sourced_config, fetch=True),
         ]

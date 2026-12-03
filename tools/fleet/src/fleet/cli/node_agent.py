@@ -94,7 +94,15 @@ from platform_core.logging import LogFormat, LogLevel, get_logger, setup_logging
 from platform_core.mcp_client import McpCredentials
 from platform_core.report_line import emit_error_line, emit_line
 
-from fleet.cli import _config, node_models, node_roll, node_serve, node_serve_claim, node_watch
+from fleet.cli import (
+    _config,
+    node_memory,
+    node_models,
+    node_roll,
+    node_serve,
+    node_serve_claim,
+    node_watch,
+)
 from fleet.cli.job_close import refuse
 from fleet.cli.node_claim import ask_queue
 from fleet.cli.node_collect import collect_pass
@@ -111,8 +119,9 @@ from fleet.core import _test_hooks, host_claims, names, queue, rolled, tick_repo
 _log = get_logger(__name__)
 
 NODE_FLAG = "--node"
+RECOVER_MEMORY_FLAG = "--recover-memory"
 
-_FLAGS = (_config.CONFIG_FLAG, _config.RECORDS_FLAG, NODE_FLAG)
+_FLAGS = (_config.CONFIG_FLAG, _config.RECORDS_FLAG, NODE_FLAG, RECOVER_MEMORY_FLAG)
 
 
 def claim_pass(
@@ -350,6 +359,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     tags = node_tags(node)
     agent, session_id = names.node_identity(alias)
     identity = queue.identity_arguments(agent, session_id, str(loaded.directory))
+    recovery = parsed.get(RECOVER_MEMORY_FLAG)
+    if recovery is not None:
+        if announce:
+            raise ValueError("--recover-memory cannot be combined with --announce")
+        _log.info(
+            "%s",
+            node_memory.recover_memory(
+                loaded, queue.load_credentials(), identity, alias=alias, job_id=recovery
+            ),
+        )
+        return 0
     board = board_config.load_credentials()
     if announce:
         _log.info(
@@ -456,6 +476,7 @@ if __name__ == "__main__":
 
 __all__ = [
     "NODE_FLAG",
+    "RECOVER_MEMORY_FLAG",
     "claim_pass",
     "entrypoint",
     "fill_pass",
