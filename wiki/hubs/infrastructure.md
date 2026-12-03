@@ -26,4 +26,6 @@ The cross-service platform that makes the monorepo run — Redis (queues + RQ), 
 
 [Stack image admission](../pages/fleet-stack-image-admission.md) -- one distributor inventory, exact image and network checks, real GPU device access and capability-based placement with database leases retained
 
+[Drained node serve handover](../pages/fleet-node-serve-handover.md) -- age-expired runners use the existing safe idle handover instead of waiting another fire boundary
+
 <!-- Add pages here as they're written. Format: [Title](../pages/<slug>.md) -- one-line description -->
