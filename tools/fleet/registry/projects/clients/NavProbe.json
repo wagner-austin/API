@@ -6,7 +6,20 @@
   "source": {
     "remote": "https://github.com/wagner-austin/API.git",
     "path": "clients/NavProbe",
-    "install": [],
+    "install": [
+      {
+        "phase": "deps",
+        "argv": [
+          "poetry",
+          "-C",
+          "clients/NavProbe",
+          "sync",
+          "--no-cache",
+          "--with",
+          "dev"
+        ]
+      }
+    ],
     "companions": []
   }
 }
