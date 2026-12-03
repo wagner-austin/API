@@ -617,3 +617,7 @@ Notes: Documents original-unit journal collection before verdict close, strict i
 ## [2026-12-03] create | Stack image admission
 Pages created: fleet-stack-image-admission (hub infrastructure; index now 84 pages, infrastructure 12).
 Notes: Records the strict distributor inventory, daemon image-ID and GPU device checks, and unpinned placement with database leases retained. Live rollout evidence remains separate. Board task 404747c3.
+
+## [2026-12-03] create | Drained node serve handover
+Pages created: fleet-node-serve-handover (hub infrastructure; index now 85 pages, infrastructure 13).
+Notes: Records the measured 134-second Sedona idle gap, the guarded age-expiry handover and exhaustive regression. This bounded repair is not an aggregate publication timing result. Board task 48e0b98d.
