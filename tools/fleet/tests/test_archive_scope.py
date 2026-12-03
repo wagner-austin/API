@@ -469,23 +469,26 @@ class TestTheArchiveItKeeps:
     def test_it_keeps_every_package_s_manifest_and_guard_shim(self, names: frozenset[str]) -> None:
         """WHY THIS IS NOT AN INCLUDE LIST, asserted rather than explained.
 
-        ``libs/monorepo_guards`` asserts at least thirty-nine package roots and
+        ``libs/monorepo_guards`` asserts at least thirty-seven package roots and
         no unshimmed package, over the whole monorepo. Its dispatched check sees
         exactly this tar, so if the scope ever stops carrying the shape, that
-        package fails on a node and the reason is here.
+        package fails on a node and the reason is here. Thirty-nine until the
+        game bots were archived on 2026-12-02 (MCPs board task 6eca3783).
         """
         manifests = [n for n in names if n.endswith("/pyproject.toml")]
         shims = [n for n in names if n.endswith("/scripts/guard.py")]
 
-        assert len(manifests) >= 39
-        assert len(shims) >= 39
+        assert len(manifests) >= 37
+        assert len(shims) >= 37
 
     def test_it_keeps_the_workflows_that_package_parses(self, names: frozenset[str]) -> None:
         workflows = [
             n for n in names if n.startswith(".github/workflows/") and n.endswith((".yml", ".yaml"))
         ]
 
-        assert len(workflows) > 5
+        # More than five until tankpitbot.yml left with clients/TankpitBot on
+        # 2026-12-02 (MCPs board task 6eca3783).
+        assert len(workflows) >= 5
 
     def test_it_keeps_the_build_files_every_makefile_reaches_for(
         self, names: frozenset[str]
