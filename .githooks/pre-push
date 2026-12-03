@@ -47,6 +47,9 @@ set -eu
 REPO="$(git rev-parse --show-toplevel)"
 . "$REPO/.githooks/python.sh"
 
+# One shared outer-success receipt policy for publication retries (board task 14fb9894).
+trap '"$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-result "$?" "${NESTED_PUSH:-}" < /dev/null' 0
+
 # THE LEDGER IS THE PUMP'S, NOT THIS CHECKOUT'S (MCPs board task 88a2853f).
 # The scheduled pump reads the hub checkout's tools/ci-wake/runs/pushes.jsonl
 # and no other, so a worktree enrolling into its own copy wrote rows nothing
@@ -70,6 +73,7 @@ REMOTE_URL="${2-}"
 # push at the bottom from re-entering itself.
 MIRROR_REMOTE="$(git config --get wiki-mirror.remote 2>/dev/null || true)"
 if [ -n "$MIRROR_REMOTE" ] && [ "$REMOTE_NAME" = "$MIRROR_REMOTE" ]; then
+    NESTED_PUSH=1
     exit 0
 fi
 
@@ -103,6 +107,7 @@ if [ -n "$STAGING_UPDATES" ]; then
     # Unquoted on purpose: each update is one word, <sha>:<ref>.
     "$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-staging $STAGING_UPDATES < /dev/null || staging_status=$?
     if [ "$staging_status" -eq 0 ]; then
+        NESTED_PUSH=1
         exit 0
     fi
     if [ "$staging_status" -ne 3 ]; then
