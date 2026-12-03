@@ -149,13 +149,17 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
         lanes_build,
     )
     # MCPs board task 1e0ee821: the deploy lane starts its rehearsals' image
-    # build between the two and goes on while it builds, so the build runs
-    # beside the workspace build, the lint and the suite's first files. It
+    # build and goes on while it builds, so the build runs beside the
+    # install, the workspace build, the lint and the suite's first files. It
     # runs from execution's own Makefile (MCPs board task 2b1e55de): MCPs CI
     # reads every target of scripts/fleet-prepare as an input of every check.
+    # It comes first (MCPs board task ee307d2b): maketools is the standard
+    # library alone and the build reads a git archive of the commit, so it
+    # waits on nothing the install writes, and a cold install (46 s of fleet
+    # job 6865b759 on pendragon) only delayed a base build of three minutes.
     assert prepared["MCPs/execution-deploy"] == (
-        InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(phase="rehearsal-images", argv=(*EXECUTION_PREPARE, "rehearsal-images")),
+        InstallStep(phase="install", argv=(*PREPARE, "install")),
         lanes_build,
     )
     assert prepared["MCPs/packages/wiki-check"] == (
