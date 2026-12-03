@@ -1,10 +1,9 @@
 """The complete browser check gets its CPU and memory budget before it starts.
 
-Board task 36042b1c: Lavender's dispatch ancestor quota measured eight CPUs
-on 2026-12-03. Four-worker combined checks exceeded 300 seconds. Eight workers
-at the existing 1.5 GB measurement need 12 GB, within Lavender's eight spare
-cores and Sedona's 13.8 GB after its owner reservation. These cases read the
-shipped registry and exercise the real admission function, including refusal.
+Board tasks 36042b1c and f5126fdd: Lavender's dispatch quota measured eight
+CPUs. Seven workers retain the 1.5 GiB charge and require 10.5 GiB, while an
+eight-worker grant still needs 12 GiB. These cases read the shipped registry
+and exercise the real admission function, including refusal below minimum.
 """
 
 from __future__ import annotations
@@ -34,7 +33,7 @@ def test_lavender_grants_the_complete_eight_cpu_budget() -> None:
     assert project["expected_minutes"] == 5
 
 
-@pytest.mark.parametrize("occupied", [1, 2, 3, 4])
+@pytest.mark.parametrize("occupied", [2, 3, 4])
 def test_lavender_waits_when_another_run_holds_part_of_the_quota(occupied: int) -> None:
     workspace = shipped_workspace()
     node = workspace["nodes"]["lavender"]
@@ -49,11 +48,11 @@ def test_lavender_waits_when_another_run_holds_part_of_the_quota(occupied: int) 
 
     assert refused["workers"] == 0
     assert refused["code"] == FleetErrorCode.NODE_OWNER_RESERVED
-    assert "minimum of 8 worker(s) occupies 8" in refused["reason"]
+    assert "minimum of 7 worker(s) occupies 7" in refused["reason"]
 
 
-@pytest.mark.parametrize("free_ram_gb", [12.0, 12.7, 13.0, 13.49])
-def test_sedona_waits_until_eight_workers_fit_beside_its_owner(free_ram_gb: float) -> None:
+@pytest.mark.parametrize("free_ram_gb", [10.5, 11.2, 11.99])
+def test_sedona_waits_until_seven_workers_fit_beside_its_owner(free_ram_gb: float) -> None:
     workspace = shipped_workspace()
     node = workspace["nodes"]["sedona"]
     project = workspace["projects"]["centipede"]
@@ -62,7 +61,7 @@ def test_sedona_waits_until_eight_workers_fit_beside_its_owner(free_ram_gb: floa
 
     assert refused["workers"] == 0
     assert refused["code"] == FleetErrorCode.NODE_MEMORY_EXHAUSTED
-    assert "minimum of 8" in refused["reason"]
+    assert "minimum of 7" in refused["reason"]
 
 
 def test_sedona_admits_at_the_worker_memory_boundary() -> None:

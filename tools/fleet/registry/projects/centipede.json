@@ -1,6 +1,6 @@
 {
   "worker_ram_gb": 1.5,
-  "minimum_workers": 8,
+  "minimum_workers": 7,
   "expected_minutes": 5,
   "required_tags": [
     "gpu"
