@@ -1,4 +1,4 @@
-"""The mutation step an API package's ``make test`` runs after its suite (MCPs task e52e5148).
+"""Optional mutation diagnostics requested with ``make mutation`` (MCPs task e52e5148).
 
 The API half of MCPs' Python step (``mcp-shared-py/src/mcp_shared_py/mutation``,
 MCPs board task fec5851c): the same tool (cosmic-ray), the same scope (the

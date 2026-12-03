@@ -1,10 +1,10 @@
-"""The mutation step a Python package's ``make check`` runs after its suite.
+"""The optional mutation diagnostic a Python package requests after coverage.
 
 Board task fec5851c, the Python half of mcp-shared's TypeScript step
 (``mcp-shared/src/mutation/step.ts``, board task a48b5236): the same scope,
 the same refusals and the same lines. MCPs runs it as ``python -m
 mcp_shared_py.mutation`` (:mod:`.cli`); API lifts this module and the rest
-of the core byte for byte and runs it from its test launcher (board task
+of the core byte for byte and explicitly requests it from its test launcher (board task
 e52e5148), so it imports only the standard library and the core.
 
 WHAT IT MUTATES. The lines the checked commit adds to the package's sources,
