@@ -17,6 +17,7 @@ include = ["src/fleet/py.typed"]
 python = "^3.11"
 typing-extensions = "^4.12.2"
 platform-core = { path = "../../libs/platform_core", develop = true }
+maketools = { path = "../maketools", develop = true }
 # A RUNTIME dependency, not a dev one. `fleet.core.manifest` asks this package
 # which paths outside a project the guards read, so a dispatch stages them --
 # see its module docstring for the three declaration rules that failed on a

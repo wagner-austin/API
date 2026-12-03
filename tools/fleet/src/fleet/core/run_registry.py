@@ -31,11 +31,15 @@ from __future__ import annotations
 import re
 from typing import Final
 
+from maketools.check_budget import BUDGET_SECONDS
+from maketools.process_tree_stop import STOP_GRACE_SECONDS
+
 from fleet.contracts.check_unit import CHECK_UNIT
 from fleet.core import names
 from fleet.core.check_results import sh_failures_line, sh_results_digest_line, sh_totals_line
 from fleet.core.commit_tree import COMMIT_PATTERN
 from fleet.core.dialect import PROLOGUE
+from fleet.core.lane_budget import stopping_path, stopping_script, tail_line
 from fleet.core.linux_unit_end import unit_end_path, unit_end_script
 from fleet.core.run_summary import UNREAD
 
@@ -128,6 +132,7 @@ def launch_script(*, target: str, run_id: str, registry_commit: str) -> str:
     unit = names.task_name(run_id)
     build = f"{target}/{names.BUILD_STEM}.sh"
     ended = unit_end_path(target)
+    stopping = stopping_path(target)
     return (
         f'{PROLOGUE}user="$(id -un)"\n'
         f'if [ "$(loginctl show-user "$user" -p Linger --value)" != yes ]; then\n'
@@ -140,7 +145,11 @@ def launch_script(*, target: str, run_id: str, registry_commit: str) -> str:
         f"cat > '{ended}' <<'{UNIT_END_DELIMITER}'\n"
         f"{unit_end_script(target=target, unit=unit, prologue=PROLOGUE)}"
         f"{UNIT_END_DELIMITER}\n"
-        f"{CHECK_UNIT} start '{unit}' '{target}' '{build}' '{ended}'\n"
+        f"cat > '{stopping}' <<'{UNIT_END_DELIMITER}'\n"
+        f"{stopping_script(target=target, unit=unit, prologue=PROLOGUE)}"
+        f"{UNIT_END_DELIMITER}\n"
+        f"{CHECK_UNIT} start '{unit}' '{target}' '{build}' '{ended}' "
+        f"'{BUDGET_SECONDS}' '{stopping}' '{STOP_GRACE_SECONDS:g}'\n"
         f"printf 'launched\\n'\n"
     )
 
@@ -173,6 +182,7 @@ def log_tail_script(target: str, lines: int) -> str:
         f"{sh_results_digest_line(target)}\n"
         f"{sh_failures_line(target)}\n"
         f"{sh_totals_line(target)}\n"
+        f"{tail_line(target)}\n"
     )
 
 

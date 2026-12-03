@@ -14,11 +14,14 @@ import pathlib
 import subprocess
 
 import pytest
+from maketools.check_budget import BUDGET_SECONDS
+from maketools.process_tree_stop import STOP_GRACE_SECONDS
 
 from fleet.contracts.check_unit import CHECK_UNIT
 from fleet.core import dialect, names, run_registry, verdict
 from fleet.core.check_results import sh_failures_line, sh_results_digest_line, sh_totals_line
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION
+from fleet.core.lane_budget import stopping_path, tail_line
 from fleet.core.linux_unit_end import unit_end_path
 from fleet.core.run_summary import UNREAD
 from tests._roll_reads import NEXT_COMMIT, ROLLED_COMMIT
@@ -95,7 +98,10 @@ class TestTheLaunchStartsTheUnit:
         )
         unit = names.task_name(DEMO_RUN_ID)
         build = dialect.script_path(TARGET, names.BUILD_STEM)
-        start = f"\n{CHECK_UNIT} start '{unit}' '{TARGET}' '{build}' '{unit_end_path(TARGET)}'\n"
+        start = (
+            f"\n{CHECK_UNIT} start '{unit}' '{TARGET}' '{build}' '{unit_end_path(TARGET)}' "
+            f"'{BUDGET_SECONDS}' '{stopping_path(TARGET)}' '{STOP_GRACE_SECONDS:g}'\n"
+        )
 
         assert body.startswith(PROLOGUE)
         assert start in body
@@ -124,6 +130,7 @@ class TestTheTailReadPrintsTheCommit:
             f"{sh_results_digest_line(TARGET)}\n"
             f"{sh_failures_line(TARGET)}\n"
             f"{sh_totals_line(TARGET)}\n"
+            f"{tail_line(TARGET)}\n"
         )
 
     def test_sh_prints_the_last_lines_and_the_commit(self, tmp_path: pathlib.Path) -> None:
@@ -137,7 +144,9 @@ class TestTheTailReadPrintsTheCommit:
         completed = _sh(run_registry.log_tail_script(target.as_posix(), 2), tmp_path)
 
         assert completed.returncode == 0, completed.stderr
-        assert completed.stdout == f"two\nthree\nFLEET_REGISTRY: {ROLLED_COMMIT}\n"
+        assert completed.stdout == (
+            f"two\nthree\nFLEET_REGISTRY: {ROLLED_COMMIT}\nFLEET_LANE_BUDGET: unavailable\n"
+        )
         assert run_registry.read_registry(completed.stdout) == ROLLED_COMMIT
 
     def test_a_run_launched_before_the_record_prints_no_commit(
@@ -150,7 +159,7 @@ class TestTheTailReadPrintsTheCommit:
         completed = _sh(run_registry.log_tail_script(target.as_posix(), 5), tmp_path)
 
         assert completed.returncode == 0, completed.stderr
-        assert completed.stdout == "only\n"
+        assert completed.stdout == "only\nFLEET_LANE_BUDGET: unavailable\n"
         assert run_registry.read_registry(completed.stdout) == UNREAD
 
 

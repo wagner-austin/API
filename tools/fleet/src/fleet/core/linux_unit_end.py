@@ -67,7 +67,10 @@ import re
 import shlex
 from typing import Final
 
+from maketools.check_budget import OVER_BUDGET_EXIT_CODE
+
 from fleet.core import names
+from fleet.core.lane_budget import receipt_path, timeout_path
 
 #: The stem of the script the unit runs as its ``ExecStopPost=``, beside the
 #: build's own in the dispatch directory, so the retire removes both.
@@ -145,8 +148,23 @@ def unit_end_script(*, target: str, unit: str, prologue: str) -> str:
     """
     result = shlex.quote(f"{target}/{names.RESULT_NAME}")
     log = shlex.quote(names.log_path(target))
+    # A timeout outranks a result the build wrote just before interruption.
+    # Missing timing must never preserve a pass. Native failure diagnostics
+    # (notably OOM) still run when ExecStop could not capture the clock.
+    budget = (
+        f"if [ -f {shlex.quote(timeout_path(target))} ]; then\n"
+        f"  printf '%s\\n' '{OVER_BUDGET_EXIT_CODE}' > {result}\n"
+        "  exit 0\n"
+        "fi\n"
+        f'if [ -f {result} ] && [ "$(cat {result})" = 0 ] '
+        f"&& [ ! -s {shlex.quote(receipt_path(target))} ]; then\n"
+        f"  printf '%s\\n' 'FLEET_LANE_BUDGET_MISSING: native clock receipt absent' >> {log}\n"
+        f"  printf '%s\\n' '{UNEXPLAINED_EXIT_CODE}' > {result}\n"
+        "  exit 0\n"
+        "fi\n"
+    )
     return (
-        f"{prologue}if [ -f {result} ]; then\n"
+        f"{prologue}{budget}if [ -f {result} ]; then\n"
         "  exit 0\n"
         "fi\n"
         'service_result="${SERVICE_RESULT:-}"\n'

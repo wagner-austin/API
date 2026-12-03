@@ -19,11 +19,14 @@ import pathlib
 import subprocess
 
 import pytest
+from maketools.check_budget import BUDGET_SECONDS
+from maketools.process_tree_stop import STOP_GRACE_SECONDS
 from platform_core.config import config_test_hooks
 
 from fleet.contracts.check_unit import CHECK_UNIT, CHECK_UNIT_HELPER
 from fleet.core import names, run_registry
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION
+from fleet.core.lane_budget import receipt_path, stopping_path, stopping_script
 from fleet.core.linux_unit_end import (
     UNEXPLAINED_EXIT_CODE,
     UNIT_ENDED_MARKER,
@@ -57,7 +60,7 @@ class TestTheLaunchWiresTheUnitEnd:
         assert heredoc in body
         assert body.index(heredoc) < body.index(f"{CHECK_UNIT} start ")
         # The helper's start names the fourth argument as the unit's ExecStopPost=.
-        assert f" '{TARGET}/unit-end.sh'\n" in body[body.index(f"{CHECK_UNIT} start ") :]
+        assert f" '{TARGET}/unit-end.sh' " in body[body.index(f"{CHECK_UNIT} start ") :]
         assert UNIT_END_DELIMITER not in script.splitlines()
 
     def test_the_script_is_fail_fast_and_writes_the_result_last(self) -> None:
@@ -180,6 +183,7 @@ class TestTheScriptUnderSh:
 
     def test_a_build_that_wrote_its_status_is_left_alone(self, tmp_path: pathlib.Path) -> None:
         (tmp_path / names.RESULT_NAME).write_text("0\n", encoding="utf-8")
+        pathlib.Path(receipt_path(str(tmp_path))).write_text("125000000 300\n", encoding="utf-8")
         log = tmp_path / f"{names.RESULT_NAME}.log"
         log.write_text("=== ALL CHECKS PASSED ===\n", encoding="utf-8")
 
@@ -310,4 +314,10 @@ class TestTheLaunchUnderSh:
             target.as_posix(),
             f"{target.as_posix()}/{names.BUILD_STEM}.sh",
             f"{target.as_posix()}/unit-end.sh",
+            str(BUDGET_SECONDS),
+            stopping_path(target.as_posix()),
+            f"{STOP_GRACE_SECONDS:g}",
         ]
+        assert pathlib.Path(stopping_path(target.as_posix())).read_text(
+            encoding="utf-8"
+        ) == stopping_script(target=target.as_posix(), unit=UNIT, prologue=PROLOGUE)

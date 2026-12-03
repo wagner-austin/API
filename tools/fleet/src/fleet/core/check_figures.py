@@ -18,6 +18,9 @@ from typing import Final
 
 from typing_extensions import TypedDict
 
+from fleet.core.lane_budget import LINE as LANE_BUDGET_LINE
+from fleet.core.lane_budget import read_lane_budget
+
 #: ``N passed`` as both vitest (``Tests  887 passed (887)``) and pytest
 #: (``1166 passed in 12.3s``) print it; the LAST occurrence is the suite's
 #: own total, after any per-file lines.
@@ -302,6 +305,16 @@ def read_budget_reading(tail: str) -> BudgetReading | None:
         package whose check predates the budget, or a run that stopped
         before the verdict printed).
     """
+    lane = read_lane_budget(tail)
+    if lane is not None:
+        exceeded, seconds, bound = lane
+        return BudgetReading(
+            outcome=BudgetOutcome.EXCEEDED if exceeded else BudgetOutcome.WITHIN,
+            seconds=seconds,
+            bound=bound,
+        )
+    if LANE_BUDGET_LINE.search(tail) is not None:
+        return None
     over = BUDGET_OVER.search(tail)
     if over is not None:
         return BudgetReading(

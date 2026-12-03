@@ -1,0 +1,102 @@
+"""Read the native unit's complete lane against the shared required-check budget.
+
+The service manager's active timestamps cover preparation and the recipe.
+ExecStop records them before cleanup; the collector reads the separate file
+after the unit settles. Recipe output cannot replace that final record.
+"""
+
+from __future__ import annotations
+
+import re
+import shlex
+from datetime import timedelta
+from typing import Final
+
+from maketools.check_budget import BUDGET_SECONDS, charged_seconds, exceeds_budget
+from maketools.check_deadline import deadline_line
+
+from fleet.core import names
+
+#: The collector's final frame, separate from the recipe's inner verdict.
+MARKER: Final = "FLEET_LANE_BUDGET"
+#: A collector frame, whose last occurrence supersedes recipe output.
+LINE: Final = re.compile(rf"^{MARKER}: (.*)$", re.MULTILINE)
+
+
+def receipt_path(target: str) -> str:
+    """Name the native clock record beside the build's transcript."""
+    return f"{target}/lane-budget.txt"
+
+
+def stopping_path(target: str) -> str:
+    """Name the callback run as the unit first enters its stopping state."""
+    return f"{target}/unit-stopping.sh"
+
+
+def timeout_path(target: str) -> str:
+    """Name the native timeout receipt, retained through cleanup."""
+    return f"{target}/lane-timeout.txt"
+
+
+def stopping_script(*, target: str, unit: str, prologue: str) -> str:
+    """Capture native elapsed microseconds and print a timeout before killing work."""
+    quoted_unit = shlex.quote(unit)
+    receipt = shlex.quote(receipt_path(target))
+    timeout = shlex.quote(timeout_path(target))
+    log = shlex.quote(names.log_path(target))
+    notice = shlex.quote(deadline_line(unit))
+    return (
+        f"{prologue}"
+        'if [ "${SERVICE_RESULT:-}" = timeout ]; then\n'
+        f"  printf '%s\\n' {notice} >> {log}\n"
+        f"  printf '%s\\n' timeout > {timeout}\n"
+        "fi\n"
+        f'began="$(systemctl show {quoted_unit} -p ActiveEnterTimestampMonotonic --value)"\n'
+        f'ended="$(systemctl show {quoted_unit} -p ActiveExitTimestampMonotonic --value)"\n'
+        'case "$began:$ended" in *[!0-9:]*|:*|*:) exit 2;; esac\n'
+        '[ "$began" -gt 0 ] && [ "$ended" -ge "$began" ]\n'
+        f"printf '%s %s\\n' \"$((ended - began))\" '{BUDGET_SECONDS}' > {receipt}\n"
+        f'if [ "$((ended - began))" -gt {BUDGET_SECONDS * 1_000_000} ]; then\n'
+        f"  printf '%s\\n' over-budget > {timeout}\n"
+        "fi\n"
+    )
+
+
+def tail_line(target: str) -> str:
+    """Append the collector's native clock record after the recipe's transcript."""
+    receipt = shlex.quote(receipt_path(target))
+    return (
+        f"if [ -f {receipt} ]; then "
+        f'lane="$(cat {receipt})"; else lane=unavailable; fi; '
+        f"printf '{MARKER}: %s\\n' \"$lane\""
+    )
+
+
+def read_lane_budget(tail: str) -> tuple[bool, int, int] | None:
+    """Return exceeded, rounded seconds and bound from the last native clock record."""
+    matches = list(LINE.finditer(tail))
+    if not matches:
+        return None
+    value = matches[-1].group(1)
+    if value == "unavailable":
+        return None
+    match = re.fullmatch(r"([0-9]+) ([0-9]+)", value)
+    if match is None:
+        raise ValueError(f"native lane budget receipt is malformed: {value!r}")
+    bound = int(match.group(2))
+    if bound != BUDGET_SECONDS:
+        raise ValueError(f"native lane budget {bound} differs from required {BUDGET_SECONDS}")
+    elapsed = timedelta(microseconds=int(match.group(1)))
+    return exceeds_budget(elapsed), charged_seconds(elapsed), bound
+
+
+__all__ = [
+    "LINE",
+    "MARKER",
+    "read_lane_budget",
+    "receipt_path",
+    "stopping_path",
+    "stopping_script",
+    "tail_line",
+    "timeout_path",
+]
