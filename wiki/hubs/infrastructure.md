@@ -20,4 +20,6 @@ The cross-service platform that makes the monorepo run — Redis (queues + RQ), 
 
 [Which API packages are used](../pages/api-package-use-inventory.md) -- the 2026-11-01 inventory of every top-level package: live deploy read from Railway and the hosts, importers, last own change, fleet minutes and size, with a keep, archive or delete recommendation for the operator to pick from
 
+[Centipede worker allocation](../pages/fleet-centipede-allocation.md) -- seven-worker admission, unchanged memory accounting and the limits of the pending full-suite Sedona experiment
+
 <!-- Add pages here as they're written. Format: [Title](../pages/<slug>.md) -- one-line description -->
