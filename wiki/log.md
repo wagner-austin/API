@@ -609,3 +609,7 @@ Notes: Records why lavender went on claiming checks on 2026-11-25 after losing i
 ## [2026-12-03] create | Centipede allocation experiment
 Pages created: fleet-centipede-allocation (hub infrastructure; index now 82 pages, infrastructure 10).
 Notes: Records the seven-worker admission boundary with unchanged 1.5 GiB per worker, the six intended red cases against the eight-worker registry, and the selected current full-suite candidate. Full Sedona runtime and final memory remain unmeasured. Board task f5126fdd.
+
+## [2026-12-03] create | Native fleet memory receipts
+Pages created: fleet-check-memory-receipts (hub infrastructure; index now 83 pages, infrastructure 11).
+Notes: Documents original-unit journal collection before verdict close, strict identity and byte validation, retained transcript evidence and explicit recovery without a replacement check. Board task ce72b966.

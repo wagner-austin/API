@@ -22,4 +22,6 @@ The cross-service platform that makes the monorepo run — Redis (queues + RQ), 
 
 [Centipede worker allocation](../pages/fleet-centipede-allocation.md) -- seven-worker admission, unchanged memory accounting and the limits of the pending full-suite Sedona experiment
 
+[Native memory receipts for fleet checks](../pages/fleet-check-memory-receipts.md) -- original-unit journal collection before close, exact receipt identity and explicit historical recovery
+
 <!-- Add pages here as they're written. Format: [Title](../pages/<slug>.md) -- one-line description -->
