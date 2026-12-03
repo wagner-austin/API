@@ -57,8 +57,8 @@ STACK_PROBE_BODY = (
     '  [ -z "$stack_gpu_images" ] && return 0\n'
     "  printf '%s\\n' \"$stack_gpu_images\" | while read -r image; do\n"
     "    card=$(unit docker run --pull=never --rm --network none --gpus all"
-    " --entrypoint python \"$image\" -m mcp_shared_py.cuda 2>/dev/null) || return 1\n"
-    '    case "$card" in \'\'|*[!0-9]*|0*) return 1 ;; esac\n'
+    ' --entrypoint python "$image" -m mcp_shared_py.cuda 2>/dev/null) || return 1\n'
+    "    case \"$card\" in ''|*[!0-9]*|0*) return 1 ;; esac\n"
     "  done\n"
     "}\n"
 )
