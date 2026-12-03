@@ -15,7 +15,7 @@ source_git_blobs:
   "tools/fleet/registry/projects/centipede.json": 7d173edeefe2f3f58f331ee447f73170b71d17b4
   "tools/fleet/registry/machines/sedona.json": b1adca80507a8b8ab1cfe12d84535aa695e6bb20
   "tools/fleet/registry/machines/lavender.json": 07c90002a3ec156656918eaf9c96eafe6445f916
-  "tools/fleet/src/fleet/core/capacity.py": deba16ccfa5e63f5b9ebfdab319d3c3436c05745
+  "tools/fleet/src/fleet/core/capacity.py": 64dcabb01df3e134c2924a43d292450b8fbef646
   "tools/fleet/src/fleet/contracts/project.py": e3d9a89a9048d34cdbd820b08632f8eb95d55d1b
   "tools/fleet/tests/test_centipede_seven_workers.py": c09f9e1fbad5c2104a9b2d63941ae8e7659eda37
   "wiki/evidence/centipede-sedona-1796275831-loopback.jsonl": 4d7f2693c5d16ec6243bcbdacb3378819f70b5bd
