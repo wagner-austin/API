@@ -95,19 +95,14 @@ def main(arguments: list[str]) -> int:
     if not arguments:
         sys.stderr.write("published-maketools: usage: published_maketools.py <command> [args...]\n")
         return 2
-    git_dir = f"--git-dir={MCPS / '.git'}"
-    listed = subprocess.run(
-        ["git", git_dir, "ls-tree", "--name-only", "origin/main", "--", *STOP_PATHS],
-        capture_output=True,
-        check=False,
-    )
+    listed = stop_listing()
     if listed.returncode != 0:
         return refused(listed.stderr, arguments[0])
     held = listed.stdout.decode("utf-8").splitlines()
     archived = subprocess.run(
         [
             "git",
-            git_dir,
+            f"--git-dir={MCPS / '.git'}",
             "archive",
             "--format=zip",
             "origin/main",
@@ -125,6 +120,21 @@ def main(arguments: list[str]) -> int:
         return subprocess.run(
             [sys.executable, str(Path(extract) / LAUNCHER), *arguments], check=False
         ).returncode
+
+
+def stop_listing() -> subprocess.CompletedProcess[bytes]:
+    """Ask which of :data:`STOP_PATHS` MCPs' origin/main holds.
+
+    Returns:
+        git's answer: one path a line, none for a path origin/main lacks, and
+        a non-zero exit when MCPs has no origin/main.
+    """
+    return subprocess.run(
+        ["git", f"--git-dir={MCPS / '.git'}", "ls-tree", "--name-only", "origin/main", "--"]
+        + list(STOP_PATHS),
+        capture_output=True,
+        check=False,
+    )
 
 
 if __name__ == "__main__":
