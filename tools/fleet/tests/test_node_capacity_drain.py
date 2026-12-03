@@ -20,7 +20,7 @@ from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import leases, run_lease, toolchain
 from tests._registry import idle_state, shipped_workspace
 from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
-from tests.conftest import DEMO_NOW
+from tests.conftest import DEMO_NOW, pin_clock
 
 
 def _workspace(tmp_path: pathlib.Path) -> LoadedWorkspace:
@@ -110,6 +110,7 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
     if reason == "pin":
         loaded.workspace["projects"]["gpu"]["node"] = "sedona"
     if reason == "lease":
+        pin_clock(DEMO_NOW)
         lease = run_lease.open_lease(
             node="lavender", project="gpu", run_id="held-gpu", agent="test-agent",
             session_id="test-session", plan=loaded.workspace["projects"]["gpu"],
