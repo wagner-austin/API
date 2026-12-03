@@ -209,3 +209,20 @@ def test_invalid_inventory_reaches_no_daemon(tmp_path: Path, inventory: str) -> 
     output, calls = run_probe(tmp_path, inventory)
     assert output == "stack=no=\ncontinued\n"
     assert calls == ""
+
+
+@pytest.mark.parametrize("both_gpu", [False, True])
+def test_every_cuda_probe_declares_its_auditable_purpose(tmp_path: Path, both_gpu: bool) -> None:
+    """The audit's explicit purpose row covers every ephemeral GPU reader."""
+    inventory = inventory_text()
+    if both_gpu:
+        inventory = inventory.replace('"gpu": false', '"gpu": true')
+    output, calls = run_probe(tmp_path, inventory, gpu_status=0)
+    assert output == "stack=yes=29.9.1\ngpu=yes\ncontinued\n"
+    runs = [shlex.split(line) for line in calls.splitlines() if line.startswith("run ")]
+    assert len(runs) == (2 if both_gpu else 1)
+    labels = [
+        [args[index + 1] for index, value in enumerate(args) if value == "--label"]
+        for args in runs
+    ]
+    assert labels == [["io.corvis.fleet.probe=stack-gpu"] for _run in runs]
