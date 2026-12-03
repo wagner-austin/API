@@ -15,7 +15,7 @@ source_git_blobs:
   tools/fleet/src/fleet/core/queue_memory.py: 73e46b231d40e2858578d9d3e81c163e71787b12
   tools/fleet/src/fleet/cli/node_memory.py: 25234e94af95cc39ec515db2bfba094d31db0104
   tools/fleet/src/fleet/cli/node_settle.py: 0ee91ab8106d66ebab88737ff58d1644aad70583
-  tools/fleet/src/fleet/cli/node_agent.py: 3849cdedfac9eb7a271aa4cab009b7a53865f65b
+  tools/fleet/src/fleet/cli/node_agent.py: fdd85b8b3a99d064e032b2284f398ab434126951
 fact_checked: 2026-12-03
 confidence: high
 hubs: [infrastructure]
