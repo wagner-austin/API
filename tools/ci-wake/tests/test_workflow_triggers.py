@@ -76,6 +76,17 @@ class TestTheWorkflowsThatExist:
         }
 
         assert len(workflows) == len(files) > 0
+        # The whole set, named: a workflow added or restored without this
+        # list changing fails here. tankpitbot.yml left with the game bots'
+        # archive on 2026-12-02 (MCPs board task 6eca3783); its code is kept
+        # at the tag archive/2026-12-02-game-bots.
+        assert sorted(workflows) == [
+            "covenant-ml.yml",
+            "grandma-pages.yml",
+            "navprobe.yml",
+            "packages.yml",
+            "runner-reaper-proof.yml",
+        ]
         # Source-transport branches must not start duplicate CI, but adding a
         # branch filter alone would accidentally stop every tag run as well.
         transport_filtered = PushTrigger(
