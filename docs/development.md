@@ -151,9 +151,8 @@ API/
 │   ├── transcript-api/
 │   └── turkic-api/
 ├── clients/                 # Client applications
-│   ├── DiscordBot/          # Discord bot integrating all services
-│   ├── TankpitBot/          # Tankpit.com WebSocket bot
-│   └── RustedWarfareBot/    # Headless Rusted Warfare client
+│   ├── NavProbe/            # Reproducibility instrument for simulated navigation
+│   └── OrderedKernels/      # Fixed-order GEMM kernels
 ├── docs/                    # Documentation
 ├── docker-compose.yml       # Shared infrastructure
 ├── Makefile                 # Root orchestration

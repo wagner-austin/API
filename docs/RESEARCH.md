@@ -43,8 +43,6 @@ Rendered from `tools/hpc3/runs/hpc3*.json`. Regenerate with `hpc3-research-index
 | `floor` | free-gpu | `A100` x1 | 8 | 32 | 60 | `df841c661b9e` | yes | no |
 | `mi` | free-gpu | `A100` x1 | 8 | 64 | 240 | `55651342e15d` | yes | no |
 | `mi-cu128` | free-gpu32 | `RTX6000` x1 | 8 | 64 | 55 | `6d9ba0baac40` | yes | no |
-| `rusted` | free | cpu | 4 | 2 | 180 | `97a80bdeb16d` | yes | no |
-| `tankpit` | free | cpu | 2 | 2 | 60 | `0cfdd5592a1a` | yes | no |
 | `turkic-lstm` | free-gpu | `A100` x1 | 4 | 16 | 150 | `6e034383e300` | no | yes |
 
 <!-- /generated: hpc3-projects -->
@@ -186,37 +184,6 @@ Results already on disk have no sidecar where none was emitted; later code
 cannot reconstruct one honestly. Corpus/transcription versions define distinct
 experiments. Single-card bit identity does not imply cross-card identity.
 
-### `rusted` — RustedWarfareBot, system identification against an obfuscated binary
-
-Code: [RustedWarfareBot](../clients/RustedWarfareBot/README.md).
-Runs: `rw_bot.harness.campaign_match`, one job per match, using campaign
-records emitted by `scripts.campaign_doc`.
-
-- [Client wiki](../clients/RustedWarfareBot/wiki/index.md)
-- [Policy determinism](../clients/RustedWarfareBot/wiki/pages/policy-determinism.md)
-- [Power and MDE ledger](../clients/RustedWarfareBot/wiki/pages/power-audit-mde-ledger.md)
-- [Historical registration corrections](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L2003-L2066)
-
-`rw_bot.provenance` records each arm. Engine, bundled JVM and assets all
-contribute to build identity; a jar digest alone does not identify a game.
-Use the generated resource table and live ledger rather than hand-copied counts.
-
-### `tankpit` — TankpitBot, the sim as a measurable opponent
-
-Code: [TankpitBot](../clients/TankpitBot/README.md).
-Runs: `tankpit-sim-run`; `tankpit-feature-rows` derives tick rows and a record.
-
-- [Client wiki](../clients/TankpitBot/wiki/index.md)
-- [Feature corpus provenance](../clients/TankpitBot/wiki/pages/feature-corpus-provenance.md)
-- [World parameterisation](../clients/TankpitBot/wiki/pages/sim-world-parameterization.md)
-- [Packaged assets](../clients/TankpitBot/wiki/pages/packaged-data-assets.md)
-- [Historical counts, lost run documents and one-pair limits](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L2067-L2310)
-
-The headless sim is registered, not live browser play. Derivation provenance
-cannot recover missing build stamps from old events. The single cross-node
-pair changed node, image and code together; its 9,003 elements are not 9,003
-independent node pairs. The deleted first image prevents replay of that half.
-
 ### `code-style` — QLoRA on this monorepo, scored by this monorepo's own guards
 
 <!-- reviewed: tools/code-style-eval/runs/*/comparison.json = 6 -->
@@ -264,6 +231,18 @@ other.
 The example workspace was deliberately never registered. The metabolomics
 workflow uses MFAssignR; the historical SIRIUS examples are not completed jobs.
 [Scope decision](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L2465-L2494).
+
+### `rusted` and `tankpit` — archived with their game clients
+
+The operator archived clients/RustedWarfareBot and clients/TankpitBot on
+2026-12-02 (MCPs board task 6eca3783), and their hpc3 workspaces left with
+them. Their code, client wikis, run records and the provenance notes this
+index carried for them stay at the git tag `archive/2026-12-02-game-bots`:
+[RustedWarfareBot](https://github.com/wagner-austin/API/tree/archive/2026-12-02-game-bots/clients/RustedWarfareBot),
+[TankpitBot](https://github.com/wagner-austin/API/tree/archive/2026-12-02-game-bots/clients/TankpitBot)
+and [their sections of this index](https://github.com/wagner-austin/API/blob/archive/2026-12-02-game-bots/docs/RESEARCH.md#rusted--rustedwarfarebot-system-identification-against-an-obfuscated-binary).
+A result either produced is read against that tag; neither can be re-run
+from this tree.
 
 ## The shared record, and who uses it
 

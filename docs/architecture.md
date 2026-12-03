@@ -65,9 +65,8 @@ API/
 │   ├── transcript-api/            # Video captions & speech-to-text
 │   └── turkic-api/                # Turkic language processing
 ├── clients/                       # Client applications
-│   ├── DiscordBot/                # Discord bot integrating all services
-│   ├── TankpitBot/                # Tankpit.com WebSocket bot
-│   └── RustedWarfareBot/          # Headless Rusted Warfare client (JVM agent + planner)
+│   ├── NavProbe/                  # Reproducibility instrument for simulated navigation
+│   └── OrderedKernels/            # Fixed-order GEMM kernels
 └── docs/                          # Monorepo documentation
 ```
 
@@ -577,12 +576,9 @@ model-artifact.tar.xz
 | opportunity-radar-api | ✓ | | | | | | | | ✓ | ✓ | ✓ | ✓ | |
 | procart-api | ✓ | | | | | | | | | | | | ✓ |
 | DiscordBot | ✓ | ✓ | | ✓ | | | | | | | | | |
-| TankpitBot | ✓ | | | | | | | | | | | | |
-| RustedWarfareBot | | | | | | | | | | | | | |
 
 Every service and client additionally depends on `monorepo_guards` (not a
-column above) for lint-rule enforcement. RustedWarfareBot is deliberately
-standalone — `monorepo_guards` is its only in-repo dependency.
+column above) for lint-rule enforcement.
 
 ---
 
