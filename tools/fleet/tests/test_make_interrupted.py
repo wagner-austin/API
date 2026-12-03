@@ -32,8 +32,8 @@ LOGGED_3C2CA5F5: Final[tuple[str, ...]] = (
     "retire ended",
 )
 
-TERMINATED = "h make: *** [Makefile:10: slow] Terminated"
-ECHILD = (
+TERMINATED: Final[str] = "h make: *** [Makefile:10: slow] Terminated"
+ECHILD: Final[tuple[str, ...]] = (
     "h make: *** wait: No child processes.  Stop.",
     "h make: *** Waiting for unfinished jobs....",
     "h make: *** wait: No child processes.  Stop.",
