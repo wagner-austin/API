@@ -36,6 +36,7 @@ from fleet.contracts.retire_record import RetireState
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import _test_hooks, host_target, leases, names, records, retire_owed, run_lease
 from tests._git_fixtures import git
+from tests._make_interrupted import make_interrupted
 from tests._on_this_machine import on_this_machine
 from tests._registry import write_registry
 from tests._roster_fixtures import machine_document, machines_of
@@ -413,30 +414,6 @@ def _with_deadline(loaded: _config.LoadedWorkspace, seconds: int) -> _config.Loa
     return _config.LoadedWorkspace(workspace, loaded.registry, loaded.directory)
 
 
-def _make_interrupted(head: str) -> frozenset[str]:
-    """The lines GNU make 4.4.1 printed for ``slow`` stopped by timeout's group TERM.
-
-    Copied from fleet runs of this Makefile (MCPs board task d79eb023): the
-    recipe's ``Terminated`` line, or, when make's handler loses the race to
-    its own reap (5 of 240 runs on serendipity, 0 of 80 on pendragon,
-    2026-12-03), ``wait: No child processes`` around ``Waiting for unfinished``.
-
-    Args:
-        head: The staged commit.
-
-    Returns:
-        make's three diagnostics for the interrupted recipe.
-    """
-    return frozenset(
-        f"{head} make: *** {said}"
-        for said in (
-            "[Makefile:10: slow] Terminated",
-            "wait: No child processes.  Stop.",
-            "Waiting for unfinished jobs....",
-        )
-    )
-
-
 class TestTheDeadline:
     def test_a_target_outliving_its_deadline_is_stopped_with_timeout_s_status(
         self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
@@ -455,17 +432,16 @@ class TestTheDeadline:
 
         # GNU timeout's 124 for a command it stopped with TERM. Its TERM
         # reaches make and the recipe's sleep together, so make's report
-        # races its own reap (:func:`_make_interrupted`); ``finished`` never
-        # ran. The failing target's case pins the verbatim pass-through.
+        # races its own reap, so it prints one of its measured whole reports
+        # (tests/_make_interrupted.py); ``finished`` never ran. The failing
+        # target's case pins the verbatim pass-through.
         assert status == 124
         assert printed[0] == f"{head} started"
         assert printed[-1] == (
             f"host target slow of {PROJECT} at {head} on lavender, run {RUN_ID}: "
             "stopped at its deadline of 1 s (timeout exited 124); retire ended"
         )
-        interrupted = printed[1:-1]
-        assert interrupted != []
-        assert [line for line in interrupted if line not in _make_interrupted(head)] == []
+        assert tuple(printed[1:-1]) in make_interrupted(head)
         assert took < host_target.KILL_AFTER_SECONDS
         assert _kinds(registry) == [FeedKind.LEASED, FeedKind.STAGED, FeedKind.FAILED]
         stage = (tmp_path / "stage").as_posix()
