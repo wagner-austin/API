@@ -112,6 +112,7 @@ def test_a_push_that_only_stages_a_tip_ends_the_hook_before_any_check() -> None:
         '"$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-staging '
         "$STAGING_UPDATES < /dev/null || staging_status=$?",
         'if [ "$staging_status" -eq 0 ]; then',
+        "NESTED_PUSH=1",
         "exit 0",
         "fi",
         'if [ "$staging_status" -ne 3 ]; then',
