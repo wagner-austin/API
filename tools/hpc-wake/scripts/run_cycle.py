@@ -237,24 +237,6 @@ def publishers(workspace: pathlib.Path, python: str) -> tuple[Publisher, ...]:
             ),
             "cwd": "../lock-wake",
         },
-        # login-probe (MCPs board task 2ce5fc24): the login real-use check.
-        # Every three hours MCPs' maketools drives a real Chromium through
-        # corvis sign-in with the probe's own passkey, a connector's
-        # authorization and token refresh, one tool call and sign-out,
-        # against production, and records the judged run in the hub
-        # checkout's fleet-mcp/state/login-probe.json; when the set of failing
-        # checks changes it states one critical operator ask (texted) and
-        # posts a note in room corvis. A tick inside the interval returns at
-        # once, and a run whose checks fail still exits 0, since the
-        # measurement is the job; it exits non-zero only when the probe could
-        # not run or the board refused. One run measured 8 s on 2026-10-10,
-        # well under PUBLISHER_WALL_SECONDS. The interpreter MCPs' maketools
-        # rows run under; the enrolment lives outside every checkout.
-        {
-            "name": "login-probe",
-            "args": (python, "-B", MAKETOOLS_RUN, "login-probe", "--workspace", journals),
-            "cwd": journals,
-        },
         # search-probe (MCPs board task d84d37e3): https://search.austinwagner.org
         # -> board. MCPs maketools' search-probe GETs the public search's
         # declared checks through Cloudflare once its last run is 540 s old
@@ -264,7 +246,7 @@ def publishers(workspace: pathlib.Path, python: str) -> tuple[Publisher, ...]:
         # posts a note in room civic. A run whose checks fail still exits 0; a
         # red row means the probe could not measure or post, never a slow
         # search. Last in the table, so a slow site delays no other row's
-        # post. The same interpreter as the row above.
+        # post. It runs under the interpreter MCPs' own maketools rows use.
         {
             "name": "search-probe",
             "args": (python, "-B", MAKETOOLS_RUN, "search-probe", "--workspace", journals),

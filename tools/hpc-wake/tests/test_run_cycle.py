@@ -105,7 +105,6 @@ class TestMain:
             ("-- fleet-health-wake", "health-out", "health-err"),
             ("-- lock-wake-ziggurat", "ziggurat-out", "ziggurat-err"),
             ("-- lock-wake-ziggurat-actions", "actions-out", "actions-err"),
-            ("-- login-probe", "login-out", "login-err"),
             ("-- search-probe", "search-out", "search-err"),
             ("-- publisher-ticks", "ticks-out", "ticks-err"),
         ]
@@ -201,7 +200,6 @@ class TestMain:
             # MCPs' maketools commands, run in the hub checkout under the
             # interpreter MCPs' own maketools rows use. The cwd is resolved
             # from the package root as the entry point resolves every row's.
-            (maketools("login-probe"), (root / WORKSPACE).resolve()),
             (maketools("search-probe"), (root / WORKSPACE).resolve()),
         ]
         env = runner.calls[0][2]
@@ -262,12 +260,14 @@ class TestMain:
 
 
 class TestPublishers:
-    def test_the_inventory_is_the_seven_rows_in_publication_order(self) -> None:
+    def test_the_inventory_is_the_six_rows_in_publication_order(self) -> None:
         """Pinned as data: a publisher added or removed shows up HERE, and
         board task 9406cfd9's rule -- publishers join this table, never
         become sibling scheduled tasks -- has a diff to point at. The
         hpc-wake publisher left it (MCPs board task 62765171): the control
-        duty's machine has neither the hpc3 ledger nor a route to HPC3."""
+        duty's machine has neither the hpc3 ledger nor a route to HPC3. The
+        login-probe publisher left it with the probe (MCPs board task
+        b28df6dd)."""
         rows = run_cycle.publishers(WORKSPACE, PYTHON)
         assert [p["name"] for p in rows] == [
             "ci-wake",
@@ -275,7 +275,6 @@ class TestPublishers:
             "fleet-health-wake",
             "lock-wake-ziggurat",
             "lock-wake-ziggurat-actions",
-            "login-probe",
             "search-probe",
         ]
         # The public search's probe (MCPs board task d84d37e3) is last, so a

@@ -2,7 +2,7 @@
 
 One scheduled tick runs every wake bridge in `scripts/run_cycle.py`'s
 `publishers` table, so a machine event (a CI verdict, a fleet-lock boundary,
-a fleet health change, a failing login or search probe) becomes a board post
+a fleet health change, a failing search probe) becomes a board post
 that wakes whoever acted, instead of each session hand-polling a state.
 
 The package keeps the name of its first publisher, which announced Slurm
@@ -78,7 +78,6 @@ scheduled tasks — the random-task count goes down, not up.
 | fleet-health-wake | MCPs fleet audit's health journal | `88b20894` | none: a fleet change has no actor to tag |
 | lock-wake-ziggurat | the session host's fleet-lock journal, over ssh (MCPs `03590bf9`, `c39ee056`: the sessions there lock in its checkout) | `5d86be8d` | journal `agent` |
 | lock-wake-ziggurat-actions | the session host's action journal, over ssh: an MCPs command run there that changes state and takes no lock, posted only when it failed or was refused (MCPs `b00ab472`) | `5d86be8d` | journal `agent` |
-| login-probe | MCPs' login real-use check: every three hours a real Chromium signs in to corvis with the probe's passkey, connects and refreshes a client, calls one tool and signs out, against production (MCPs `2ce5fc24`) | a critical operator ask (texted) and a note in room corvis, only when the set of failing checks changes; every run in the hub checkout's `fleet-mcp/state/login-probe.json` | none: an ask and an unaddressed note |
 | search-probe | MCPs' public search probe: every 9 to 12 minutes the declared checks of https://search.austinwagner.org are fetched through Cloudflare and judged (MCPs `d84d37e3`) | one repair ask and a note in room civic, only when the set of failing checks changes; every run in the hub checkout's `fleet-mcp/state/search-probe.json`, which `fleet_search_probe` serves | none: an ask and an unaddressed note |
 
 After the table, every tick runs one more row, `RECORDER`

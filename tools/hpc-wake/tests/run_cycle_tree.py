@@ -58,7 +58,6 @@ def make_runner() -> Generator[RecordingRunner, None, None]:
             Completed("health-out\n", "health-err\n", 0),
             Completed("ziggurat-out\n", "ziggurat-err\n", 0),
             Completed("actions-out\n", "actions-err\n", 0),
-            Completed("login-out\n", "login-err\n", 0),
             Completed("search-out\n", "search-err\n", 0),
             Completed("ticks-out\n", "ticks-err\n", 0),
         ]
