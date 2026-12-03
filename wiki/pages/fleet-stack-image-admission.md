@@ -11,8 +11,8 @@ source_paths:
   - tools/fleet/tests/test_linux_stack_probe.py
   - tools/fleet/tests/test_stack_placement.py
 source_git_blobs:
-  tools/fleet/src/fleet/core/linux_stack_probe.py: fbd0183080d7460144e17a9197796b2b4354fe6f
-  tools/fleet/src/fleet/core/linux_toolchain_probe.py: b3d0a8f4b3bfe330c5641c0c39bfb00292197d06
+  tools/fleet/src/fleet/core/linux_stack_probe.py: 23ca7cabd90c5275e8768bf29b1b16ea6ddbe704
+  tools/fleet/src/fleet/core/linux_toolchain_probe.py: 3bfe6f6dd94301238545c2f087d602fd6b4a4256
   tools/fleet/registry/projects/MCPs/doc-extract-api.json: 2ef50fd8c62c5267ae8412a1d2dd0346f2bc8a58
   tools/fleet/registry/projects/MCPs/transcriber-api.json: 7535f9e022ee19560ff6d18b9daf9513f85d9111
   tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: 04021a60ecda5bb20d5c0a520cb99381ba895a94
