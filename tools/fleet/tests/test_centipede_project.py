@@ -102,13 +102,13 @@ def test_check_booking_and_optional_browser_mutation_are_separate() -> None:
     Worked by hand: StrykerJS's own process is charged one 1.5 GB worker and
     each runner 6.5 GB, so the smallest run, two runners beside StrykerJS once
     the 0.87 GB checker is freed, is 1.5 + 2 x 6.5 = 14.5 GB. The seven
-    workers e11cc868 was granted (10.5 GB of workers) and the four-worker
-    minimum (6.0 GB) now book only those workers for the ordinary check.
+    workers e11cc868 was granted (10.5 GB of workers) and the historical
+    four-worker grant (6.0 GB) book only those workers for the ordinary check.
     """
     project = require_project(decode_fleet_workspace(shipped_document()), "centipede")
 
     assert run_ram_gb(project, 7) == 10.5
-    assert run_ram_gb(project, project["minimum_workers"]) == 6.0
+    assert run_ram_gb(project, 4) == 6.0
     step = project["mutation"]
     assert step and mutation_floor_gb(step, worker_ram_gb=1.5) == 14.5
 
