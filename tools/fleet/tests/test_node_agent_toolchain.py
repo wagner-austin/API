@@ -165,8 +165,7 @@ class TestTheToolTagsAClaimCarries:
         ]
         messages = [record.getMessage() for record in caplog.records]
         assert messages[-4:] == [
-            READY_HEAD
-            + "ffmpeg present; hooks present; chrome present; pdftotext present"
+            READY_HEAD + "ffmpeg present; hooks present; chrome present; pdftotext present"
             "; nixos-test present",
             NOTHING_MATCHED,
             NOTHING_LAUNCHED,

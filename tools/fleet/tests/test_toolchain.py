@@ -198,8 +198,7 @@ class TestReadiness:
         or pdftotext, and is offered the pinned pip line for the hooks check's
         tools (MCPs board task ec895824)."""
         reports = toolchain.parse_probe(
-            "ffmpeg=no=\nhooks=no=\nchrome=no=\npdftotext=no=\nnixos-test=no=\n"
-            "pip=yes=pip 25.2\n"
+            "ffmpeg=no=\nhooks=no=\nchrome=no=\npdftotext=no=\nnixos-test=no=\npip=yes=pip 25.2\n"
         )
 
         assert toolchain.tagged_gap("lenovoold", reports) == (
