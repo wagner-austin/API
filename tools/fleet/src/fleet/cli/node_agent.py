@@ -101,6 +101,7 @@ from fleet.cli import (
     node_roll,
     node_serve,
     node_serve_claim,
+    node_served,
     node_watch,
 )
 from fleet.cli.job_close import refuse
@@ -212,7 +213,10 @@ def _claim_in_turn(
 
     The gate charges every claim the host's runners have under way beside
     the ledger's live runs, and leaves out their projects
-    (:func:`fleet.core.host_claims.live_claims`).
+    (:func:`fleet.core.host_claims.live_claims`). It also leaves out each
+    served project whose host does not yet run what its queued jobs check,
+    and a served job claimed anyway is given back before anything is staged
+    (:mod:`fleet.cli.node_served`, MCPs board task 8cc767c5).
 
     Args:
         loaded: The workspace and its resolved record paths.
@@ -236,6 +240,9 @@ def _claim_in_turn(
         node=node,
         launching=host_claims.host_load(claims),
         launching_projects=frozenset(claim["project"] for claim in claims),
+        withhold=functools.partial(
+            node_served.withheld, loaded, credentials, alias=alias, node=node
+        ),
     )
     ready = gate["ready"]
     if ready is None:
@@ -251,6 +258,10 @@ def _claim_in_turn(
     moved = roll.moved()
     if moved is not None:
         node_roll.give_back(credentials, job, identity, alias=alias, moved=moved)
+        return None
+    gap = node_served.claimed_gap(loaded, alias=alias, node=node, job=job)
+    if gap is not None:
+        node_served.give_back(credentials, job, identity, alias=alias, gap=gap)
         return None
     sha = require_sha(job)
     try:

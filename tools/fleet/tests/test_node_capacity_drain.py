@@ -19,6 +19,7 @@ from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import leases, run_lease, toolchain
 from tests._registry import idle_state, shipped_workspace
+from tests._served_fixtures import nothing_withheld
 from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
 from tests.conftest import DEMO_NOW, pin_clock
 
@@ -63,6 +64,7 @@ def _gate(loaded: LoadedWorkspace, state: NodeState, *, gpu: bool = True) -> Gat
         state=state,
         answered=toolchain.read_reports(reports),
         launching_projects=frozenset(),
+        withhold=nothing_withheld,
     )
 
 

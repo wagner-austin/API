@@ -19,9 +19,19 @@ records what it found, its tags, its load, the projects it fits and the
 verdict, as its row on the queue (:mod:`fleet.core.tick_report`), so the
 line this module logs is also the line ``fleet_status`` shows beside the
 node.
+
+A SERVED PROJECT IS OFFERED ONLY ONCE ITS HOST RUNS WHAT IT WOULD CHECK (MCPs
+board task 8cc767c5). The caller's ``withhold`` names each served project of
+the fits that the node may not take now, and why
+(:func:`fleet.cli.node_served.withheld`), and it is left out like a project
+a lease holds, so a served lane never waits inside its budgeted unit for its
+host's deploy.
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Protocol
 
 from platform_core.logging import get_logger
 from typing_extensions import TypedDict
@@ -36,6 +46,20 @@ from fleet.contracts.width_offer import WidthOffer
 from fleet.core import capacity, probe, records, run_lease, toolchain
 
 _log = get_logger(__name__)
+
+
+class Withhold(Protocol):
+    """What the gate asks of the projects a node fits."""
+
+    def __call__(self, *, fits: Sequence[str]) -> Mapping[str, str]:
+        """Name each of ``fits`` the node leaves out now, with why.
+
+        Args:
+            fits: The projects the node fits and no lease holds.
+
+        Returns:
+            Each one left out, and why.
+        """
 
 
 class Ready(TypedDict):
@@ -82,6 +106,7 @@ def ready_state(
     node: NodeConfig,
     launching: LiveLoad,
     launching_projects: frozenset[str],
+    withhold: Withhold,
 ) -> Gate:
     """Ask the node, in order, whether it may claim at all this tick.
 
@@ -94,6 +119,9 @@ def ready_state(
             ledger row names them yet (:mod:`fleet.cli.node_launch`).
         launching_projects: Their projects, whose declared resources are
             reserved before the launch takes its lease.
+        withhold: Names each project the node fits that it leaves out now,
+            with why: a served project whose host does not yet run what its
+            queued jobs check (:func:`fleet.cli.node_served.withheld`).
 
     Returns:
         The gate. ``ready`` carries the node's measured state and claim tags
@@ -140,6 +168,7 @@ def ready_state(
         state=state,
         answered=answered,
         launching_projects=launching_projects,
+        withhold=withhold,
     )
 
 
@@ -207,6 +236,7 @@ def _claimable(
     state: NodeState,
     answered: tuple[ToolReport, ...],
     launching_projects: frozenset[str],
+    withhold: Withhold,
 ) -> Gate:
     """Read a ready node's claim tags and the projects it fits, or say why none.
 
@@ -218,14 +248,16 @@ def _claimable(
         answered: What its toolchain probe answered, already judged ready.
         launching_projects: The projects this runner's launches under way
             will lease.
+        withhold: Names each project left that the node leaves out now, with why.
 
     Returns:
         The gate: the node's state, claim tags and fitting projects, less
         every one a lease on the node holds now
         (:func:`fleet.core.run_lease.held_on_node`) or a launch under way
-        will, so a claim never takes a job its lease would refuse; or no
-        ready node when it has room for nothing, fits no project or fits
-        only projects a lease holds, with the reason logged and carried. The
+        will, so a claim never takes a job its lease would refuse, and less
+        every one ``withhold`` names; or no ready node when it has room for
+        nothing, fits no project or fits only projects a lease holds or
+        ``withhold`` names, with the reason logged and carried. The
         ready summary, a tagged tool it lacks and each difference from its
         declaration are logged first.
     """
@@ -283,12 +315,29 @@ def _claimable(
             alias,
             ", ".join(launched_here),
         )
-    fits = tuple(name for name in roomy if name not in held and name not in launched_here)
-    if roomy and not fits:
+    unleased = tuple(name for name in roomy if name not in held and name not in launched_here)
+    withheld = withhold(fits=unleased)
+    for name in sorted(withheld):
+        _log.info(
+            "%s leaves out %s until its host runs what its queued jobs check: %s",
+            alias,
+            name,
+            withheld[name],
+        )
+    fits = tuple(name for name in unleased if name not in withheld)
+    if roomy and not unleased:
         return closed(
             alias,
             load,
             "has room, but every project it fits is held by a lease on it; claiming nothing",
+            tags=tags,
+        )
+    if unleased and not fits:
+        return closed(
+            alias,
+            load,
+            "has room, but every project it fits is a served lane whose host does not yet "
+            "run what its queued jobs check; claiming nothing",
             tags=tags,
         )
     if not fits:
@@ -298,16 +347,13 @@ def _claimable(
             "has room for one worker but not for any project's minimum; claiming nothing",
             tags=tags,
         )
+    left_out = frozenset(held) | frozenset(launched_here) | frozenset(withheld)
     return Gate(
         ready=Ready(
             state=state,
             tags=tags,
             fits=fits,
-            widths=tuple(
-                offer
-                for offer in offers
-                if offer["project"] not in held and offer["project"] not in launched_here
-            ),
+            widths=tuple(offer for offer in offers if offer["project"] not in left_out),
         ),
         tick=RunnerTick(
             node=alias,
@@ -320,4 +366,4 @@ def _claimable(
     )
 
 
-__all__ = ["Gate", "Ready", "closed", "ready_state", "tick_load"]
+__all__ = ["Gate", "Ready", "Withhold", "closed", "ready_state", "tick_load"]
