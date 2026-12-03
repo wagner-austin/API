@@ -10,10 +10,10 @@ source_paths:
   - tools/fleet/src/fleet/cli/node_settle.py
   - tools/fleet/src/fleet/cli/node_agent.py
 source_git_blobs:
-  tools/fleet/src/fleet/core/unit_memory.py: 33ce76a45e48defdeb4130cdc762d7d880365634
-  tools/fleet/src/fleet/core/unit_memory_journal.py: 3102b8acc2700939989f8fa9e5dd703db9884a6a
-  tools/fleet/src/fleet/core/queue_memory.py: f7205844c684cf60c333b2960e8813e04e80c928
-  tools/fleet/src/fleet/cli/node_memory.py: 288be040b7fa01547b790daf5258356a7b3f8355
+  tools/fleet/src/fleet/core/unit_memory.py: 8d130b51f9fc82b648ef47a92d22c2cfd830c64b
+  tools/fleet/src/fleet/core/unit_memory_journal.py: cfd56e271a89e8c8b0d7ccd35b2e3490e72506c6
+  tools/fleet/src/fleet/core/queue_memory.py: 73e46b231d40e2858578d9d3e81c163e71787b12
+  tools/fleet/src/fleet/cli/node_memory.py: 25234e94af95cc39ec515db2bfba094d31db0104
   tools/fleet/src/fleet/cli/node_settle.py: 0ee91ab8106d66ebab88737ff58d1644aad70583
   tools/fleet/src/fleet/cli/node_agent.py: 3849cdedfac9eb7a271aa4cab009b7a53865f65b
 fact_checked: 2026-12-03
