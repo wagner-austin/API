@@ -140,8 +140,8 @@ def test_gpu_admission_checks_the_declared_gpu_image_after_a_cpu_image(
         "image inspect --format {{.Id}} registry.invalid/first:v1",
         "image inspect --format {{.Id}} registry.invalid/second:v2",
         "version --format {{.Server.Version}}",
-        f"run --pull=never --rm --network none --gpus all --entrypoint sh {SECOND_ID}"
-        " -c test -c /dev/nvidiactl",
+        f"run --pull=never --rm --network none --gpus all --entrypoint python {SECOND_ID}"
+        " -m mcp_shared_py.cuda",
     ]
 
 
@@ -166,10 +166,10 @@ def test_a_later_gpu_runtime_refusal_cannot_be_masked_by_the_first_image(tmp_pat
         "image inspect --format {{.Id}} registry.invalid/first:v1",
         "image inspect --format {{.Id}} registry.invalid/second:v2",
         "version --format {{.Server.Version}}",
-        f"run --pull=never --rm --network none --gpus all --entrypoint sh {FIRST_ID}"
-        " -c test -c /dev/nvidiactl",
-        f"run --pull=never --rm --network none --gpus all --entrypoint sh {SECOND_ID}"
-        " -c test -c /dev/nvidiactl",
+        f"run --pull=never --rm --network none --gpus all --entrypoint python {FIRST_ID}"
+        " -m mcp_shared_py.cuda",
+        f"run --pull=never --rm --network none --gpus all --entrypoint python {SECOND_ID}"
+        " -m mcp_shared_py.cuda",
     ]
 
 
