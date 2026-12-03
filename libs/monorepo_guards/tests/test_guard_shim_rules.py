@@ -199,8 +199,9 @@ class TestTheRealTree:
         # A derivation that finds nothing satisfies every equality below
         # forever -- the same silent-pass shape the guards exist to refuse.
         # 39 since data-bank-api was archived on 2026-11-01 (MCPs board task
-        # a9566810).
-        assert len(package_roots(REPO_ROOT)) >= 39
+        # a9566810), and 37 since the two game clients were archived on
+        # 2026-12-02 (MCPs board task 6eca3783, test claim 920826a5).
+        assert len(package_roots(REPO_ROOT)) >= 37
 
     def test_every_package_runs_guards(self) -> None:
         assert unshimmed_packages(REPO_ROOT) == []
