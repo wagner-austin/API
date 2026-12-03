@@ -49,3 +49,44 @@ def test_the_workspace_still_declares_its_live_neighbours() -> None:
     """
     assert "MCPs/netfile-mcp" in shipped_workspace()["projects"]
     assert "centipede" in shipped_workspace()["projects"]
+
+
+#: The retired games' repositories, as a project row's source names a remote.
+RETIRED_GAME_REMOTES = (
+    "https://github.com/wagner-austin/idle.git",
+    "https://github.com/wagner-austin/slime.git",
+)
+
+#: The first segment of a key under which each game's rows lived.
+RETIRED_GAME_KEYS = ("idle", "slime")
+
+
+def test_no_project_is_keyed_under_or_sourced_from_a_retired_game() -> None:
+    """A row for either game fails here under any key (MCPs board task afa1fdfc).
+
+    RETIRED above names the four keys the rows had, so a row restored under
+    another key, such as ``slime/browser`` or ``games/idle`` sourced from the
+    game's repository, would pass it. This walks every shipped row instead.
+    """
+    offending = sorted(
+        name
+        for name, project in shipped_workspace()["projects"].items()
+        if name.split("/")[0] in RETIRED_GAME_KEYS
+        or (project["source"] is not None and project["source"]["remote"] in RETIRED_GAME_REMOTES)
+    )
+    assert offending == []
+
+
+def test_a_live_root_project_is_read_by_its_key_and_its_remote() -> None:
+    """The walk above reads the key and the remote a live root project has.
+
+    centipede is keyed at the root and sourced from its own repository, as
+    slime and idle were, so an empty answer above comes from no row matching,
+    not from a field the walk never reaches.
+    """
+    remotes = [
+        project["source"]["remote"]
+        for name, project in shipped_workspace()["projects"].items()
+        if name.split("/")[0] == "centipede" and project["source"] is not None
+    ]
+    assert remotes == ["https://github.com/wagner-austin/centipede.git"]
