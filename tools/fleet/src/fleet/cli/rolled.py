@@ -8,7 +8,7 @@ Usage:
 
 What each scheduled tick runs instead of the checkout's ``fleet-agent``:
 :mod:`fleet.core.rolled` extracts the commit ``make fleet-roll`` recorded,
-and the named agent runs from that extraction, its four source trees first
+and the named agent runs from that extraction, its source trees first
 on ``PYTHONPATH``, the extracted registry as its ``--config`` and the
 checkout's ``tools/fleet`` as its ``--records-dir``, so the ledger, feed and
 leases it keeps are the ones every earlier tick kept. Everything after

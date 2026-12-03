@@ -68,12 +68,13 @@ from fleet.core.workspace_files import SETTINGS_FILE
 #: The ref ``make fleet-roll`` sets and every tick reads.
 ROLLED_REF: Final = "refs/fleet/rolled"
 
-#: The source trees the agents import: tools/fleet and its three runtime
+#: The source trees the agents import: tools/fleet and its runtime
 #: path dependencies (tools/fleet/pyproject.toml), and the registry they read.
 FLEET_SRC: Final = "tools/fleet/src"
 PLATFORM_CORE_SRC: Final = "libs/platform_core/src"
 MONOREPO_GUARDS_SRC: Final = "libs/monorepo_guards/src"
 BOARD_WATCH_SRC: Final = "tools/board-watch/src"
+MAKETOOLS_SRC: Final = "tools/maketools/src"
 #: The registry directory (:mod:`fleet.core.workspace_files`; one file,
 #: ``tools/fleet/fleet.json``, until MCPs board task 4a78c916).
 REGISTRY_DIRECTORY: Final = "tools/fleet/registry"
@@ -84,6 +85,7 @@ SOURCE_TREES: Final[tuple[str, ...]] = (
     PLATFORM_CORE_SRC,
     MONOREPO_GUARDS_SRC,
     BOARD_WATCH_SRC,
+    MAKETOOLS_SRC,
 )
 
 ARCHIVED_PATHS: Final[tuple[str, ...]] = (*SOURCE_TREES, REGISTRY_DIRECTORY)
@@ -98,6 +100,7 @@ REQUIRED_FILES: Final[tuple[str, ...]] = (
     f"{PLATFORM_CORE_SRC}/platform_core/__init__.py",
     f"{MONOREPO_GUARDS_SRC}/monorepo_guards/__init__.py",
     f"{BOARD_WATCH_SRC}/board_watch/__init__.py",
+    f"{MAKETOOLS_SRC}/maketools/__init__.py",
     f"{REGISTRY_DIRECTORY}/{SETTINGS_FILE}",
 )
 
@@ -132,7 +135,7 @@ class RolledTree(TypedDict):
         directory: The commit's one extraction, shared by every launch of
             it and kept until no launch has started from it for
             :data:`fleet.core.scratch.STALE_SECONDS`.
-        python_path: The ``PYTHONPATH`` value putting the four extracted
+        python_path: The ``PYTHONPATH`` value putting the extracted
             source trees ahead of the checkout's editable installs.
         config: The extracted registry, passed as ``--config``.
         reaped: What this launch's turn removed as left behind, each as
@@ -353,6 +356,7 @@ __all__ = [
     "EXTRACT_TURN",
     "FLEET_SRC",
     "INCOMPLETE_CODE",
+    "MAKETOOLS_SRC",
     "MONOREPO_GUARDS_SRC",
     "PLATFORM_CORE_SRC",
     "RECORDS_DIR",

@@ -83,6 +83,7 @@ def scripted_calls(api: pathlib.Path, scratch_root: pathlib.Path) -> list[tuple[
             "libs/platform_core/src",
             "libs/monorepo_guards/src",
             "tools/board-watch/src",
+            "tools/maketools/src",
             "tools/fleet/registry",
         ),
         ("tar", "-x", "-f", str(tarball), "-C", str(staging)),
@@ -172,6 +173,7 @@ class TestScriptedExtraction:
                     str(destination / "libs" / "platform_core" / "src"),
                     str(destination / "libs" / "monorepo_guards" / "src"),
                     str(destination / "tools" / "board-watch" / "src"),
+                    str(destination / "tools" / "maketools" / "src"),
                 )
             ),
             config=str(destination / "tools" / "fleet" / "registry"),
@@ -333,6 +335,7 @@ class TestScriptedExtraction:
             "libs/platform_core/src/platform_core/__init__.py, "
             "libs/monorepo_guards/src/monorepo_guards/__init__.py, "
             "tools/board-watch/src/board_watch/__init__.py, "
+            "tools/maketools/src/maketools/__init__.py, "
             "tools/fleet/registry/settings.json; nothing ran"
         )
         assert not staging_of(scratch_root).exists()
@@ -403,6 +406,7 @@ ROLLED_FILES: dict[str, str] = {
     "libs/platform_core/src/platform_core/__init__.py": "",
     "libs/monorepo_guards/src/monorepo_guards/__init__.py": "",
     "tools/board-watch/src/board_watch/__init__.py": "",
+    "tools/maketools/src/maketools/__init__.py": "",
     "tools/fleet/registry/settings.json": '{"rolled": true}\n',
 }
 
