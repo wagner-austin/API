@@ -49,10 +49,10 @@ class Ready(TypedDict):
             (:func:`fleet.core.capacity.fitting_projects`), which its claim
             names so the queue offers it nothing it would refuse. Never
             empty: a node that fits none claims nothing.
-        widths: The workers it would grant each of ``fits``, in the same
-            order, which its claim offers so the queue keeps a push gate's
-            check off a node and width measured to miss the gate's budget
-            (MCPs board task 1964fc15).
+        widths: Current grants for ``fits`` plus GPU offers feasible once
+            live bookings drain. Only ``fits`` permits launch; the extra
+            offers let the queue leave capacity free without claiming the
+            waiting job (MCPs board task 846224e6).
     """
 
     state: NodeState
@@ -243,10 +243,17 @@ def _claimable(
         return closed(alias, load, f"has room for nothing; claiming nothing: {full}", tags=tags)
     offers = capacity.fitting_projects(node, state, registered, tags)
     roomy = tuple(offer["project"] for offer in offers)
+    offers = tuple(
+        sorted(
+            offers + capacity.draining_projects(node, state, registered, tags, offers),
+            key=lambda offer: offer["project"],
+        )
+    )
+    considered = tuple(offer["project"] for offer in offers)
     held = run_lease.held_on_node(
         loaded.leases,
         node=alias,
-        names=roomy,
+        names=considered,
         projects=registered,
         node_local=loaded.workspace["node_local_resources"],
     )
@@ -265,7 +272,7 @@ def _claimable(
     )
     launched_here = tuple(
         name
-        for name in roomy
+        for name in considered
         if name in launching_projects
         or reserved.intersection(
             run_lease.held_names(registered[name], node=alias, node_local=node_local)
@@ -297,7 +304,11 @@ def _claimable(
             state=state,
             tags=tags,
             fits=fits,
-            widths=tuple(offer for offer in offers if offer["project"] in fits),
+            widths=tuple(
+                offer
+                for offer in offers
+                if offer["project"] not in held and offer["project"] not in launched_here
+            ),
         ),
         tick=RunnerTick(
             node=alias,

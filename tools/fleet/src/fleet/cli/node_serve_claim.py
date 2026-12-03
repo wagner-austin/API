@@ -154,12 +154,14 @@ class Claiming:
         self._settled = self._closed()
 
     def poll(self) -> None:
-        """One poll between boundaries: recover, or fill on an arrival or a settle.
+        """Recover, or fill when queued jobs change or a running job settles.
 
         A job counts as arrived when a listing shows it and the last one did
         not, the first listing's every job included, so a job that waited
         through the opening fill pass, untaken for its tags or the node's
         room, costs one more fill pass at the first poll and none after.
+        A disappearance also fills: cancelling a GPU job that was waiting
+        for capacity must release its hold without another arrival or settle.
 
         Raises:
             AppError: Any failure of the listing or a pass but ``QUEUE_UNANSWERED``.
@@ -173,9 +175,9 @@ class Claiming:
         if queued is None:
             self.recovering = True
             return
-        arrived = queued - self._seen
+        changed = queued != self._seen
         self._seen = queued
-        if arrived or self._closed() != self._settled:
+        if changed or self._closed() != self._settled:
             self._settled = self._closed()
             self.recovering = not answered(self._fill, alias=self._alias, what="fill")
             self.fills += 1

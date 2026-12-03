@@ -1,4 +1,4 @@
-"""The width a node runner offers the queue for each project it fits.
+"""The widths a node can launch now or offer after live work drains.
 
 MCPs board task 1964fc15: a push gate holds each release check to 150 s
 from claim to verdict, and how long a check takes follows the node and the
@@ -11,6 +11,10 @@ beside each project it fits, the workers its capacity check would grant it
 turn tip's check on a node and width whose own passed runs miss the budget
 while another node and width meets it. The queue reads each run's width
 from the start report (:func:`fleet.core.queue.report_start`).
+
+MCPs board task 846224e6 adds GPU offers assessed after live bookings drain.
+Only projects in the separate fitting list can launch or advertise current
+capacity to other nodes; an extra offer lets the queue leave slots free.
 """
 
 from __future__ import annotations
@@ -21,12 +25,16 @@ from platform_core.json_utils import JSONObject, JSONValue
 
 
 class WidthOffer(TypedDict):
-    """One fitting project and the workers this node would grant it now.
+    """A current grant or GPU capacity available after live bookings drain.
+
+    The claim's separate projects list authorizes launch. An offer absent
+    from that list can only hold capacity for a queued GPU job, and is not
+    published as available capacity to other nodes.
 
     Attributes:
         project: The registry project.
         workers: The test workers :func:`fleet.core.capacity.assess` grants
-            it on this node's state, never fewer than one.
+            it on the current or drained state, never fewer than one.
     """
 
     project: str
@@ -37,7 +45,7 @@ def encode_width_offers(offers: tuple[WidthOffer, ...]) -> list[JSONValue]:
     """Encode offers as ``dispatch_claim``'s ``widths`` argument.
 
     Args:
-        offers: The offers, one per fitting project.
+        offers: Current and drained-capacity offers, one per project.
 
     Returns:
         One ``{"project", "workers"}`` object per offer, in order.

@@ -36,7 +36,7 @@ from platform_core.errors import AppError, FleetErrorCode
 from platform_core.json_utils import JSONObject
 
 from fleet.contracts.budget import NodeBudget, admissible_workers
-from fleet.contracts.node import NodeConfig, NodeState
+from fleet.contracts.node import LiveLoad, NodeConfig, NodeState
 from fleet.contracts.project import ProjectConfig, decode_project_config
 from fleet.contracts.tags import NodeTag, missing_tags
 from fleet.contracts.width_offer import WidthOffer
@@ -515,6 +515,42 @@ def fitting_projects(
     return tuple(offers)
 
 
+def draining_projects(
+    node: NodeConfig,
+    state: NodeState,
+    projects: Mapping[str, ProjectConfig],
+    carried: frozenset[NodeTag],
+    current: tuple[WidthOffer, ...],
+) -> tuple[WidthOffer, ...]:
+    """Offer absent GPU projects that fit after live bookings are released.
+
+    The same assessor keeps pins, tags, quota, measured free memory, owner
+    reservations and machine refusals. No booked bytes are added to measured
+    memory: their actual eventual release is not known. These offers permit
+    drainage only, never launch; the caller still applies lease exclusions.
+
+    Args:
+        node: The declared hardware and owner budget.
+        state: This tick's measurements and live bookings.
+        projects: Registered projects, with their canonical resource costs.
+        carried: Capabilities actually detected this tick.
+        current: Projects already launchable on this state.
+
+    Returns:
+        Additional GPU offers, in project order, under the same assessor.
+    """
+    drained: NodeState = {**state, "live": LiveLoad(runs=0, workers=0, cores=0, ram_gb=0.0)}
+    fitting = frozenset(offer["project"] for offer in current)
+    offers: list[WidthOffer] = []
+    for name, project in sorted(projects.items()):
+        if name in fitting or NodeTag.GPU not in project["required_tags"]:
+            continue
+        verdict = assess(node, drained, project, carried)
+        if verdict["code"] is None:
+            offers.append(WidthOffer(project=name, workers=verdict["workers"]))
+    return tuple(offers)
+
+
 def plan_dispatch(
     node: NodeConfig, state: NodeState, project: ProjectConfig, carried: frozenset[NodeTag]
 ) -> int:
@@ -546,6 +582,7 @@ def plan_dispatch(
 
 __all__ = [
     "assess",
+    "draining_projects",
     "fitting_projects",
     "job_ceiling",
     "plan_dispatch",

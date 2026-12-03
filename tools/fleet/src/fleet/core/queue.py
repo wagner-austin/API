@@ -149,7 +149,9 @@ def claim_next(
             (MCPs board task 1964fc15), with which the queue keeps a live
             publish turn's check off a node and width measured to miss the
             push gate's budget; empty, and not sent, for a runner whose
-            verbs no capacity check sizes.
+            verbs no capacity check sizes. GPU projects absent from
+            ``projects`` may offer their drained width: this lets the
+            canonical queue hold capacity without claiming unavailable work.
         lease_seconds: How long the claim survives without a report. Always
             set, never omitted: an unbounded claim means a runner that dies
             holds the job forever, and this runner is scheduled rather than
