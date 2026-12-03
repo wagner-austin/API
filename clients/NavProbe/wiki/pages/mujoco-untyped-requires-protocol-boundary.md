@@ -59,7 +59,7 @@ Calling beats reading here. It checks presence, spelling, and behaviour in one a
 One vendor claim is checked rather than assumed: that `jit` does not change the result. The adapter measures the compiled path, so if compiling altered the numbers, every verdict would describe a different computation from the one the caller believes was measured.[^7]
 
 [^1]: `src/navprobe/adapters/mujoco_bindings.py:12` (the boundary rationale recording that mujoco ships no py.typed marker) — `[observed]` — `ls <venv>/Lib/site-packages/{mujoco,jax,jaxlib}/py.typed`: absent for `mujoco`, present for `jax` and `jaxlib`. Also absent at `mujoco/mjx/py.typed`.
-[^2]: `clients/TankpitBot/src/tankpit_bot/_pillow.py` L77 — `image_module: PillowImageModuleProtocol = __import__("PIL.Image", fromlist=["open", "new"])`.
+[^2]: `clients/TankpitBot/src/tankpit_bot/_pillow.py` L77, at the tag `archive/2026-12-02-game-bots` since TankpitBot was archived — `image_module: PillowImageModuleProtocol = __import__("PIL.Image", fromlist=["open", "new"])`.
 [^3]: `src/navprobe/adapters/mjx_bindings.py` L150-161, `MjxModuleProtocol` — declares exactly `put_model`, `make_data`, `step`.
 [^4]: `src/navprobe/adapters/mjx_bindings.py` L194-208 `StepVmapProtocol` and L211-225 `StateVmapProtocol`; loaded at L289 `load_jax_step_transforms` and L299 `load_jax_state_transforms`.
 [^5]: `tests/adapters/test_mjx_bindings.py::TestDeclaredKeywordNames` — one test per declared function, each a keyword call driven to an asserted result.
