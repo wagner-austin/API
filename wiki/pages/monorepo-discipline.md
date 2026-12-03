@@ -4,10 +4,18 @@ tags: [monorepo, typing, testing, guards, workspace-discipline]
 related:
   - "[[platform-workers-rq-pattern]]"
 source_paths:
+  - "tools/maketools/src/maketools/budget_run.py"
+  - "tools/maketools/src/maketools/lift.py"
+  - "tools/maketools/tests/test_lift_selection.py"
+  - "tools/maketools/tests/test_budget_deadline_real.py"
   - monorepo-guards.toml
   - libs/monorepo_guards
   - README.md
 source_git_blobs:
+  "tools/maketools/src/maketools/budget_run.py": df8a39d0cf3fc9a4ad9ec0a296f89a0ea055d44d
+  "tools/maketools/src/maketools/lift.py": 12de0789eb311141d173301e477861e25e51443d
+  "tools/maketools/tests/test_lift_selection.py": 55f415e0ebbe9f64b085b310b7c08f8ce651ca3a
+  "tools/maketools/tests/test_budget_deadline_real.py": fa185dd5171804b432bcb2c5d212ba8f75fb0e90
   "monorepo-guards.toml": 496d1d68863cdea918fb7a0f94153179d711805e
   "README.md": 1fb94af064e86514127ee58817125fa836b0a509
 provenance:
@@ -65,8 +73,17 @@ Each layer catches drift the others miss[^5]. Removing any one opens a class of 
 
 If your change makes any of the three rules seem too restrictive, that's usually a signal the change is fighting the architecture, not that the rule needs an exception[^5].
 
+## Runtime check deadlines and shared source pins
+
+API’s `check-budget` arms the shared MCPs deadline before running the required make target through the shared child reaper. A deadline that fires fails with exit 3 after settling process cleanup; early completion retains the child outcome through the existing budget verdict. Cleanup remains part of the measured wall time. The real-process cases exercise a detached child that ignores TERM and the outcomes of checks ending before the deadline.[^runtime-deadline]
+
+The shared files are byte-for-byte lifts. Each `lift-lock.json` entry records its own upstream commit and content digest. Use `lift-refresh <mcps> <revision> [PATH...]` to advance selected local paths; omitting paths advances every entry. Selection preserves every unselected file’s bytes, digest and revision, and every selected source is read before any file is written. Unknown selected paths are refused. This lets the deadline implementation advance without silently changing the optional mutation implementation.[^selective-lifts]
+
 [^1]: [README.md](../../README.md) `:158-159` — verbatim: "**Type Safety**: mypy strict mode, zero `Any` types, zero `cast`, zero `type: ignore`" and "**Test Coverage**: 100% statement + branch coverage enforced". **Quote corrected 2026-08-05:** this footnote previously read "Type Safety: mypy strict mode, zero `Any` types. 100% Test Coverage: Statements and branches" and cited a "§ Services table" it does not come from. Neither half matched the file — the Type Safety line has since been extended with `zero cast, zero type: ignore`, and the coverage line was reworded, so the string "100% Test Coverage" appears nowhere in README.md. Re-read from the file rather than repinned.
 [^2]: Verified 2026-07-31 by sweeping every `pyproject.toml` at depth ≤ 2 under `libs/` and `services/`: 36 of 36 declared `strict = true`. Re-swept 2026-11-01 after the day's archives took thirteen packages out: 23 of 23 declare it. `libs/covenant_ml/pyproject.toml:44,49-52` is representative — `strict = true` plus `disallow_any_unimported`, `disallow_any_expr`, `disallow_any_decorated`, and `disallow_any_explicit` all `true`, which is what makes an explicit `Any` a failure rather than a warning.
 [^3]: Same sweep, 2026-07-31; re-checked 2026-08-14 after the trailing-slash under-pin was found — this page's `libs/monorepo_guards/` entry had been pinned to that package's `.gitignore` rather than to its tree, so nothing under it was watched. The only change since is `ExceptionsRule._log_call_any` in `exceptions_rules.py`, which added `write_line` to the set of calls that count as surfacing a failure in an `except` body (the sanctioned output channel of the stdlib-only clients). This page states the three rules' intent and asserts nothing about that regex, so no claim moved. 36 of 36 `pyproject.toml` files declared both `branch = true` and `fail_under = 100`, with no exceptions, and the 2026-11-01 re-sweep found 23 of 23. `libs/covenant_ml/pyproject.toml:88,93` is representative. Per-package scoping follows from each package carrying its own `[tool.coverage]` block rather than a repo-level one.
 [^4]: `libs/monorepo_guards/src/monorepo_guards/` — 30 modules defining 33 `*Rule` classes across 31 distinct rule names (counted 2026-07-31), so "20+ rules" holds with margin. Config at `monorepo-guards.toml` in the repo root.
 [^5]: [synthesis] over the three verified layers — `pyproject.toml` at depth ≤ 2 under `libs/` and `services/` (23 of 23 declaring `strict = true`, and 23 of 23 declaring both `branch = true` and `fail_under = 100`, as of 2026-11-01), plus `libs/monorepo_guards/src/monorepo_guards/` (30 modules, 33 `*Rule` classes, 31 distinct rule names). Those measurements are [^2], [^3] and [^4]; this footnote adds no source of its own. **Documented negative:** the assertion that removing a layer "historically produced a real fire" is an editorial judgement — no incident record exists for it in this repo, and none is cited.
+
+[^runtime-deadline]: `tools/maketools/src/maketools/budget_run.py` § run_check_budget; `tools/maketools/tests/test_budget_deadline_real.py` § test_deadline_receipt_fails_and_stops_a_detached_term_ignoring_descendant and § test_real_checks_ending_before_deadline_keep_their_make_outcome.
+[^selective-lifts]: `tools/maketools/src/maketools/lift.py` § LiftEntry and § refresh_lifts; `tools/maketools/tests/test_lift_selection.py` § test_selected_refresh_preserves_unselected_bytes_hash_and_revision, § test_unknown_selection_refuses_before_reading_upstream_or_writing and § test_an_absent_selected_source_does_not_partially_write_earlier_files.
