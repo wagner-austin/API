@@ -87,14 +87,6 @@ Thumbs.db
 
 # Data directories (each service manages its own)
 **/data/
-# Allow the TankpitBot per-colour tank registry to be versioned: it is
-# measured state (each account's rank per colour per world), useless if
-# a clean of ignored files takes it -- which is how its neighbour the
-# equipment atlas disappeared mid-run on 2026-08-28. Re-ignore the
-# directory's contents so only this one file escapes the rule.
-!clients/TankpitBot/data/
-clients/TankpitBot/data/*
-!clients/TankpitBot/data/tank_registry.json
 
 # Allow covenant-radar-api external datasets to be versioned for tests/benchmarks
 !services/covenant-radar-api/data/
@@ -258,13 +250,6 @@ tools/hpc3/runs/*
 # `specs/abl-cu128-image.json`, which is already tracked, so there is no
 # build document to negate and no line here pretending there is.
 !tools/hpc3/runs/*-cu128-*.json
-# tankpit's, which are NOT a negation of anything that exists -- and that is
-# the finding rather than an oversight. Its six cluster jobs ran on 2026-09-03
-# and their run documents are on no disk here: `tankpit-sim-v1r1` through
-# `v2clean` appear nowhere in this tree except as names inside the ledger, so
-# the jobs cannot be re-submitted from any record. The negation is here so the
-# NEXT one is kept, which is the only half of this still reachable.
-!tools/hpc3/runs/tankpit-*.json
 # coax-drone's, kept from its first sweep (board task 0d5be1db) so a member can
 # be re-submitted from the record rather than reconstructed from the ledger.
 !tools/hpc3/runs/coax-*.json
@@ -442,19 +427,6 @@ node_modules/
 services/grandma-api/web/assets/js/
 services/grandma-api/web/coverage/
 
-# TankpitBot captured sessions and runtime data (regeneratable)
-clients/TankpitBot/capture_session.json
-clients/TankpitBot/raw_capture.json
-clients/TankpitBot/messages_dump.txt
-clients/TankpitBot/session_summary.json
-clients/TankpitBot/mine_place.json
-# pytest basetemp: .pytest_tmp is the configured one (pyproject addopts);
-# the glob also covers per-session overrides like --basetemp .pytest_tmp_mine,
-# which exist because pytest wipes basetemp at startup and two concurrent
-# `make check` runs would corrupt each other through the shared default.
-clients/TankpitBot/.pytest_tmp*/
-# TankpitBot credentials (real passwords, never commit)
-clients/TankpitBot/accounts.json
 # Rust (Cargo.lock is tracked: a fresh resolution once drew syn 3 beside
 # pyo3's syn 2, which clippy::multiple_crate_versions refuses)
 target/
