@@ -35,7 +35,9 @@ THE UNIT NOW RECORDS ITS OWN ENDING. The launch gives the transient unit an
 main process ends for any reason (exit, signal, oom-kill, a stop) and sets
 ``SERVICE_RESULT``, ``EXIT_CODE`` and ``EXIT_STATUS`` for it (systemd.exec(5),
 "Environment Variables Set or Propagated by the Service Manager"). When the
-build already wrote its status, the script does nothing. Otherwise it appends
+build already wrote a failure, that result is retained. A successful recipe
+requires both a native clock receipt and a successful native ending; a timeout
+or finalization failure overrides it. Without a recipe result it appends
 one :data:`UNIT_ENDED_MARKER` line to the transcript, and writes the status a
 shell reports for that ending to the result file. The collector's next poll
 then reads a finished run, and the verdict line carries the marker's text
@@ -159,6 +161,13 @@ def unit_end_script(*, target: str, unit: str, prologue: str) -> str:
         f'if [ -f {result} ] && [ "$(cat {result})" = 0 ] '
         f"&& [ ! -s {shlex.quote(receipt_path(target))} ]; then\n"
         f"  printf '%s\\n' 'FLEET_LANE_BUDGET_MISSING: native clock receipt absent' >> {log}\n"
+        f"  printf '%s\\n' '{UNEXPLAINED_EXIT_CODE}' > {result}\n"
+        "  exit 0\n"
+        "fi\n"
+        f'if [ -f {result} ] && [ "$(cat {result})" = 0 ] '
+        '&& [ "${SERVICE_RESULT:-}" != success ]; then\n'
+        "  printf 'FLEET_LANE_FINALIZATION_FAILED: native unit result %s\\n' "
+        f'"${{SERVICE_RESULT:-}}" >> {log}\n'
         f"  printf '%s\\n' '{UNEXPLAINED_EXIT_CODE}' > {result}\n"
         "  exit 0\n"
         "fi\n"
