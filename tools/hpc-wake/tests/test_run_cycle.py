@@ -26,7 +26,7 @@ from tests.run_cycle_tree import (
 )
 
 #: The rows of one tick: every publisher, then the recorder.
-ROWS = 8
+ROWS = 7
 
 
 def maketools(command: str) -> list[str]:
