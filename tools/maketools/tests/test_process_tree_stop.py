@@ -235,7 +235,7 @@ def test_a_real_tree_is_stopped_whole_orphans_sessions_and_term_ignorers_include
     )
     orphan = int(orphaning.stdout)
     adopted = lineage_of(table, orphan)
-    assert adopted is not None
+    assert adopted is not None and adopted.pid == orphan and adopted.parent == os.getpid()
     assert adopted.parent == os.getpid()
     session_said, session_writes = os.pipe()
     ignorer_said, ignorer_writes = os.pipe()

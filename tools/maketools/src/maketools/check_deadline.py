@@ -44,6 +44,7 @@ deadline for one.
 
 from __future__ import annotations
 
+import sys
 import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta
@@ -157,7 +158,8 @@ class CheckDeadline:
             if self.settled:
                 return
             seams = self.seams
-            print(deadline_line(self.package), flush=True)
+            sys.stdout.write(deadline_line(self.package) + "\n")
+            sys.stdout.flush()
             began = seams.now()
             tree = seams.stop_descendants()
             self.stop = DeadlineStop(fired=True, tree=tree, cleanup=seams.now() - began)

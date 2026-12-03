@@ -87,7 +87,7 @@ def decode_lift_entry(value: JSONValue) -> LiftEntry:
         The entry.
 
     Raises:
-        JSONTypeError: When it is not an object of three strings.
+        JSONTypeError: When it is not an object of four strings.
     """
     entry = narrow_json_to_dict(value)
     return LiftEntry(
@@ -254,7 +254,7 @@ def upstream_blob(mcps: Path, commit: str, source: str) -> bytes:
 def refresh_lifts(
     package_root: Path, mcps: Path, revision: str, paths: Sequence[str] = ()
 ) -> LiftLock:
-    """Write every lifted file from an MCPs commit and re-pin the lock to it.
+    """Write selected lifted files and update only their source pins.
 
     Args:
         package_root: The directory holding the lock and the lifted files.

@@ -118,7 +118,7 @@ def test_a_real_child_is_found_under_this_process_and_signalled_exactly() -> Non
     table = ProcRoot(PROC_ROOT)
     child = subprocess.Popen(["sleep", "30"])
     row = lineage_of(table, child.pid)
-    assert row is not None
+    assert row is not None and row.pid == child.pid and row.parent == os.getpid()
     assert row.parent == os.getpid()
     assert row in read_lineage(table)
     assert signal_lineage(table, row, signal.SIGTERM) is True
@@ -129,7 +129,7 @@ def test_a_row_whose_start_the_pid_no_longer_holds_is_not_signalled() -> None:
     table = ProcRoot(PROC_ROOT)
     child = subprocess.Popen(["sleep", "30"])
     row = lineage_of(table, child.pid)
-    assert row is not None
+    assert row is not None and row.pid == child.pid and row.parent == os.getpid()
     later = ProcessLineage(pid=row.pid, parent=row.parent, started=row.started + 1)
     assert signal_lineage(table, later, signal.SIGTERM) is False
     assert child.poll() is None
@@ -141,7 +141,7 @@ def test_a_reaped_pid_and_a_zombie_are_not_signalled() -> None:
     table = ProcRoot(PROC_ROOT)
     child = subprocess.Popen(["sleep", "30"])
     row = lineage_of(table, child.pid)
-    assert row is not None
+    assert row is not None and row.pid == child.pid and row.parent == os.getpid()
     os.kill(child.pid, signal.SIGKILL)
     os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)  # ended, not reaped
     assert signal_lineage(table, row, signal.SIGTERM) is False
@@ -152,7 +152,7 @@ def test_a_reaped_pid_and_a_zombie_are_not_signalled() -> None:
 def test_a_process_reaped_between_its_reading_and_its_signal_is_not_signalled() -> None:
     child = subprocess.Popen(["sleep", "30"])
     row = lineage_of(ProcRoot(PROC_ROOT), child.pid)
-    assert row is not None
+    assert row is not None and row.pid == child.pid and row.parent == os.getpid()
     reaping = ReapingTable(child=child, real=ProcRoot(PROC_ROOT))
     assert signal_lineage(reaping, row, signal.SIGTERM) is False
     assert child.poll() == -signal.SIGKILL

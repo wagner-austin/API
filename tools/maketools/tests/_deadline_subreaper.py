@@ -12,7 +12,7 @@ test, so the test still proves the code did it.
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 from typing import Final
 
@@ -35,7 +35,7 @@ REAPED: Final[tuple[str, ...]] = (
 
 
 @pytest.fixture()
-def subreaper() -> Iterator[None]:
+def subreaper() -> Generator[None, None, None]:
     """This process made the subreaper for the test, and an ordinary parent again after.
 
     Yields:
@@ -47,7 +47,7 @@ def subreaper() -> Iterator[None]:
 
 
 @pytest.fixture()
-def subreaper_undone() -> Iterator[None]:
+def subreaper_undone() -> Generator[None, None, None]:
     """This process made an ordinary parent again after the code under test made it the subreaper.
 
     Yields:
