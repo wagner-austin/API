@@ -15,10 +15,15 @@ from pathlib import Path
 
 import pytest
 
-from maketools.check_budget import OVER_BUDGET_EXIT_CODE
+from maketools import _test_hooks
+from maketools.check_budget import OVER_BUDGET_EXIT_CODE, WHOLE_CHECK_SPLIT
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = PACKAGE_ROOT.parents[1]
+RECEIPT = (
+    "CHECK STOPPED AT ITS BUDGET: deadline-fixture was still running when its 300s "
+    "budget was spent, so it fails and every process it started is being stopped."
+)
 
 RUNNER = """
 import sys
@@ -73,7 +78,7 @@ def live(pid: int) -> bool:
 def run_fixture(root: Path, recipe: str) -> subprocess.CompletedProcess[str]:
     """Run the real API budget runner in an isolated interpreter and real make target."""
     (root / "Makefile").write_text("_check-unbudgeted:\n\t@" + recipe + "\n", encoding="utf-8")
-    env = dict(os.environ)
+    env = _test_hooks.environ()
     env["PYTHONPATH"] = os.pathsep.join(
         [str(PACKAGE_ROOT / "src"), str(REPOSITORY_ROOT / "libs/platform_core/src")]
     )
@@ -98,7 +103,7 @@ def test_deadline_receipt_fails_and_stops_a_detached_term_ignoring_descendant(
         assert pid_file.is_file(), done.stdout + done.stderr
         pid = int(pid_file.read_text(encoding="utf-8"))
         assert done.returncode == OVER_BUDGET_EXIT_CODE, done.stdout + done.stderr
-        assert "CHECK STOPPED AT ITS BUDGET: deadline-fixture" in done.stdout
+        assert RECEIPT in done.stdout.splitlines()
         assert not (tmp_path / "late.txt").exists()
         assert not live(pid)
         assert list((tmp_path / "runs").iterdir()) == []
@@ -115,6 +120,11 @@ def test_real_checks_ending_before_deadline_keep_their_make_outcome(
 ) -> None:
     done = run_fixture(tmp_path, recipe)
     assert done.returncode == code, done.stdout + done.stderr
-    assert "CHECK BUDGET: deadline-fixture" in done.stdout
+    seconds = int(
+        done.stdout.removeprefix("CHECK BUDGET: deadline-fixture took ").split("s of ", 1)[0]
+    )
+    assert done.stdout == (
+        f"CHECK BUDGET: deadline-fixture took {seconds}s of 300s ({WHOLE_CHECK_SPLIT}).\n"
+    )
     assert "CHECK STOPPED" not in done.stdout
     assert list((tmp_path / "runs").iterdir()) == []
