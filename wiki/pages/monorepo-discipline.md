@@ -23,7 +23,7 @@ source_git_blobs:
   "tools/fleet/src/fleet/core/run_registry.py": ba1a678a98c5d734c734bc31f6c48df76a307321
   "tools/fleet/src/fleet/core/check_figures.py": 126f8659ffbbf5ef140b968d2e14e04cf53496ef
   "tools/fleet/tests/test_lane_budget.py": 4abcc65d20380044751a1265d484c498e5220199
-  "tools/fleet/tests/test_lane_budget_native.py": 0468ec60da837d4b7eab6368efaf1a09eda69257
+  "tools/fleet/tests/test_lane_budget_native.py": 5be48b1e7b0860d7a6667e484559c8c201d15d38
   "tools/maketools/src/maketools/budget_run.py": df8a39d0cf3fc9a4ad9ec0a296f89a0ea055d44d
   "tools/maketools/src/maketools/lift.py": 5c1e7d251fd8a8d9f6c8732c3789888e3d9ab863
   "tools/maketools/tests/test_lift_selection.py": 5fc42ef71d31b13ad73eac3484376b5e7c259c32
