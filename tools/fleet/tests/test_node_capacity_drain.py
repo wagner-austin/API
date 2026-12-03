@@ -12,7 +12,7 @@ import pathlib
 import pytest
 
 from fleet.cli._config import LoadedWorkspace
-from fleet.cli.node_ready import Gate, _claimable
+from fleet.cli.node_ready import Gate, Ready, _claimable
 from fleet.contracts.node import LiveLoad, NodeState
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.tags import NodeTag
@@ -79,19 +79,22 @@ def test_gpu_offer_survives_partial_occupancy_without_becoming_launchable(
 
     gate = _gate(loaded, state)
 
-    ready = gate["ready"]
-    assert isinstance(ready, dict)
-    assert ready["fits"] == ("cpu",)
-    assert ready["widths"] == (
-        {"project": "cpu", "workers": 4}, {"project": "gpu", "workers": 8}
+    assert gate["ready"] == Ready(
+        state=state,
+        tags=frozenset({NodeTag.LINUX, NodeTag.GPU}),
+        fits=("cpu",),
+        widths=({"project": "cpu", "workers": 4}, {"project": "gpu", "workers": 8}),
     )
     assert gate["tick"]["fits"] == ("cpu",)
     # Removing the actual occupancy makes the same GPU offer launchable.
     drained: NodeState = {**state, "live": LiveLoad(runs=0, workers=0, cores=0, ram_gb=0.0)}
     after = _gate(loaded, drained)
-    after_ready = after["ready"]
-    assert isinstance(after_ready, dict)
-    assert after_ready["fits"] == ("cpu", "gpu")
+    assert after["ready"] == Ready(
+        state=drained,
+        tags=frozenset({NodeTag.LINUX, NodeTag.GPU}),
+        fits=("cpu", "gpu"),
+        widths=({"project": "cpu", "workers": 4}, {"project": "gpu", "workers": 8}),
+    )
 
 
 @pytest.mark.parametrize("reason", ["memory", "quota", "pin", "tag", "lease"])
@@ -116,7 +119,9 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
 
     gate = _gate(loaded, state, gpu=reason != "tag")
 
-    ready = gate["ready"]
-    assert isinstance(ready, dict)
-    assert ready["fits"] == ("cpu",)
-    assert ready["widths"] == ({"project": "cpu", "workers": 4},)
+    assert gate["ready"] == Ready(
+        state=state,
+        tags=frozenset({NodeTag.LINUX} if reason == "tag" else {NodeTag.LINUX, NodeTag.GPU}),
+        fits=("cpu",),
+        widths=({"project": "cpu", "workers": 4},),
+    )
