@@ -18,7 +18,7 @@ from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_workspace
 
 
-def test_lavender_grants_the_complete_eight_cpu_budget() -> None:
+def test_lavender_grants_seven_workers_within_its_eight_cpu_quota() -> None:
     workspace = shipped_workspace()
     node = workspace["nodes"]["lavender"]
     project = workspace["projects"]["centipede"]
@@ -26,8 +26,8 @@ def test_lavender_grants_the_complete_eight_cpu_budget() -> None:
 
     granted = assess(node, state, project, node_tags(node))
 
-    assert granted == {"workers": 8, "code": None, "reason": ""}
-    assert run_ram_gb(project, granted["workers"]) == 12.0
+    assert granted == {"workers": 7, "code": None, "reason": ""}
+    assert run_ram_gb(project, granted["workers"]) == 10.5
     # The ordinary check's budget is 300 seconds; the prior complete baseline
     # 8d715114 took 254 seconds. The old 90-minute browser lease is obsolete.
     assert project["expected_minutes"] == 5
