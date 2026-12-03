@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 from pathlib import Path
 
 import pytest
+from platform_core.config import config_test_hooks
 
 from fleet.core import names
 from fleet.core.check_figures import BudgetOutcome, read_budget_reading
@@ -69,7 +69,7 @@ def test_native_finalization_cannot_keep_a_premature_success(tmp_path: Path, end
     script = unit_end_script(target=str(tmp_path), unit="fleet-test", prologue=PROLOGUE)
     run = subprocess.run(
         ["sh", "-eu", "-c", script],
-        env={**os.environ, "SERVICE_RESULT": "success"},
+        env={**config_test_hooks.get_environment(), "SERVICE_RESULT": "success"},
         text=True,
         capture_output=True,
         check=False,
