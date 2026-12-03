@@ -128,7 +128,7 @@ def _run_with_docker(
             'case "$1" in\n'
             f"  network) exit {network_status} ;;\n"
             f"  image) [ {image_status} -eq 0 ] || exit {image_status}\n"
-            f'    case "$5" in *first:v1) echo \'{FIRST_ID}\' ;;'
+            f"    case \"$5\" in *first:v1) echo '{FIRST_ID}' ;;"
             f" *) echo '{SECOND_ID}' ;; esac ;;\n"
             "  version) echo 29.8.1 ;;\n"
             "  container) exit 1 ;;\n"
