@@ -22,7 +22,9 @@ from platform_core.json_utils import JSONObject, dump_json_str, narrow_json_to_s
 
 from fleet.cli import _config, node_agent, node_prepare
 from fleet.contracts.dispatch import decode_job
-from fleet.contracts.project import run_ram_gb
+from fleet.contracts.mutation_checker import MutationChecker, MutationStep
+from fleet.contracts.mutation_runner import MutationRunner
+from fleet.contracts.project import encode_project_config, run_ram_gb
 from fleet.core import _test_hooks, commit_stage, dialect, mirror_fetch, names, records, staging
 from tests._node_agent_fixtures import (
     NOTHING_LAUNCHED,
@@ -94,6 +96,34 @@ class TestIdentity:
 
 
 class TestClaiming:
+    def test_optional_mutation_does_not_block_or_inflate_a_launched_check(
+        self, sourced_config: pathlib.Path
+    ) -> None:
+        loaded = _config.load_workspace({_config.CONFIG_FLAG: str(sourced_config)})
+        project = loaded.workspace["projects"][DEMO_PROJECT]
+        # This diagnostic cannot fit on the fixture's node. Its ordinary
+        # check still fits, and must reach the real launch renderer.
+        project["mutation"] = MutationStep(
+            checker=MutationChecker(heap_mb=500, ram_gb=100.0, measurement="test boundary"),
+            runner=MutationRunner(ram_gb=100.0, measurement="test boundary"),
+        )
+        (sourced_config / "projects" / f"{DEMO_PROJECT}.json").write_text(
+            dump_json_str(encode_project_config(project)), encoding="utf-8"
+        )
+
+        runner = _claim_and_start(sourced_config)
+        rows = records.read_ledger(loaded.ledger)
+        assert len(rows) == 1
+        workers = rows[0]["workers"]
+        assert workers >= project["minimum_workers"]
+        booked = workers * 1.1
+        script = runner.stdin[-3 - len(PROBED)]
+        assert script is not None
+        assert f"CORVIS_TEST_RAM_GB='{booked!r}'\n".encode() in script
+        assert records.live_load(
+            loaded.ledger, node="lavender", projects=loaded.workspace["projects"]
+        )["ram_gb"] == booked
+
     def test_a_claimed_check_is_exported_staged_launched_and_reported_started(
         self, sourced_config: pathlib.Path
     ) -> None:
