@@ -323,7 +323,7 @@ jobs:
       # bakes its install path into every `bin/*` shebang. Restored across
       # the pool, `poetry run pytest` execs `.venv/bin/pytest` whose shebang
       # points at the OTHER install's venv -- which exists on the same box,
-      # so it runs, minus this workspace's `rw_bot`: ModuleNotFoundError in
+      # so it runs, minus this workspace's own package: ModuleNotFoundError in
       # every collected module, coverage 4.21%, and a red that looks like a
       # missing test suite. Measured 2026-09-07/08 on a game client since
       # archived: 8/8 green on lavender-wsl, 6/6 red on
