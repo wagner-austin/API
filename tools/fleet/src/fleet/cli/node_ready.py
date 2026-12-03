@@ -243,12 +243,11 @@ def _claimable(
         return closed(alias, load, f"has room for nothing; claiming nothing: {full}", tags=tags)
     offers = capacity.fitting_projects(node, state, registered, tags)
     roomy = tuple(offer["project"] for offer in offers)
-    offers = tuple(
-        sorted(
-            offers + capacity.draining_projects(node, state, registered, tags, offers),
-            key=lambda offer: offer["project"],
-        )
-    )
+    by_project = {
+        offer["project"]: offer
+        for offer in offers + capacity.draining_projects(node, state, registered, tags, offers)
+    }
+    offers = tuple(by_project[name] for name in sorted(by_project))
     considered = tuple(offer["project"] for offer in offers)
     held = run_lease.held_on_node(
         loaded.leases,
