@@ -41,10 +41,9 @@ def recover_memory(
         job["node"] != alias
         or job["claimed_by"] != identity.get("agent")
         or not job["run_id"]
-        or job["command"] not in
-        (DispatchCommand.CHECK, DispatchCommand.LINT, DispatchCommand.TEST)
-        or job["status"] not in
-        (DispatchStatus.PASSED, DispatchStatus.FAILED, DispatchStatus.CANCELLED)
+        or job["command"] not in (DispatchCommand.CHECK, DispatchCommand.LINT, DispatchCommand.TEST)
+        or job["status"]
+        not in (DispatchStatus.PASSED, DispatchStatus.FAILED, DispatchStatus.CANCELLED)
     ):
         raise ValueError("FLEET_MEMORY_INVALID: recovery requires this runner's terminal check")
     node = require_node(loaded.workspace, alias)
