@@ -613,3 +613,7 @@ Notes: Records the seven-worker admission boundary with unchanged 1.5 GiB per wo
 ## [2026-12-03] create | Native fleet memory receipts
 Pages created: fleet-check-memory-receipts (hub infrastructure; index now 83 pages, infrastructure 11).
 Notes: Documents original-unit journal collection before verdict close, strict identity and byte validation, retained transcript evidence and explicit recovery without a replacement check. Board task ce72b966.
+
+## [2026-12-03] create | Stack image admission
+Pages created: fleet-stack-image-admission (hub infrastructure; index now 84 pages, infrastructure 12).
+Notes: Records the strict distributor inventory, daemon image-ID and GPU device checks, and unpinned placement with database leases retained. Live rollout evidence remains separate. Board task 404747c3.
