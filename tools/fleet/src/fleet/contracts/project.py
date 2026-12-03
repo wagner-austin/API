@@ -37,7 +37,6 @@ from fleet.contracts.mutation_checker import (
     MutationStep,
     decode_mutation_step,
     encode_mutation_step,
-    mutation_floor_gb,
 )
 from fleet.contracts.node import decode_node_name
 from fleet.contracts.release_artifact import (
@@ -171,14 +170,15 @@ class ProjectConfig(TypedDict):
             ``artifact=`` once the recipe ends
             (:mod:`fleet.contracts.release_artifact`), or None for a project
             that releases none. Optional: absent reads as None.
-        mutation: The project's mutation step, from the row's
+        mutation: The project's optional mutation step, from the row's
             ``mutation_checker`` and ``mutation_runner``: the heap cap and
             memory one TypeScript checker is given and the memory one test
             runner is charged, each with the run that measured it
             (:class:`fleet.contracts.mutation_checker.MutationStep`), which
             the step reads from the staged registry to size StrykerJS to the
-            memory the check was booked (:func:`run_ram_gb`). None for a
-            project whose check runs no step, whose row declares neither key;
+            granted memory, refusing a grant below its measured minimum.
+            Ordinary checks do not reserve this optional diagnostic.
+            None for a project whose row declares neither key;
             a row declaring one without the other is refused.
         host_target: The make target the project runs on one node's own
             account outside any check, with its workers and deadline
@@ -204,31 +204,23 @@ class ProjectConfig(TypedDict):
 
 
 def run_ram_gb(project: ProjectConfig, workers: int) -> float:
-    """The memory a run of the project at ``workers`` workers is booked.
+    """The memory an ordinary check at ``workers`` workers is booked.
 
-    The one place a run's memory is worked out: admission weighs a node's
-    memory left against it (:func:`fleet.core.capacity.assess`), a node's
-    live runs and in-flight claims are summed from it, and the build exports
-    it as :data:`fleet.core.names.RAM_VARIABLE`, which MCPs' mutation step
-    sizes StrykerJS to, so the step never asks for more than was booked.
-
-    Every run of a project that declares a mutation step is booked at least
-    the step's smallest run, :func:`mutation_floor_gb`, even a run whose
-    change makes no mutant and so never starts the step: the floor is booked
-    when the node is chosen, before anyone knows what the change mutates.
+    Admission grants workers from their declared charge, live runs and
+    in-flight claims are summed here, and launch exports the same amount
+    as :data:`fleet.core.names.RAM_VARIABLE`. Required checks do not execute
+    mutation (MCPs board task 3c3232ff), so its retained diagnostic metadata
+    adds no reservation. Explicit mutation still sizes against the actual
+    grant and refuses when its measured checker and runners do not fit.
 
     Args:
         project: The project's declaration.
         workers: Test workers granted.
 
     Returns:
-        ``workers x worker_ram_gb``, or the mutation floor when that is more.
+        ``workers x worker_ram_gb``.
     """
-    granted = workers * project["worker_ram_gb"]
-    step = project["mutation"]
-    if step is None:
-        return granted
-    return max(granted, mutation_floor_gb(step, worker_ram_gb=project["worker_ram_gb"]))
+    return workers * project["worker_ram_gb"]
 
 
 def lease_seconds(project: ProjectConfig, *, slack: float) -> int:

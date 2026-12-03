@@ -1,7 +1,7 @@
 """The memory a project's mutation step gives each TypeScript checker, as the registry declares.
 
-MCPs board task 330b0465. Every MCPs TypeScript package's ``make check`` ends
-in a mutation step (MCPs ``mcp-shared/src/mutation``) that runs StrykerJS
+MCPs board tasks 330b0465 and 3c3232ff. The optional mutation step
+(MCPs ``mcp-shared/src/mutation``) runs StrykerJS
 with its TypeScript checker. StrykerJS 10.1.1 starts ``ceil(c/2)`` checker
 processes and ``floor(c/2)`` test runners from its ``concurrency`` option
 ``c``, then ``c`` runners once checking ends (``ConcurrencyTokenProvider``).
@@ -24,15 +24,12 @@ The step's smallest run is StrykerJS's own process, charged one worker, one
 test runner, charged its declared ``mutation_runner``
 (:mod:`fleet.contracts.mutation_runner`), and one checker, then its own
 process and two runners once the checker is freed: :func:`mutation_floor_gb`.
-Admission books a run of a project that declares a checker at no less than
-that floor, whatever its workers
-(:func:`~fleet.contracts.project.run_ram_gb`), and refuses a node whose
-memory left is under it (:func:`~fleet.core.capacity.assess`). The floor is
-memory, so it is booked as memory: ``minimum_workers`` also books cores
-(``minimum_workers x worker_cores``), and carrying a memory floor there would
-refuse a node for cores the step does not use. The step reads the
-declaration from the registry the runner staged and asks StrykerJS for no
-more checkers and runners than the same booked memory holds.
+This floor applies to the explicitly requested diagnostic, not ordinary
+check admission or live accounting. Required checks no longer execute
+mutation. The diagnostic reads the declaration from the staged registry,
+refuses an actual grant below its minimum before starting StrykerJS, and
+asks for no more checkers and runners than the grant holds. Keep the
+measurements even when a normal check needs less memory than this floor.
 """
 
 from __future__ import annotations

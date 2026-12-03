@@ -37,7 +37,7 @@ from platform_core.json_utils import JSONObject
 
 from fleet.contracts.budget import NodeBudget, admissible_workers
 from fleet.contracts.node import NodeConfig, NodeState
-from fleet.contracts.project import ProjectConfig, decode_project_config, run_ram_gb
+from fleet.contracts.project import ProjectConfig, decode_project_config
 from fleet.contracts.tags import NodeTag, missing_tags
 from fleet.contracts.width_offer import WidthOffer
 from fleet.core.live_clause import live_clause
@@ -206,9 +206,9 @@ def assess(
     it: loki, off its charger, drew 23 to 32 W through back-to-back NixOS VM
     checks on 2026-11-03. It takes the next job once it is back on mains.
 
-    A RUN IS BOOKED AT LEAST ITS MUTATION STEP'S SMALLEST RUN (MCPs board task
-    330b0465), last: memory left under :func:`~fleet.contracts.project.run_ram_gb`
-    is refused though the workers fit (:func:`_booked_verdict`).
+    Ordinary checks reserve only the workers admitted from their declared
+    memory charge. Optional mutation metadata does not add a reservation
+    for work the required check does not execute (MCPs board task 3c3232ff).
 
     Args:
         node: The node's declaration.
@@ -347,43 +347,6 @@ def assess(
                 f"{node['budget']['reserved_ram_gb']:.1f} GB reserved for the node's owner"
                 f"{live_clause(state)}. Dispatching anyway would run a suite at a fraction of "
                 "its workers until its own lease expired underneath it."
-            ),
-        )
-    return _booked_verdict(node, state, project, workers)
-
-
-def _booked_verdict(
-    node: NodeConfig, state: NodeState, project: ProjectConfig, workers: int
-) -> DispatchVerdict:
-    """Grant the workers, or refuse a node whose memory left is under the run's booking.
-
-    Fleet job 752810f4 started StrykerJS's checkers on pendragon beside 3.5 GB
-    booked for 7 workers and was killed for memory. A checker's charge is
-    memory, not a worker, so it is weighed as memory and books no core.
-
-    Args:
-        node: The node's declaration.
-        state: What it reported when last probed.
-        project: The work being dispatched.
-        workers: The workers its cores and memory afford, at least its minimum.
-
-    Returns:
-        The grant, or ``NODE_MEMORY_EXHAUSTED`` when the memory left after the
-        owner and the live runs is under the booking.
-    """
-    booked = run_ram_gb(project, workers)
-    spare_ram = state["free_ram_gb"] - state["live"]["ram_gb"] - node["budget"]["reserved_ram_gb"]
-    if booked > spare_ram:
-        return DispatchVerdict(
-            workers=0,
-            code=FleetErrorCode.NODE_MEMORY_EXHAUSTED,
-            reason=(
-                f"{node['host']} has {spare_ram:.2f} GB left after the owner's "
-                f"{node['budget']['reserved_ram_gb']:.1f} GB{live_clause(state)}, under the "
-                f"{booked:.2f} GB a run of this project is booked whatever its workers: its "
-                "mutation step's smallest run, one TypeScript checker beside StrykerJS and one "
-                "test runner (project.mutation_checker, project.mutation_runner). It takes the "
-                "next job when that much is free."
             ),
         )
     return DispatchVerdict(workers=workers, code=None, reason="")
