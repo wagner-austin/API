@@ -7,13 +7,14 @@ trap cannot masquerade as a green integration (board task 14fb9894).
 
 from __future__ import annotations
 
-import json
-import os
 import subprocess
 from pathlib import Path
 from typing import Final
 
 import pytest
+from platform_core.json_utils import dump_json_str
+
+from maketools import _test_hooks
 
 ROOT: Final = Path(__file__).resolve().parents[3]
 TIP: Final = "a" * 40
@@ -62,9 +63,9 @@ def hook_result(
         cwd=tmp_path,
         input=f"HEAD {TIP} refs/heads/main {ZERO}\n",
         env={
-            **os.environ,
+            **_test_hooks.environ(),
             "CALLS": str(calls),
-            "EXITS": json.dumps(exits),
+            "EXITS": dump_json_str(exits),
             "CI_WAKE_HOME": str(wake),
         },
         capture_output=True,
@@ -94,3 +95,12 @@ def test_real_hook_reports_outer_success_failure_and_nested_exits(
     assert sum(call[0] == "push-result" for call in calls) == 1
     checked = any(call[0] == "pushed-fleet-check" for call in calls)
     assert checked is (not mirror and "push-published" in exits)
+
+
+def test_real_hook_refuses_when_recording_its_success_fails(tmp_path: Path) -> None:
+    result, calls = hook_result(
+        tmp_path, {"push-staging": 3, "push-published": 3, "push-result": 1}, False
+    )
+    assert result.returncode == 1, result.stderr
+    assert calls[-1] == ["push-result", "0", ""]
+    assert sum(call[0] == "push-result" for call in calls) == 1
