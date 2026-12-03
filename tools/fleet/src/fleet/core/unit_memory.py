@@ -114,22 +114,23 @@ def decode_unit_memory(value: JSONValue, *, run_id: str, source: MemorySource) -
         peak = _bytes(require_int(capture, "peakBytes"), minimum=1)
         swap_value = capture["swapPeakBytes"]
         swap = (
-            None if swap_value is None
-            else _bytes(require_int(capture, "swapPeakBytes"), minimum=0)
+            None if swap_value is None else _bytes(require_int(capture, "swapPeakBytes"), minimum=0)
         )
         locator = f"/sys/fs/cgroup{cgroup}/memory.peak"
     else:
         unit = require_str(record, "UNIT")
         invocation = _id(record, "INVOCATION_ID")
         if (
-            require_str(record, "_PID"), require_str(record, "_UID"),
+            require_str(record, "_PID"),
+            require_str(record, "_UID"),
             require_str(record, "MESSAGE_ID"),
         ) != ("1", "0", RESOURCE_MESSAGE_ID):
             raise ValueError("FLEET_MEMORY_INVALID: not the system manager's resource record")
         peak = _bytes(int(require_str(record, "MEMORY_PEAK")), minimum=1)
         swap_text = record.get("MEMORY_SWAP_PEAK")
         swap = (
-            None if swap_text is None
+            None
+            if swap_text is None
             else _bytes(int(require_str(record, "MEMORY_SWAP_PEAK")), minimum=0)
         )
         locator = require_str(record, "__CURSOR")
@@ -144,8 +145,14 @@ def decode_unit_memory(value: JSONValue, *, run_id: str, source: MemorySource) -
         microseconds=micros
     )
     return UnitMemory(
-        unit, peak, swap, _id(record, "_BOOT_ID"), invocation,
-        instant.isoformat(), source, locator,
+        unit,
+        peak,
+        swap,
+        _id(record, "_BOOT_ID"),
+        invocation,
+        instant.isoformat(),
+        source,
+        locator,
     )
 
 
@@ -160,10 +167,15 @@ def encode_unit_memory(reading: UnitMemory, *, run_id: str, node: str) -> JSONOb
         The memory action's receipt, with no summed peak or terminal result.
     """
     return {
-        "runId": run_id, "node": node, "unit": reading.unit,
-        "peakBytes": reading.peak_bytes, "swapPeakBytes": reading.swap_peak_bytes,
-        "bootId": reading.boot_id, "invocationId": reading.invocation_id,
-        "measuredAt": reading.measured_at, "source": reading.source.value,
+        "runId": run_id,
+        "node": node,
+        "unit": reading.unit,
+        "peakBytes": reading.peak_bytes,
+        "swapPeakBytes": reading.swap_peak_bytes,
+        "bootId": reading.boot_id,
+        "invocationId": reading.invocation_id,
+        "measuredAt": reading.measured_at,
+        "source": reading.source.value,
         "locator": reading.locator,
     }
 
@@ -191,6 +203,14 @@ def read_unit_memories(raw: str, *, run_id: str, source: MemorySource) -> tuple[
 
 
 __all__ = [
-    "CAPTURE_MARKER", "IDENTIFIER", "JOURNAL_MARKER", "MAX_BYTES", "RESOURCE_MESSAGE_ID",
-    "MemorySource", "UnitMemory", "decode_unit_memory", "encode_unit_memory", "read_unit_memories",
+    "CAPTURE_MARKER",
+    "IDENTIFIER",
+    "JOURNAL_MARKER",
+    "MAX_BYTES",
+    "RESOURCE_MESSAGE_ID",
+    "MemorySource",
+    "UnitMemory",
+    "decode_unit_memory",
+    "encode_unit_memory",
+    "read_unit_memories",
 ]

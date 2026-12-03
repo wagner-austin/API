@@ -24,8 +24,7 @@ def journal_command(run_id: str, source: MemorySource) -> str:
         else ["_PID=1", "_UID=0", f"MESSAGE_ID={RESOURCE_MESSAGE_ID}"]
     )
     key = "_SYSTEMD_UNIT" if source is MemorySource.CGROUP else "UNIT"
-    matches = [*common, f"{key}={base}.service", "+",
-               *common, f"{key}={base}-loopback.service"]
+    matches = [*common, f"{key}={base}.service", "+", *common, f"{key}={base}-loopback.service"]
     return "journalctl --quiet --no-pager --all --output=json " + shlex.join(matches)
 
 

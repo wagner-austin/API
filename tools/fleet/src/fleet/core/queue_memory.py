@@ -36,7 +36,9 @@ def report_memories(
         raise ValueError("FLEET_MEMORY_INVALID: receipt requires its original running identity")
     for reading in readings:
         arguments: JSONObject = {
-            **identity, **report_target(job), "action": "memory",
+            **identity,
+            **report_target(job),
+            "action": "memory",
             "memory": encode_unit_memory(reading, run_id=job["run_id"], node=node),
         }
         decode_reported(
