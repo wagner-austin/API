@@ -119,9 +119,12 @@ class TestClaiming:
         booked = workers * 1.1
         script = runner.stdin[-3 - len(PROBED)]
         assert script and f"CORVIS_TEST_RAM_GB='{booked!r}'\n".encode() in script
-        assert records.live_load(
-            loaded.ledger, node="lavender", projects=loaded.workspace["projects"]
-        )["ram_gb"] == booked
+        assert (
+            records.live_load(
+                loaded.ledger, node="lavender", projects=loaded.workspace["projects"]
+            )["ram_gb"]
+            == booked
+        )
 
     def test_a_claimed_check_is_exported_staged_launched_and_reported_started(
         self, sourced_config: pathlib.Path
