@@ -393,7 +393,8 @@ class TestLivePools:
 
 class TestChecksAtOnce:
     """MCPs board task a85ef09e: serendipity, 8 cores with 4 reserved, ran
-    MCPs/sms-gateway in 162 s alone and in 306 s beside a second check the
+    a since-retired MCPs package's check in 162 s alone and in 306 s (fleet
+    job 25d07c7c) beside a second check the
     pool admitted, 2 + 2 workers inside its 4 cores, so its budget declares
     how many checks its CPUs carry at once."""
 

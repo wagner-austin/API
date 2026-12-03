@@ -5,10 +5,10 @@ identities (:mod:`fleet.cli.node_agent`), and they are two processes on the
 hub. A run reaches the shared ledger only once it is staged, 40 to 80 s after
 its claim on serendipity, so until then only the claiming process knew its
 grant. On 2026-10-07 at 22:57:23 PDT serendipity's elevated runner claimed
-MCPs/scripts/ps-harness, its ordinary runner claimed MCPs/sms-gateway at
-22:59:57 and the elevated runner MCPs/execution-elevated at 23:01:34, and
-the host held three runs and 6 workers against a pool of 4 cores; the
-sms-gateway check (fleet job c858b46b) took 321 s of its 300 s budget. A
+MCPs/scripts/ps-harness, its ordinary runner claimed a since-retired MCPs
+package's check at 22:59:57 and the elevated runner MCPs/execution-elevated
+at 23:01:34, and the host held three runs and 6 workers against a pool of 4
+cores; that check (fleet job c858b46b) took 321 s of its 300 s budget. A
 :class:`HostClaim` is that grant written where the host's other runner reads
 it (:mod:`fleet.core.host_claims`).
 """

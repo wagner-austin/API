@@ -361,8 +361,8 @@ class TestRunnerSpec:
         whose runner claims with the tags its probe finds each tick. A tagged
         tool installed by hand there would be lost on the next reinstall, and
         every job needing its tag would silently wait for another node: on
-        2026-10-05 no node had go, and MCPs rcs-bridge's check had nowhere to
-        run (MCPs board task 1da15750). A runner host is NixOS (MCPs board
+        2026-10-05 no node had go, and the Go module the fleet then checked
+        had nowhere to run (MCPs board task 1da15750). A runner host is NixOS (MCPs board
         task 9aba868d), so the roster's base names each tagged tool's nixpkgs
         package, and carries as an asset the one nixpkgs keeps outside every
         PATH: Google's Chrome, whose asset path is the file the probe's
@@ -371,7 +371,7 @@ class TestRunnerSpec:
         that this map does not name fails here, so the tag cannot be added
         without the runner host carrying it.
         """
-        nix_package = {"ffmpeg": "ffmpeg", "go": "go", "pdftotext": "poppler-utils"}
+        nix_package = {"ffmpeg": "ffmpeg", "pdftotext": "poppler-utils"}
         spec = decode_runner_spec(load_json_str(SHIPPED_ROSTER.read_text(encoding="utf-8")))
         machines = set(decode_fleet_workspace(shipped_document())["machines"])
         linux_installed = {tool["name"] for tool in TAGGED_TOOLS if "apt-get" in tool["install"]}

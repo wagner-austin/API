@@ -123,20 +123,6 @@ HOOKS_INSTALL = (
     "cosmic-ray==8.9.0"
 )
 
-#: Why a node is told about go, in the tagged gap's words (MCPs board task
-#: 1da15750).
-GO_REASON = "MCPs rcs-bridge is a Go module whose check runs go vet, staticcheck and go test"
-
-#: The line a node with apt-get is offered for go.
-GO_APT = "sudo apt-get install -y golang-go"
-
-#: How the tagged gap reads go's entry on a node whose managers cover none
-#: of its installs.
-GO_NO_INSTALL = (
-    f"; go -- {GO_REASON}, so those jobs go to a node that has it -- no automatic install on "
-    "this node"
-)
-
 #: Why a node is told about Chrome, in the tagged gap's words (MCPs board
 #: task 2f596185): web-scraper's three real-browser cases launch Playwright's
 #: channel chrome, which diphtheria lacked on 2026-10-04 and 2026-10-09.
@@ -249,9 +235,6 @@ __all__ = [
     "DIPHTHERIA_2026_09_23",
     "DIPHTHERIA_2026_09_27",
     "DIPHTHERIA_2026_09_27_CXX",
-    "GO_APT",
-    "GO_NO_INSTALL",
-    "GO_REASON",
     "HOOKS_INSTALL",
     "HOOKS_REASON",
     "NIXOS_TEST_NO_INSTALL",

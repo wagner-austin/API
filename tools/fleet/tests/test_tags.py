@@ -147,12 +147,13 @@ class TestNodeTags:
         assert missing_tags(node_tags(demure), required) == (NodeTag.NETNS,)
         assert missing_tags(node_tags(colossus), required) == ()
 
-    def test_the_vocabulary_is_linux_and_thirteen_capabilities(self) -> None:
+    def test_the_vocabulary_is_linux_and_twelve_capabilities(self) -> None:
         """The dispatch queue's CHECK (MCPs migrations 532, 563, 569, 570, 571,
-        615, 622, 639, 648, 668, 707 and 722, narrowed by 873 and widened by
-        902 and 918) admits these fourteen words, so the members' values are
-        pinned in order, and neither ``windows`` nor ``elevated`` is one of
-        them (board task e705f08c)."""
+        615, 622, 639, 648, 668, 707 and 722, narrowed by 873, widened by 902
+        and 918 and narrowed by 1080) admits these thirteen words, so the
+        members' values are pinned in order, and none of ``windows``,
+        ``elevated`` (board task e705f08c) or ``go`` (MCPs board tasks
+        e4187d58 and 50e078d7) is one of them."""
         assert [tag.value for tag in NodeTag] == [
             "linux",
             "gpu",
@@ -163,7 +164,6 @@ class TestNodeTags:
             "stack",
             "ffmpeg",
             "hooks",
-            "go",
             "chrome",
             "pdftotext",
             "nixos-test",
@@ -171,7 +171,7 @@ class TestNodeTags:
         ]
 
     def test_no_declaration_carries_a_tool_tag(self) -> None:
-        """ffmpeg, hooks, go, chrome, pdftotext and nixos-test come only from the toolchain probe
+        """ffmpeg, hooks, chrome, pdftotext and nixos-test come only from the toolchain probe
         (:func:`tool_tags`), so a node with every declaration set carries
         none of them."""
         loaded = _node(
@@ -184,7 +184,6 @@ class TestNodeTags:
         )
         assert NodeTag.FFMPEG not in node_tags(loaded)
         assert NodeTag.HOOKS not in node_tags(loaded)
-        assert NodeTag.GO not in node_tags(loaded)
         assert NodeTag.CHROME not in node_tags(loaded)
         assert NodeTag.PDFTOTEXT not in node_tags(loaded)
 
@@ -215,12 +214,14 @@ class TestToolTags:
         assert tool_tags(absent) == frozenset()
         assert tool_tags(()) == frozenset()
 
-    def test_a_probe_that_found_go_gives_its_tag(self) -> None:
-        """The hub's answer, go1.27.1, the one machine with go on 2026-10-05
-        (MCPs board task 1da15750); every fleet node answered go=no=."""
+    def test_a_go_report_gives_no_tag_since_its_one_module_was_retired(self) -> None:
+        """go was a tagged tool for the fleet's one Go module (MCPs board task
+        1da15750) and left with it (MCPs board tasks e4187d58 and 50e078d7):
+        a report naming go, as the hub's go1.27.1 answered on 2026-10-05,
+        now gives no tag, as make's does."""
         found = (ToolReport(name="go", present=True, version="go version go1.27.1 linux/amd64"),)
-        assert tool_tags(found) == frozenset({NodeTag.GO})
-        assert tool_tags((ToolReport(name="go", present=False, version=""),)) == frozenset()
+        assert tool_tags(found) == frozenset()
+        assert "go" not in TOOL_TAG
 
     def test_a_probe_that_found_chrome_gives_its_tag(self) -> None:
         """diphtheria after its 2026-10-09 05:48Z install (MCPs board task
@@ -251,7 +252,6 @@ class TestToolTags:
         assert TOOL_TAG == {
             "ffmpeg": NodeTag.FFMPEG,
             "hooks": NodeTag.HOOKS,
-            "go": NodeTag.GO,
             "chrome": NodeTag.CHROME,
             "pdftotext": NodeTag.PDFTOTEXT,
             "nixos-test": NodeTag.NIXOS_TEST,

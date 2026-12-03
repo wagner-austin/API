@@ -9,7 +9,6 @@
     "tokenDirectory": "/var/lib/fleet-runner-tokens",
     "packages": [
       "ffmpeg",
-      "go",
       "poppler-utils",
       "inkscape",
       "pipx"
@@ -410,7 +409,6 @@
     "packages": [
       "git",
       "ffmpeg",
-      "go",
       "poppler-utils"
     ],
     "installs": [

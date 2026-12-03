@@ -32,7 +32,7 @@ SECOND = "fleet-node-serendipity-second"
 
 
 def _claim(job_id: str, *, until_unix: int, workers: int = 2) -> HostClaim:
-    """A claim of MCPs/sms-gateway by the ordinary runner.
+    """A claim of MCPs/netfile-mcp by the ordinary runner.
 
     Args:
         job_id: The queue job.
@@ -45,7 +45,7 @@ def _claim(job_id: str, *, until_unix: int, workers: int = 2) -> HostClaim:
     return HostClaim(
         job_id=job_id,
         runner=ORDINARY,
-        project="MCPs/sms-gateway",
+        project="MCPs/netfile-mcp",
         workers=workers,
         cores=workers,
         ram_gb=workers * 1.1,

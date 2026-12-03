@@ -110,12 +110,6 @@ HOOKS_CHECK_ARGUMENTS: Final = " ".join(
     part for package in HOOKS_CHECK_PACKAGES for part in package.split("==")
 )
 
-#: What the probe asks ``go`` for its version with. Go has no ``--version``
-#: flag: ``go --version`` prints ``flag provided but not defined: -version``
-#: and its usage (measured on the hub, go1.27.1, 2026-10-05), so the probes
-#: ask ``go version`` instead of every other tool's ``--version``.
-GO_VERSION_ARGUMENT: Final = "version"
-
 #: Where Playwright's channel ``chrome`` launches Google Chrome on Linux, the
 #: one path MCPs ``web-scraper``'s real-browser cases open
 #: (``src/hooks/browser.ts``), so it is the one path the probe asks for.
@@ -161,12 +155,10 @@ NIXOS_TEST_PROGRAM: Final = (
 #: that require it to another node, and the tick logs what is missing, which
 #: projects wait for it and the command that would install it here.
 #:
-#: ``go`` because MCPs ``rcs-bridge`` is a Go module whose check runs go vet,
-#: staticcheck, errcheck and go test, and on 2026-10-05 no fleet node had go
-#: on its PATH (MCPs board task 1da15750). Its ``go.mod`` names go 1.27.1;
-#: an older go from any of these managers fetches that toolchain itself
-#: (``GOTOOLCHAIN=auto``, Go 1.21 onward), so the distribution's package is
-#: enough.
+#: A tool leaves this list when the last project that needed it does: ``go``
+#: was here for the one Go module the fleet checked (MCPs board task
+#: 1da15750) and left when that module was retired (MCPs board tasks
+#: e4187d58 and 50e078d7).
 #:
 #: ``chrome`` because MCPs ``web-scraper``'s check launches Playwright's
 #: channel ``chrome``, the system Google Chrome and never the bundled
@@ -224,12 +216,6 @@ TAGGED_TOOLS: Final[tuple[RequiredTool, ...]] = (
         },
     ),
     RequiredTool(
-        name="go",
-        reason="MCPs rcs-bridge is a Go module whose check runs go vet, staticcheck and go test",
-        install={"apt-get": "sudo apt-get install -y golang-go"},
-        uninstall={"apt-get": "sudo apt-get remove -y golang-go"},
-    ),
-    RequiredTool(
         name="chrome",
         reason=(
             "MCPs web-scraper's check launches Playwright's channel chrome, the system Google "
@@ -268,7 +254,6 @@ TAGGED_TOOLS: Final[tuple[RequiredTool, ...]] = (
 
 __all__ = [
     "CHROME_LINUX_PATH",
-    "GO_VERSION_ARGUMENT",
     "HOOKS_CHECK_ARGUMENTS",
     "HOOKS_CHECK_PACKAGES",
     "HOOKS_CHECK_PROGRAM",

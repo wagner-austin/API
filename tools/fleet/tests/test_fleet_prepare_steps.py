@@ -51,7 +51,7 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
         and name not in prepared
     )
 
-    # 54 since MCPs/sms-gateway joined (MCPs board task 1da15750); 55 since
+    # 54 since a host-process package joined (MCPs board task 1da15750); 55 since
     # MCPs/execution-testdb, the execution suite's testdb lane (MCPs board
     # task c04519f9, A2); 56 since MCPs/login-probe, the login real-use
     # check (MCPs board task 2ce5fc24); 55 since MCPs/dx-mod was archived
@@ -105,8 +105,9 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # council's published records (MCPs board task ed80074e). 84 since
     # MCPs/books-mcp, Corvis Books' editions and verbatim chunks (MCPs board
     # task 9b3c338a). 77 since the operator retired brief-generator,
-    # coloring-book, irvine-parcel, login-probe, recap-generator, sms-gateway
-    # and voice-call (MCPs board task ed6b7418).
+    # coloring-book, irvine-parcel, login-probe, recap-generator, the SMS
+    # gateway and voice-call (MCPs board task ed6b7418; test_retired_projects
+    # names each).
     assert len(prepared) == 77
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),

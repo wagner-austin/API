@@ -168,7 +168,8 @@ def assess(
     task a85ef09e). A node whose budget declares ``checks_at_once`` takes no
     run past that many, counting every run live or launching on it from any
     of its runners, before the pool is asked: on serendipity two checks
-    inside the pool's 4 cores pushed MCPs/sms-gateway from 162 s to 306 s.
+    inside the pool's 4 cores pushed a 2-worker check from 162 s to 306 s
+    (fleet job 25d07c7c).
 
     WHERE THE CPUS ARE ALREADY SATURATED, NO CHECK IS PLACED (MCPs board task
     2ce5dc13). Cores are counted from the declaration less the fleet's own

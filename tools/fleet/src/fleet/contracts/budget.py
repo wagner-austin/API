@@ -65,8 +65,9 @@ class NodeBudget(TypedDict):
             because a check's install, build and lint phases run wider than
             its test workers, so the pool's worker count does not say what
             two checks cost together. Measured 2026-10-08 on serendipity
-            (8 cores, 4 reserved; MCPs board task a85ef09e): MCPs/sms-gateway
-            took 162 s alone (build 48.8 s, suite 109.5 s) and 306 s beside
+            (8 cores, 4 reserved; MCPs board task a85ef09e): a 2-worker
+            check of a since-retired MCPs package took 162 s alone (build
+            48.8 s, suite 109.5 s) and 306 s beside
             MCPs/execution-elevated with 2 + 2 workers inside the pool's 4
             (build 73.7 s, suite 195.6 s), over its 300 s budget.
         pinned_checks_only: Whether the node checks only the projects pinned

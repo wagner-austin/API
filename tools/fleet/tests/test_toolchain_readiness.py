@@ -66,7 +66,7 @@ class TestAttemptToolchain:
 class TestReadySummary:
     def test_it_names_what_a_ready_node_was_judged_on(self) -> None:
         assert toolchain.ready_summary(toolchain.read_reports(DIPHTHERIA_2026_09_23)) == (
-            READY_HEAD + "ffmpeg absent; hooks absent; go absent; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent"
         )
 
@@ -77,7 +77,7 @@ class TestReadySummary:
             DIPHTHERIA_2026_09_23 + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
         )
         assert toolchain.ready_summary(found) == (
-            READY_HEAD + "ffmpeg present; hooks absent; go absent; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg present; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent"
         )
 
@@ -88,18 +88,23 @@ class TestReadySummary:
             DIPHTHERIA_2026_09_23 + "hooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
         )
         assert toolchain.ready_summary(found) == (
-            READY_HEAD + "ffmpeg absent; hooks present; go absent; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg absent; hooks present; chrome absent; pdftotext absent"
             "; nixos-test absent"
         )
 
-    def test_it_names_go_the_probe_found(self) -> None:
-        """A node once go is installed (MCPs board task 1da15750): its runner
-        claims with go, and the summary says so on the same line."""
+    def test_it_reads_past_a_go_line_since_go_left_the_tagged_tools(self) -> None:
+        """go was tagged for the fleet's one Go module (MCPs board task
+        1da15750) and left with it (MCPs board tasks e4187d58 and 50e078d7).
+        A node still running a probe that asks go, as one rolled before the
+        change does, answers a go line that is read past: no report carries
+        it and the summary is the one without it."""
         found = toolchain.read_reports(
             DIPHTHERIA_2026_09_23 + "go=yes=go version go1.27.1 linux/amd64\n"
         )
+        assert found == toolchain.read_reports(DIPHTHERIA_2026_09_23)
+        assert "go" not in {report["name"] for report in found}
         assert toolchain.ready_summary(found) == (
-            READY_HEAD + "ffmpeg absent; hooks absent; go present; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent"
         )
 
@@ -111,7 +116,7 @@ class TestReadySummary:
             DIPHTHERIA_2026_09_23 + "chrome=yes=Google Chrome 155.0.8059.39\n"
         )
         assert toolchain.ready_summary(found) == (
-            READY_HEAD + "ffmpeg absent; hooks absent; go absent; chrome present; pdftotext absent"
+            READY_HEAD + "ffmpeg absent; hooks absent; chrome present; pdftotext absent"
             "; nixos-test absent"
         )
 
@@ -123,7 +128,7 @@ class TestReadySummary:
             DIPHTHERIA_2026_09_23 + "pdftotext=yes=pdftotext version 24.02.0\n"
         )
         assert toolchain.ready_summary(found) == (
-            READY_HEAD + "ffmpeg absent; hooks absent; go absent; chrome absent; pdftotext present"
+            READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext present"
             "; nixos-test absent"
         )
 
@@ -133,7 +138,7 @@ class TestReadySummary:
         the NixOS flake check waits for is visible each tick."""
         found = toolchain.read_reports(DIPHTHERIA_2026_09_23 + "nixos-test=yes=nix (Nix) 2.31.2\n")
         assert toolchain.ready_summary(found) == (
-            READY_HEAD + "ffmpeg absent; hooks absent; go absent; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test present"
         )
 

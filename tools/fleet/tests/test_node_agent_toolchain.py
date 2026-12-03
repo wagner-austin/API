@@ -34,8 +34,6 @@ from tests._toolchain_fixtures import (
     CHROME_REASON,
     DIPHTHERIA_2026_09_23,
     FFMPEG_REASON,
-    GO_APT,
-    GO_REASON,
     HOOKS_REASON,
     NIXOS_TEST_NO_INSTALL,
     NO_PYTHON,
@@ -113,10 +111,9 @@ class TestTheToolTagsAClaimCarries:
         assert endpoint.arguments[1]["tags"] == ["ffmpeg", "linux"]
         messages = [record.getMessage() for record in caplog.records]
         assert messages[-5:] == [
-            READY_HEAD + "ffmpeg present; hooks absent; go absent; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg present; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent",
-            f"lavender claims without the tag of every tool it lacks: {HOOKS_GAP}; go -- "
-            f"{GO_REASON}, so those jobs go to a node that has it -- {GO_APT}; chrome -- "
+            f"lavender claims without the tag of every tool it lacks: {HOOKS_GAP}; chrome -- "
             f"{CHROME_REASON}, so those jobs go to a node that has it -- {CHROME_APT}; "
             f"pdftotext -- {PDFTOTEXT_REASON}, so those jobs go to a node that has it -- "
             f"{PDFTOTEXT_APT}{NIXOS_TEST_NO_INSTALL}",
@@ -130,8 +127,7 @@ class TestTheToolTagsAClaimCarries:
     ) -> None:
         """A node once its interpreter carries the claude-hooks check's tools
         (MCPs board task ec895824) claims with hooks, so that package's check
-        may land here; with go found too (MCPs board task 1da15750) it claims
-        with go, so rcs-bridge's check may land here, with Chrome found (MCPs
+        may land here; with Chrome found (MCPs
         board task 2f596185) it claims with chrome, so web-scraper's check may
         land here, with pdftotext found (MCPs board task 6dd73ada) it claims
         with pdftotext, so wiki-check's check may land here, with nixos-test
@@ -141,7 +137,7 @@ class TestTheToolTagsAClaimCarries:
         found = (
             "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
             "hooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
-            "go=yes=go version go1.27.1 linux/amd64\nchrome=yes=155.0.8059.39\n"
+            "chrome=yes=155.0.8059.39\n"
             "pdftotext=yes=pdftotext version 24.02.0\nnixos-test=yes=nix (Nix) 2.31.2\n"
         )
         _test_hooks.run = FakeRun(
@@ -162,7 +158,6 @@ class TestTheToolTagsAClaimCarries:
         assert endpoint.arguments[1]["tags"] == [
             "chrome",
             "ffmpeg",
-            "go",
             "hooks",
             "linux",
             "nixos-test",
@@ -171,7 +166,7 @@ class TestTheToolTagsAClaimCarries:
         messages = [record.getMessage() for record in caplog.records]
         assert messages[-4:] == [
             READY_HEAD
-            + "ffmpeg present; hooks present; go present; chrome present; pdftotext present"
+            + "ffmpeg present; hooks present; chrome present; pdftotext present"
             "; nixos-test present",
             NOTHING_MATCHED,
             NOTHING_LAUNCHED,
@@ -243,12 +238,11 @@ class TestAToolchainThatCanBuild:
         assert endpoint.tools == ["dispatch_list", "dispatch_claim"]
         messages = [record.getMessage() for record in caplog.records]
         assert messages[-5:] == [
-            READY_HEAD + "ffmpeg absent; hooks absent; go absent; chrome absent; pdftotext absent"
+            READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent",
             f"lavender claims without the tag of every tool it lacks: ffmpeg -- {FFMPEG_REASON}, "
             "so those jobs go to a node that has it -- sudo apt-get install -y ffmpeg; "
-            f"{HOOKS_GAP}; go -- {GO_REASON}, so those jobs go to a node that has it -- {GO_APT}; "
-            f"chrome -- {CHROME_REASON}, so those jobs go to a node that has it -- "
+            f"{HOOKS_GAP}; chrome -- {CHROME_REASON}, so those jobs go to a node that has it -- "
             f"{CHROME_APT}; pdftotext -- {PDFTOTEXT_REASON}, so those jobs go to a node that "
             f"has it -- {PDFTOTEXT_APT}{NIXOS_TEST_NO_INSTALL}",
             NOTHING_MATCHED,

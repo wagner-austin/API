@@ -3,11 +3,11 @@
 serendipity had 8 cores, 4 left to its owner, and two runner identities,
 ordinary and elevated, two processes on the hub. Each charged its launches
 under way from its own memory, so on 2026-10-07 the elevated runner claimed
-MCPs/scripts/ps-harness at 22:57:23 PDT, the ordinary runner
-MCPs/sms-gateway at 22:59:57 and the elevated runner
-MCPs/execution-elevated at 23:01:34, and fleet job c858b46b's sms-gateway
-check ran 321 s of its 300 s budget. Earlier the same night two checks the
-pool admitted, 2 + 2 workers inside its 4 cores, took sms-gateway from 162 s
+MCPs/scripts/ps-harness at 22:57:23 PDT, the ordinary runner a
+since-retired MCPs package's check at 22:59:57 and the elevated runner
+MCPs/execution-elevated at 23:01:34, and that check (fleet job c858b46b)
+ran 321 s of its 300 s budget. Earlier the same night two checks the pool
+admitted, 2 + 2 workers inside its 4 cores, took the same check from 162 s
 to 306 s (fleet job 25d07c7c), so serendipity's budget declared
 ``checks_at_once: 1``.
 

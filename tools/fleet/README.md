@@ -766,13 +766,10 @@ the file and pendragon and serendipity did not. The package is one project,
 the tag, its pins installed by MCPs `scripts/host/lib/hooks-tools.sh`. A node with pip but without
 the tools is offered `python -m pip install --user` at the versions the hub
 ran that check with; the route file only `install-hooks-node.py` writes.
-`go` is found the same way, asked `go version` because go has no `--version`
-flag (MCPs board task 1da15750). It routes MCPs `rcs-bridge`, the Go half of
-the SMS gateway, which became a fleet project with `MCPs/sms-gateway` once an
-outage on 2026-10-05 showed a host process needed a check a closure could
-cite; no fleet node had go that day, and a node without it is offered
-`sudo apt-get install -y golang-go` (any go from 1.21 fetches the 1.27.1
-toolchain the module names). `chrome` is Google Chrome at the path
+A `go` tag routed the fleet's one Go module from 2026-10-05 (MCPs board task
+1da15750) until that module was retired, when the tag, its probe line and
+the Go package on the runner hosts left with it (MCPs board tasks e4187d58
+and 50e078d7). `chrome` is Google Chrome at the path
 Playwright's channel `chrome` launches, `/opt/google/chrome/chrome`, never
 looked for on a PATH it is not on (MCPs board task 2f596185).
 It routes MCPs `web-scraper`, whose check launches that channel in three
@@ -798,9 +795,9 @@ project declares `worker_ram_gb` 16.0: the first job routed by the tag,
 d7e8bd84, went to serendipity under the old 8.0, which had 13 GB free, and
 was OOM-killed after 6 min 50 s; loki's passing run of the same commit
 peaked at 15.3 GB, so a node short of that refuses the check instead.
-lavender, the runner host, gets go, ffmpeg and pdftotext from
+lavender, the runner host, gets ffmpeg and pdftotext from
 `runners.json`'s base `nix_packages` and Chrome from its `assets`, so a
-reinstall keeps all four tags, and `test_runner_contracts.py` fails if a
+reinstall keeps all three tags, and `test_runner_contracts.py` fails if a
 tagged tool a Linux node installs is missing from that list or Chrome's path
 from those assets. Installing a tool therefore makes a
 node eligible on its next tick with no file edited, and a toolchain that
@@ -1062,7 +1059,8 @@ fleet's last Windows node left it (board task e705f08c), and each used to
 charge the launches it had under way from its own memory, for the 40 to 80
 s before a run reaches the ledger. On 2026-10-07 serendipity (8
 cores, 4 reserved) held three runs and 6 workers that way, and fleet job
-c858b46b's sms-gateway check ran 321 s of its 300 s budget. Now every claim
+c858b46b, a check of a since-retired MCPs package, ran 321 s of its 300 s
+budget. Now every claim
 under way is written to `runs/host-claims/<node>/<job>.json` until its
 launch ends (`fleet.core.host_claims`), every runner of the host charges all
 of them, and a claim pass runs inside the host's claim turn
@@ -1070,7 +1068,7 @@ of them, and a claim pass runs inside the host's claim turn
 is, `fleet.core.file_turn`), so two processes claiming for one host,
 one runner's overlapping ticks included, claim one at a time and never both
 read the room one claim is about to take. The pool alone was
-still too generous there: fleet job 25d07c7c's sms-gateway check, granted
+still too generous there: fleet job 25d07c7c, that package's check, granted
 2 of the 4 spare cores beside an execution-elevated run granted the other 2,
 took 306 s (build 73.7 s, suite 195.6 s) where it takes 162 s alone (build
 48.8 s, suite 109.5 s), because a check's install, build and lint phases run

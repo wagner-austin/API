@@ -92,7 +92,6 @@
       "base": {
         "nix_packages": [
           "ffmpeg",
-          "go",
           "poppler-utils",
           "inkscape",
           "pipx"
@@ -142,7 +141,7 @@
         }
       ],
       "base": {
-        "nix_packages": ["git", "ffmpeg", "go", "poppler-utils"],
+        "nix_packages": ["git", "ffmpeg", "poppler-utils"],
         "disk": {
           "ceiling_gb": 180,
           "baseline_gb": 96,

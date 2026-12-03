@@ -7,7 +7,7 @@ these nodes a second check fits the core pool and still pushes both past the
 - diphtheria, MCPs board task 18816b8f: the shared-library suite took 188 s
   alone and 410 s beside another check.
 - serendipity, MCPs board task a85ef09e: two checks inside the pool's 4 cores
-  pushed MCPs/sms-gateway from 162 s to 306 s on Windows. Its reimage to
+  pushed a 2-worker check from 162 s to 306 s on Windows. Its reimage to
   Ubuntu on 2026-10-20 (MCPs board task ac5e8a88) kept the same 4 physical
   cores, so the Linux worker it was provisioned as (MCPs board task 632b0802)
   keeps the bound until a check measured there says otherwise.
@@ -16,7 +16,7 @@ these nodes a second check fits the core pool and still pushes both past the
   i5-5200U, 4 threads), so its pool of 2 is half of serendipity's 4, where
   two checks were measured over budget. It takes one check at a time from its
   first dispatch, and that holds until a check measured there says otherwise.
-  Its first job, MCPs/sms-gateway (fleet job 1b910743), took 307 s of 300
+  Its first job, a since-retired package's check (fleet job 1b910743), took 307 s of 300
   alone while its firmware's 65 C passive trip clamped the processor; with
   that trip moved to 85 C the same check took 165 s (MCPs board task
   5e59a3ae), and the bound stays. It does not take MCPs/mcp-shared at all
@@ -129,8 +129,8 @@ from tests._registry import idle_state, shipped_workspace
 #: MCPs board task e447de72 (the operator, 2026-10-19: "i dont uze amt kf rhe
 #: pcs perosnally rhwyre all workers"), so 6 cores are left to the fleet.
 #: lenovold keeps the same 2 of its 4, which a declared minimum of 2 workers
-#: takes whole (MCPs board task 6747753b): MCPs/sms-gateway's until it was
-#: retired, now MCPs/netfile-mcp's, whose row declares the same 0.5 GB, 2
+#: takes whole (MCPs board task 6747753b): a since-retired package's until
+#: it was retired, now MCPs/netfile-mcp's, whose row declares the same 0.5 GB, 2
 #: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
     "diphtheria": ("MCPs/doc-extract-api", 4),

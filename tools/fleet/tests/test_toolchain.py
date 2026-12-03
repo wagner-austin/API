@@ -39,9 +39,6 @@ from tests._toolchain_fixtures import (
     DIPHTHERIA,
     DIPHTHERIA_2026_09_23,
     FFMPEG_REASON,
-    GO_APT,
-    GO_NO_INSTALL,
-    GO_REASON,
     HOOKS_INSTALL,
     HOOKS_REASON,
     NIXOS_TEST_NO_INSTALL,
@@ -169,7 +166,6 @@ class TestReadiness:
         assert toolchain.absent_tagged(reports) == (
             "ffmpeg",
             "hooks",
-            "go",
             "chrome",
             "pdftotext",
             "nixos-test",
@@ -178,8 +174,8 @@ class TestReadiness:
             f"diphtheria claims without the tag of every tool it lacks: ffmpeg -- {FFMPEG_REASON}, "
             "so those jobs go to a node that has it -- sudo apt-get install -y ffmpeg; "
             f"hooks -- {HOOKS_REASON}, so those jobs go to "
-            f"a node that has it -- no automatic install on this node; go -- {GO_REASON}, so "
-            f"those jobs go to a node that has it -- {GO_APT}; chrome -- {CHROME_REASON}, so "
+            "a node that has it -- no automatic install on this node; "
+            f"chrome -- {CHROME_REASON}, so "
             f"those jobs go to a node that has it -- {CHROME_APT}; pdftotext -- "
             f"{PDFTOTEXT_REASON}, so those jobs go to a node that has it -- {PDFTOTEXT_APT}"
             f"{NIXOS_TEST_NO_INSTALL}"
@@ -189,7 +185,6 @@ class TestReadiness:
         reports = toolchain.parse_probe(
             "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
             "hooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
-            "go=yes=go version go1.27.1 linux/amd64\n"
             "chrome=yes=155.0.8059.39\n"
             "pdftotext=yes=pdftotext version 24.02.0\n"
             "nixos-test=yes=nix (Nix) 2.31.2\n"
@@ -199,11 +194,11 @@ class TestReadiness:
         assert toolchain.tagged_gap("colossus", reports) is None
 
     def test_a_tagged_tool_with_no_install_here_says_so(self) -> None:
-        """A node whose only manager is pip has no command for ffmpeg, go,
-        Chrome or pdftotext, and is offered the pinned pip line for the hooks
-        check's tools (MCPs board task ec895824)."""
+        """A node whose only manager is pip has no command for ffmpeg, Chrome
+        or pdftotext, and is offered the pinned pip line for the hooks check's
+        tools (MCPs board task ec895824)."""
         reports = toolchain.parse_probe(
-            "ffmpeg=no=\nhooks=no=\ngo=no=\nchrome=no=\npdftotext=no=\nnixos-test=no=\n"
+            "ffmpeg=no=\nhooks=no=\nchrome=no=\npdftotext=no=\nnixos-test=no=\n"
             "pip=yes=pip 25.2\n"
         )
 
@@ -211,30 +206,26 @@ class TestReadiness:
             f"lenovoold claims without the tag of every tool it lacks: ffmpeg -- {FFMPEG_REASON}, "
             "so those jobs go to a node that has it -- no automatic install on this node; "
             f"hooks -- {HOOKS_REASON}, so those jobs go "
-            f"to a node that has it -- {HOOKS_INSTALL}{GO_NO_INSTALL}{CHROME_NO_INSTALL}"
+            f"to a node that has it -- {HOOKS_INSTALL}{CHROME_NO_INSTALL}"
             f"{PDFTOTEXT_NO_INSTALL}{NIXOS_TEST_NO_INSTALL}"
         )
 
-    def test_a_node_is_offered_go_and_poppler_from_apt_get_and_chrome_as_the_deb(
+    def test_a_node_is_offered_poppler_from_apt_get_and_chrome_as_the_deb(
         self,
     ) -> None:
-        """diphtheria and lavender-wsl answered go=no= on 2026-10-05 (MCPs board
-        task 1da15750); their manager is apt-get, whose golang-go fetches the
-        go.mod's toolchain itself. diphtheria answered chrome=no= until its
-        2026-10-09 install (MCPs board task 2f596185), and apt-get installs
-        Chrome only from the .deb Google ships, so that is the line. A node
-        without pdftotext is offered poppler-utils (MCPs board task
-        6dd73ada)."""
+        """diphtheria answered chrome=no= until its 2026-10-09 install (MCPs
+        board task 2f596185), and apt-get installs Chrome only from the .deb
+        Google ships, so that is the line. A node without pdftotext is offered
+        poppler-utils (MCPs board task 6dd73ada)."""
         reports = toolchain.parse_probe(
             "ffmpeg=yes=ffmpeg version 6.1.1\nhooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
-            "go=no=\nchrome=no=\npdftotext=no=\nnixos-test=yes=nix (Nix) 2.31.2\n"
+            "chrome=no=\npdftotext=no=\nnixos-test=yes=nix (Nix) 2.31.2\n"
             "apt-get=yes=apt 2.7.14 (amd64)\n"
         )
 
-        assert toolchain.absent_tagged(reports) == ("go", "chrome", "pdftotext")
+        assert toolchain.absent_tagged(reports) == ("chrome", "pdftotext")
         assert toolchain.tagged_gap("diphtheria", reports) == (
-            f"diphtheria claims without the tag of every tool it lacks: go -- {GO_REASON}, so "
-            f"those jobs go to a node that has it -- {GO_APT}; chrome -- "
+            "diphtheria claims without the tag of every tool it lacks: chrome -- "
             f"{CHROME_REASON}, so those jobs go to a node that has it -- {CHROME_APT}; "
             f"pdftotext -- {PDFTOTEXT_REASON}, so those jobs go to a node that has it -- "
             f"{PDFTOTEXT_APT}"
@@ -247,7 +238,7 @@ class TestReadiness:
         NixOS generation, not a package manager, would provide the capability."""
         reports = toolchain.parse_probe(
             "ffmpeg=yes=ffmpeg version 6.1.1\nhooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
-            "go=yes=go version go1.27.1 linux/amd64\nchrome=yes=156.0.8078.47\n"
+            "chrome=yes=156.0.8078.47\n"
             "pdftotext=yes=pdftotext version 24.02.0\nnixos-test=no=\n"
             "apt-get=yes=apt 2.7.14 (amd64)\npip=yes=pip 25.2\n"
         )

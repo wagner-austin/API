@@ -88,11 +88,6 @@ route file, pendragon's and serendipity's did not, and none of the three
 interpreters had the check's tools. It is a tool tag like ``ffmpeg``: the
 probe's ``hooks`` line answers present only when the route file exists and
 the interpreter imports every tool the check runs.
-``go`` because MCPs ``rcs-bridge`` is a Go module and no fleet node had go on
-2026-10-05, when the SMS gateway it feeds was found running ahead of the
-server it reads and both host processes had to become fleet projects (MCPs
-board task 1da15750). It is a tool tag like ``ffmpeg``: the probe's ``go``
-line answers present when ``go`` is on the build account's PATH.
 ``chrome`` because MCPs ``web-scraper``'s check launches Playwright's
 channel ``chrome``, the system Google Chrome, in three real-browser cases,
 and diphtheria, a ``cxx`` node without it, failed exactly those three on
@@ -139,8 +134,10 @@ class NodeTag(StrEnum):
     """A capability a project may require of a node.
 
     The dispatch queue's vocabulary CHECK (MCPs migrations 532, 563, 569,
-    570, 571, 615, 622, 639, 648, 668, 707 and 722, narrowed by 873 and
-    widened by 902 and 918) admits exactly these fourteen words.
+    570, 571, 615, 622, 639, 648, 668, 707 and 722, narrowed by 873,
+    widened by 902 and 918 and narrowed by 1080) admits exactly these
+    thirteen words. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
+    e4187d58): its one user, the fleet's only Go module, was retired.
     """
 
     LINUX = "linux"
@@ -152,7 +149,6 @@ class NodeTag(StrEnum):
     STACK = "stack"
     FFMPEG = "ffmpeg"
     HOOKS = "hooks"
-    GO = "go"
     CHROME = "chrome"
     PDFTOTEXT = "pdftotext"
     NIXOS_TEST = "nixos-test"
@@ -179,7 +175,6 @@ CAPABILITY_TAG: Final[dict[Capability, NodeTag]] = {
 TOOL_TAG: Final[dict[str, NodeTag]] = {
     "ffmpeg": NodeTag.FFMPEG,
     "hooks": NodeTag.HOOKS,
-    "go": NodeTag.GO,
     "chrome": NodeTag.CHROME,
     "pdftotext": NodeTag.PDFTOTEXT,
     "nixos-test": NodeTag.NIXOS_TEST,

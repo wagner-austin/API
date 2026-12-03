@@ -20,7 +20,6 @@ from fleet.contracts.check_unit import CHECK_UNIT
 from fleet.contracts.detection import GPU_CDI_DEVICE, TESTDB_CONTAINER
 from fleet.contracts.tagged_tools import (
     CHROME_LINUX_PATH,
-    GO_VERSION_ARGUMENT,
     HOOKS_CHECK_ARGUMENTS,
     HOOKS_CHECK_PROGRAM,
     HOOKS_ROUTE_FILE,
@@ -98,9 +97,7 @@ from fleet.contracts.tagged_tools import (
 #: above.
 #:
 #: ``report``'s THIRD ARGUMENT is what a tool is asked its version with,
-#: ``--version`` unless given: ``go`` has no such flag and answers its usage,
-#: so it is asked :data:`fleet.contracts.tagged_tools.GO_VERSION_ARGUMENT`
-#: (MCPs board task 1da15750), and ``pdftotext`` is asked ``-v``, which
+#: ``--version`` unless given: ``pdftotext`` is asked ``-v``, which
 #: poppler's tools answer with ``pdftotext version 24.02.0`` on diphtheria,
 #: colossus and lavender-wsl (MCPs board task 6dd73ada, 2026-10-11).
 #:
@@ -165,7 +162,6 @@ TOOLCHAIN_PROBE_BODY = (
     "report make make\n"
     "report node node\n"
     "report ffmpeg ffmpeg\n"
-    f"report go go {GO_VERSION_ARGUMENT}\n"
     "report tar tar\n"
     "if command -v cargo > /dev/null 2>&1"
     + "".join(

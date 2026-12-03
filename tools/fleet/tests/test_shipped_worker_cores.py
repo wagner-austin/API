@@ -23,10 +23,10 @@ MCPs/mcp-shared is charged 2 cores a worker too (MCPs board task 5cd7f739).
 Each vitest worker's PDF parsing and coverage, and the browsers its netns
 cases start, run beside it in the dispatch share: 1.1 to 1.6 cores a worker
 in five passing runs. Charged one, it took 4 of lavender's 8 quota cores
-beside MCPs/sms-gateway's check (fleet job 5e3c7b7a), the share was
-throttled 367 s, and two CPU-bound 30 s cases timed out. Charged 2, lavender
-grants it 3 workers, 6 of its 8, so what it books is what it uses: beside it
-MCPs/sms-gateway's minimum of 2 still fits the 2 left, about 6.5 cores of
+beside a since-retired MCPs package's 2-worker check (fleet job 5e3c7b7a),
+the share was throttled 367 s, and two CPU-bound 30 s cases timed out.
+Charged 2, lavender grants it 3 workers, 6 of its 8, so what it books is what
+it uses: beside it a suite with a minimum of 2 still fits the 2 left, about 6.5 cores of
 real use in an 8-core share, and a suite with a minimum of 3 does not;
 serendipity grants it 3 and lenovold affords it 1.
 
@@ -107,12 +107,13 @@ SHARED_CORES_MEASUREMENT = (
     "638s/64s, 979s/97s, 1146s/103s and 1044s/100s: 1.1, 1.1, 1.4, 1.6 and 1.3 cores a "
     "worker, because each vitest worker's PDF parsing, coverage and the netns cases' browsers "
     "run beside it in the dispatch share. Charged one core, fleet job 5e3c7b7a took 4 workers "
-    "on lavender, 4 of its 8-core share, beside MCPs/sms-gateway's check: the share read "
+    "on lavender, 4 of its 8-core share, beside a since-retired MCPs package's 2-worker check: "
+    "the share read "
     "dispatch=913s/150s/throttled:367s, the PDF-parsing files ran 3 to 7 times their sedona "
     "time, and two CPU-bound cases timed out at 30 s (MCPs board task 5cd7f739); colossus at "
     "4 workers read throttled 64 s and 108 s (49126f2e, 87aceade) and serendipity at 6 "
     "throttled 75 s (26273051). Charged 2, lavender grants it 3 workers, 6 of its 8, so a "
-    "check beside it is booked against what it uses: MCPs/sms-gateway's minimum of 2 still "
+    "check beside it is booked against what it uses: a suite with a minimum of 2 still "
     "fits the 2 left, and no suite with a minimum of 3 does."
 )
 
@@ -201,12 +202,12 @@ def test_lavender_places_no_three_worker_suite_beside_the_deploy_rehearsal() -> 
 
 def test_lavender_books_mcp_shared_at_the_cores_its_workers_use() -> None:
     """MCPs board task 5cd7f739: charged one core a worker, MCPs/mcp-shared took
-    4 of lavender's 8 quota cores beside MCPs/sms-gateway (fleet job 5e3c7b7a),
-    using about 6 of them, the share was throttled 367 s and two 30 s cases
-    timed out. Charged 2, it is granted 3 workers booked at 6 cores, so only a
-    suite whose minimum fits the 2 left is placed beside it: MCPs/netfile-mcp,
-    whose row declares the 1 core and minimum of 2 the retired sms-gateway's
-    did (MCPs board task ed6b7418), is."""
+    4 of lavender's 8 quota cores beside a since-retired package's check
+    (fleet job 5e3c7b7a), using about 6 of them, the share was throttled 367 s
+    and two 30 s cases timed out. Charged 2, it is granted 3 workers booked at
+    6 cores, so only a suite whose minimum fits the 2 left is placed beside
+    it: MCPs/netfile-mcp, whose row declares the 1 core and minimum of 2 the
+    retired package's did (MCPs board task ed6b7418), is."""
     workspace = shipped_workspace()
     shared = workspace["projects"]["MCPs/mcp-shared"]
     netfile = workspace["projects"]["MCPs/netfile-mcp"]
