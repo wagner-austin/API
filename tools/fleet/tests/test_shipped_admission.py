@@ -133,7 +133,7 @@ from tests._registry import idle_state, shipped_workspace
 #: it was retired, now MCPs/netfile-mcp's, whose row declares the same 0.5 GB, 2
 #: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
-    "diphtheria": ("MCPs/doc-extract-api", 4),
+    "diphtheria": ("MCPs/execution-egress-diphtheria", 4),
     "lenovold": ("MCPs/netfile-mcp", 2),
     "serendipity": ("MCPs/mcp-shared", 3),
 }
@@ -154,14 +154,11 @@ FLAKE_CORES_MEASUREMENT = (
 #: The suites that need diphtheria's production stack or read what only it
 #: holds, each pinned there, so it checks them and nothing else.
 DIPHTHERIA_PINNED = (
-    "MCPs/doc-extract-api",
     "MCPs/execution-egress-diphtheria",
     "MCPs/execution-netboot-diphtheria",
     "MCPs/execution-served-diphtheria",
-    "MCPs/pg-backup-sidecar",
     "MCPs/phone-device-execution",
     "MCPs/phone-release-execution",
-    "MCPs/transcriber-api",
     "osrs-lab/phone-run",
 )
 
@@ -357,7 +354,14 @@ def test_diphtheria_checks_the_projects_pinned_to_it_and_no_other() -> None:
     }
 
     assert taken == set(DIPHTHERIA_PINNED)
-    for suite in ("MCPs/watcher", "MCPs/mcp-shared", "MCPs/packages/db"):
+    for suite in (
+        "MCPs/watcher",
+        "MCPs/mcp-shared",
+        "MCPs/packages/db",
+        "MCPs/doc-extract-api",
+        "MCPs/transcriber-api",
+        "MCPs/pg-backup-sidecar",
+    ):
         refused = assess(node, idle_state(node), workspace["projects"][suite], node_tags(node))
         assert refused["code"] == FleetErrorCode.NODE_NOT_PINNED
 

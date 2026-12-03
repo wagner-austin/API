@@ -233,10 +233,9 @@ class TestDecodeCapability:
     def test_the_stack_refusal_names_the_network_and_every_image(self) -> None:
         with pytest.raises(
             JSONTypeError,
-            match=r"^stack must be null or the version the node account's docker daemon reports "
-            r"as its ServerVersion while it holds mcp-network and "
-            r"mcps-doc-extract-worker:latest, mcps-transcriber-worker:latest, "
-            r"mcps-pg-backup-sidecar:latest, e\.g\. '29\.8\.1', got True",
+            match=r"^stack must be null or the version the check account's docker daemon reports "
+            r"as its ServerVersion while it holds the network and exact image IDs in the "
+            r"distributor inventory, e\.g\. '29\.8\.1', got True",
         ):
             decode_capability(STACK, True)
 
