@@ -413,6 +413,30 @@ def _with_deadline(loaded: _config.LoadedWorkspace, seconds: int) -> _config.Loa
     return _config.LoadedWorkspace(workspace, loaded.registry, loaded.directory)
 
 
+def _make_interrupted(head: str) -> frozenset[str]:
+    """The lines GNU make 4.4.1 printed for ``slow`` stopped by timeout's group TERM.
+
+    Copied from fleet runs of this Makefile (MCPs board task d79eb023): the
+    recipe's ``Terminated`` line, or, when make's handler loses the race to
+    its own reap (5 of 240 runs on serendipity, 0 of 80 on pendragon,
+    2026-12-03), ``wait: No child processes`` around ``Waiting for unfinished``.
+
+    Args:
+        head: The staged commit.
+
+    Returns:
+        make's three diagnostics for the interrupted recipe.
+    """
+    return frozenset(
+        f"{head} make: *** {said}"
+        for said in (
+            "[Makefile:10: slow] Terminated",
+            "wait: No child processes.  Stop.",
+            "Waiting for unfinished jobs....",
+        )
+    )
+
+
 class TestTheDeadline:
     def test_a_target_outliving_its_deadline_is_stopped_with_timeout_s_status(
         self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
@@ -429,16 +453,19 @@ class TestTheDeadline:
         )
         took = time.monotonic() - began
 
-        # GNU timeout's 124 for a command it stopped with TERM, and make's
-        # line for its interrupted recipe, as both printed on 2026-11-27;
-        # the recipe's last line, ``finished``, never ran.
+        # GNU timeout's 124 for a command it stopped with TERM. Its TERM
+        # reaches make and the recipe's sleep together, so make's report
+        # races its own reap (:func:`_make_interrupted`); ``finished`` never
+        # ran. The failing target's case pins the verbatim pass-through.
         assert status == 124
-        assert printed == [
-            f"{head} started",
-            f"{head} make: *** [Makefile:10: slow] Terminated",
+        assert printed[0] == f"{head} started"
+        assert printed[-1] == (
             f"host target slow of {PROJECT} at {head} on lavender, run {RUN_ID}: "
-            "stopped at its deadline of 1 s (timeout exited 124); retire ended",
-        ]
+            "stopped at its deadline of 1 s (timeout exited 124); retire ended"
+        )
+        interrupted = printed[1:-1]
+        assert interrupted != []
+        assert [line for line in interrupted if line not in _make_interrupted(head)] == []
         assert took < host_target.KILL_AFTER_SECONDS
         assert _kinds(registry) == [FeedKind.LEASED, FeedKind.STAGED, FeedKind.FAILED]
         stage = (tmp_path / "stage").as_posix()
