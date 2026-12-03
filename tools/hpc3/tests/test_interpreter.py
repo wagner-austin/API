@@ -35,7 +35,8 @@ _IMAGE = ImageReference(
     sha256="0cfdd5592a1ab0df1cbe121ae567eb5d75a42f53c619f7c80fdbefaa8144a0e6",
     binds=["/pub/wagnera3"],
 )
-"""The tankpit v2 image as runs/hpc3-tankpit.json registers it."""
+"""The tankpit v2 image as runs/hpc3-tankpit.json registered it until the
+operator archived TankpitBot on 2026-12-02 (MCPs board task 6eca3783)."""
 
 
 def _identity(base_prefix: str, *, on_root: bool) -> InterpreterIdentity:

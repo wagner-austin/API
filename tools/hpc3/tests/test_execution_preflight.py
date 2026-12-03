@@ -9,8 +9,11 @@ No job id is created and no allocation is made, so the case can run on every
 execution pass without spending anything on a shared cluster.
 
 The run is ``runs/execution-preflight.json``: ``python -c pass`` in the
-``tankpit`` project, whose workspace ``runs/hpc3-tankpit.json`` declares the
-free CPU partition and an image. It is a committed document, so
+``coax-drone`` project, whose workspace ``runs/hpc3-coax-drone.json`` declares
+the free CPU partition and an image. It ran in the ``tankpit`` project until
+the operator archived TankpitBot on 2026-12-02 (MCPs board task 6eca3783),
+and coax-drone is the CPU-only project with a pinned image left. It is a
+committed document, so
 ``test_committed_runs`` also resolves it on every ordinary run, where this
 case itself is skipped.
 """
@@ -30,7 +33,7 @@ RUNS: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parent.parent / "ru
 
 #: The verdict line, as the CLI renders the scheduler's answer.
 VERDICT: Final[re.Pattern[str]] = re.compile(
-    r"^OK tankpit\.execution-preflight: would start \S+ on \S+ "
+    r"^OK coax-drone\.execution-preflight: would start \S+ on \S+ "
     r"\(\d+ cpu, free\)$"
 )
 
@@ -40,7 +43,7 @@ def test_the_real_scheduler_admits_the_committed_run(emitted: list[str]) -> None
     code = main(
         [
             "--config",
-            str(RUNS / "hpc3-tankpit.json"),
+            str(RUNS / "hpc3-coax-drone.json"),
             "--run",
             str(RUNS / "execution-preflight.json"),
         ]

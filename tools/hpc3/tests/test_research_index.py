@@ -251,7 +251,7 @@ class TestARegistryThatContradictsItself:
         Args:
             tmp_path: Temporary directory holding two workspace documents.
         """
-        document = (runs_directory() / "hpc3-rusted.json").read_text(encoding="utf-8")
+        document = (runs_directory() / "hpc3-coax-drone.json").read_text(encoding="utf-8")
         for name in ("hpc3-a.json", "hpc3-b.json"):
             (tmp_path / name).write_text(document, encoding="utf-8")
 

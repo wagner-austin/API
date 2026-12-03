@@ -1,5 +1,5 @@
 {
-  "project": "tankpit",
+  "project": "coax-drone",
   "name": "execution-preflight",
   "command": "python -c pass",
   "artifact": null,
