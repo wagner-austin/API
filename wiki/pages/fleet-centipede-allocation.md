@@ -10,6 +10,7 @@ source_paths:
   - tools/fleet/src/fleet/core/capacity.py
   - tools/fleet/src/fleet/contracts/project.py
   - tools/fleet/tests/test_centipede_seven_workers.py
+  - wiki/evidence/centipede-sedona-1796275831-loopback.jsonl
 source_git_blobs:
   "tools/fleet/registry/projects/centipede.json": 7d173edeefe2f3f58f331ee447f73170b71d17b4
   "tools/fleet/registry/machines/sedona.json": b1adca80507a8b8ab1cfe12d84535aa695e6bb20
@@ -17,6 +18,7 @@ source_git_blobs:
   "tools/fleet/src/fleet/core/capacity.py": 0f3b0a62579db13e6d6165093a9e6a7576ee1d6f
   "tools/fleet/src/fleet/contracts/project.py": e3d9a89a9048d34cdbd820b08632f8eb95d55d1b
   "tools/fleet/tests/test_centipede_seven_workers.py": c09f9e1fbad5c2104a9b2d63941ae8e7659eda37
+  "wiki/evidence/centipede-sedona-1796275831-loopback.jsonl": 4d7f2693c5d16ec6243bcbdacb3378819f70b5bd
 fact_checked: "2026-12-03"
 confidence: high
 hubs: [infrastructure]
@@ -43,4 +45,4 @@ The completed check's systemd journal records a final peak of 9,839,984,640 byte
 [^cases]: `tools/fleet/tests/test_centipede_seven_workers.py` § test_sedona_admits_seven_workers_without_discounting_memory and test_lavender_can_grant_seven_remaining_cpu_slots.
 [^red]: [synthesis] Fleet job `a08f3e87-0b27-4e99-87a9-0b3343522082`, API `45400e95adefc8eb00e34e6c66b477bdc5626ca1`; actual transcript `loki:/home/corvis/fleet/stage/logs/tools-fleet-loki-1796274955.log`, read through the six intended failures and final phase footer on 2026-12-03.
 [^experiment]: [synthesis] Fleet job `8b762ca4-9a62-4d5d-936b-29c663d572ef`, submitted by the existing Centipede owner for task `8323859c`; actual transcript `sedona:/home/corvis/fleet/stage/logs/centipede-sedona-1796275831.log`, copied to `/tmp/centipede-sedona-full.log` and independently read on 2026-12-03. The merged table follows the 2,722-case report and precedes the 71-case walks report; phase boundaries are 05:30:40–05:35:05Z. Dispatch creation, claim and completion are 05:30:29.367Z, 05:30:29.600Z and 05:35:09.175Z. Board task `f5126fdd` records the measurement in post `8257789a-f971-46ab-a1f6-a4968e23d589`.
-[^resources]: [synthesis] Sedona system journal for `fleet-centipede-sedona-1796275831-loopback.service`, final `unit_log_resources` record at 2026-12-03T05:35:05Z: `MEMORY_PEAK=9839984640`, `MEMORY_SWAP_PEAK=0`, `CPU_USAGE_NSEC=1706951196000`, wall 263.977 seconds. Independently read on 2026-12-03; retained in `/tmp/centipede-sedona-loopback-journal.txt`, also recorded in board post `8257789a-f971-46ab-a1f6-a4968e23d589`.
+[^resources]: `wiki/evidence/centipede-sedona-1796275831-loopback.jsonl` § final `unit_log_resources` record: `MEMORY_PEAK=9839984640`, `MEMORY_SWAP_PEAK=0`, `CPU_USAGE_NSEC=1706951196000`, wall 263.977 seconds. Original Sedona system journal for `fleet-centipede-sedona-1796275831-loopback.service`, independently read on 2026-12-03 and retained byte-for-byte; SHA-256 `a87e40b8491efdc2e4d1147577a15e789a401e62140e983df09461c4235de0b9` matches `/tmp/centipede-sedona-loopback-journal.txt`.
