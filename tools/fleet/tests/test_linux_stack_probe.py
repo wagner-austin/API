@@ -67,7 +67,7 @@ def run_probe(
         f"  'image inspect --format {{{{.Id}}}} registry.invalid/second:v2')"
         f" echo '{second_id}'; exit {second_status} ;;\n"
         "  'version --format {{.Server.Version}}') echo 29.9.1 ;;\n"
-        '  run\\ *) case "${10}" in\n'
+        '  run\\ *) case "${12}" in\n'
         f"    '{FIRST_ID}') printf '4096\\n' ;;\n"
         f"    '{SECOND_ID}') printf '%s\\n' {shlex.quote(gpu_reading)};"
         f" exit {gpu_status} ;;\n"
@@ -140,7 +140,8 @@ def test_gpu_admission_checks_the_declared_gpu_image_after_a_cpu_image(
         "image inspect --format {{.Id}} registry.invalid/first:v1",
         "image inspect --format {{.Id}} registry.invalid/second:v2",
         "version --format {{.Server.Version}}",
-        f"run --pull=never --rm --network none --gpus all --entrypoint python {SECOND_ID}"
+        "run --label io.corvis.fleet.probe=stack-gpu --pull=never --rm --network none"
+        f" --gpus all --entrypoint python {SECOND_ID}"
         " -m mcp_shared_py.cuda",
     ]
 
@@ -166,9 +167,11 @@ def test_a_later_gpu_runtime_refusal_cannot_be_masked_by_the_first_image(tmp_pat
         "image inspect --format {{.Id}} registry.invalid/first:v1",
         "image inspect --format {{.Id}} registry.invalid/second:v2",
         "version --format {{.Server.Version}}",
-        f"run --pull=never --rm --network none --gpus all --entrypoint python {FIRST_ID}"
+        "run --label io.corvis.fleet.probe=stack-gpu --pull=never --rm --network none"
+        f" --gpus all --entrypoint python {FIRST_ID}"
         " -m mcp_shared_py.cuda",
-        f"run --pull=never --rm --network none --gpus all --entrypoint python {SECOND_ID}"
+        "run --label io.corvis.fleet.probe=stack-gpu --pull=never --rm --network none"
+        f" --gpus all --entrypoint python {SECOND_ID}"
         " -m mcp_shared_py.cuda",
     ]
 
