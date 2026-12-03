@@ -1,6 +1,6 @@
 {
   "worker_ram_gb": 0.5,
-  "minimum_workers": 2,
+  "minimum_workers": 3,
   "mutation_checker": {
     "heap_mb": 900,
     "ram_gb": 1.15,
