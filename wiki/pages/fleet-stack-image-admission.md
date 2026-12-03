@@ -10,6 +10,11 @@ source_paths:
   - tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json
   - tools/fleet/tests/test_linux_stack_probe.py
   - tools/fleet/tests/test_stack_placement.py
+  - tools/fleet/tests/test_resources.py
+  - tools/fleet/src/fleet/core/run_lease.py
+  - tools/fleet/registry/projects/MCPs/mcp-shared.json
+  - tools/fleet/registry/projects/MCPs/packages/db.json
+  - tools/fleet/registry/projects/MCPs/packages/tenant.json
 source_git_blobs:
   tools/fleet/src/fleet/core/linux_stack_probe.py: de7e4819e4d548d1fb24a3caccd3102cad21f5e9
   tools/fleet/src/fleet/core/linux_toolchain_probe.py: 3bfe6f6dd94301238545c2f087d602fd6b4a4256
@@ -18,6 +23,11 @@ source_git_blobs:
   tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: 04021a60ecda5bb20d5c0a520cb99381ba895a94
   tools/fleet/tests/test_linux_stack_probe.py: 5a0cfc9446c5f0ce63daab72619ce5dda6cd369e
   tools/fleet/tests/test_stack_placement.py: caef168da1265cc9b1c3863ab814a3c056a5a860
+  tools/fleet/tests/test_resources.py: 9db493084a21b848d4dd12f0f9524176053a9d9b
+  tools/fleet/src/fleet/core/run_lease.py: 626df23b4d1e621883366d3c97b702fb6ea22982
+  tools/fleet/registry/projects/MCPs/mcp-shared.json: 91be65baec05822d79d8d1f1d26cf75c67f739b2
+  tools/fleet/registry/projects/MCPs/packages/db.json: 46ef93eaf1f9afc36497a2317572dba7a6446791
+  tools/fleet/registry/projects/MCPs/packages/tenant.json: 9c9dab771bed72e7f7d62ab38a6fff3e68a16121
 fact_checked: "2026-12-03"
 confidence: high
 hubs: [infrastructure]
@@ -33,6 +43,19 @@ GPU admission retains the existing host-driver and rootless-container checks. Wh
 
 The document and transcription projects require `testdb`, `cxx`, `stack` and `gpu`; backup requires the first three. All three retain the exclusive `corvis-fleet-testdb` lease and have no node pin. This admits a compatible worker only after its capability readings satisfy the real project declaration.[^placement]
 
+Database reservations follow each suite's declared resources. The required
+`mcp-shared` check declares no test database reservation. Its shipped-registry
+regression constructs the actual leases and writes a real temporary lease
+store for Lavender and Sedona: shared can acquire beside a held `packages/db`
+lease, `packages/tenant` is refused for database contention, and a second
+shared run is refused for project contention. Board task `1bac2117` adds this
+proof for the mutation integration relocation in `1a3911a4`; it changes no
+registry, lease implementation or admission rule and claims no measured
+publication saving. An unpublished probe declaring a shared test database
+reservation failed exactly the two new node cases in fleet job `ff94a8f1`
+(3,793 other tests passed, 100% coverage); that declaration was removed before
+final validation.[^shared-resource]
+
 Command-path tests run the rendered shell and real jq against recording Docker processes, including actual nonzero exits. They cover malformed input, stale IDs, invalid CUDA readings and a later GPU image failing after an earlier one succeeds. These tests establish the probe's admission logic; deployment and successful complete service checks on another worker require separate live evidence. The stronger probe must be rolled only after the distributor delivers images containing the shared CUDA command.[^tests]
 
 [^inventory]: `tools/fleet/src/fleet/core/linux_stack_probe.py:15` — `INVENTORY_FILTER`; `:34` — `STACK_PROBE_BODY` reads the distributor inventory.
@@ -40,3 +63,4 @@ Command-path tests run the rendered shell and real jq against recording Docker p
 [^gpu]: `tools/fleet/src/fleet/core/linux_stack_probe.py` § `stack_gpu_ready` in `STACK_PROBE_BODY` — GPU image selection, shared CUDA command and reading validation; `tools/fleet/src/fleet/core/linux_toolchain_probe.py:78-90` — existing rootless device admission and the added stack requirement.
 [^placement]: `tools/fleet/registry/projects/MCPs/doc-extract-api.json:6-15`, `tools/fleet/registry/projects/MCPs/transcriber-api.json:6-15`, `tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json:6-14` — exclusive resource, required tags and null node; `tools/fleet/tests/test_stack_placement.py:13-45` — real registry and capacity admission, including each missing prerequisite.
 [^tests]: `tools/fleet/tests/test_linux_stack_probe.py` § `run_probe`, `test_gpu_admission_checks_the_declared_gpu_image_after_a_cpu_image`, `test_a_later_gpu_runtime_refusal_cannot_be_masked_by_the_first_image`, and `test_a_device_node_without_a_valid_cuda_measurement_is_not_gpu_ready` — exact command-path acceptance and refusal assertions.
+[^shared-resource]: `tools/fleet/tests/test_resources.py` § test_shipped_shared_suite_does_not_hold_the_database; `tools/fleet/src/fleet/core/run_lease.py` § open_lease and § held_on_node; the shared, database and tenant registry files in source_paths, § exclusive_resources (absent for shared). Negative probe `ff94a8f1-443f-4a0d-9e20-3b8564faf734`, API `5b18d244e3db7bb786759269035766f62a29153f`, retained transcript `sedona:/home/corvis/fleet/stage/logs/tools-fleet-sedona-1796326067.log`, § short test summary info.
