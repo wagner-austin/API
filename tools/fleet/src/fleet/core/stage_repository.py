@@ -174,7 +174,7 @@ def companion_repository_commands(
     it read git: slime's lift check compares its lifted files against
     ``git show HEAD:<path>`` so that an uncommitted edit is not mistaken
     for the code, and a check that runs MCPs' published maketools
-    (hardware-wiki's and metabolomics-dashboard's host-code) archives the
+    (the wiki repository's and metabolomics-dashboard's host-code) archives the
     command from ``../MCPs`` at ``origin/main`` (MCPs board task a8ee9b21).
 
     A REAL CLONE, WITH ITS HISTORY (MCPs board task 2026dfbc). Until then
