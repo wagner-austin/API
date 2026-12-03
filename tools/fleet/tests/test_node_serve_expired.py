@@ -11,8 +11,7 @@ from __future__ import annotations
 
 from concurrent.futures import Future
 
-from hypothesis import example, given
-from hypothesis import strategies as st
+import pytest
 
 from fleet.cli import node_serve
 from tests.conftest import DEMO_NOW, FakeClock, pin_clock
@@ -65,8 +64,7 @@ class DrainingSteps(Steps):
         return int(self.clock.seconds < DEMO_NOW + self.settled_at - 10)
 
 
-@given(drain_polls=st.integers(min_value=3, max_value=25))
-@example(drain_polls=5)
+@pytest.mark.parametrize("drain_polls", range(3, 26))
 def test_expired_serve_hands_over_on_the_poll_after_all_work_drains(drain_polls: int) -> None:
     """The first handover at150s is busy; drainage ends before330s.
 
