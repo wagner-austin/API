@@ -6,12 +6,14 @@ related:
 source_paths:
   - tools/fleet/registry/projects/centipede.json
   - tools/fleet/registry/machines/sedona.json
+  - tools/fleet/registry/machines/lavender.json
   - tools/fleet/src/fleet/core/capacity.py
   - tools/fleet/src/fleet/contracts/project.py
   - tools/fleet/tests/test_centipede_seven_workers.py
 source_git_blobs:
   "tools/fleet/registry/projects/centipede.json": 7d173edeefe2f3f58f331ee447f73170b71d17b4
   "tools/fleet/registry/machines/sedona.json": b1adca80507a8b8ab1cfe12d84535aa695e6bb20
+  "tools/fleet/registry/machines/lavender.json": 07c90002a3ec156656918eaf9c96eafe6445f916
   "tools/fleet/src/fleet/core/capacity.py": 0f3b0a62579db13e6d6165093a9e6a7576ee1d6f
   "tools/fleet/src/fleet/contracts/project.py": e3d9a89a9048d34cdbd820b08632f8eb95d55d1b
   "tools/fleet/tests/test_centipede_seven_workers.py": c09f9e1fbad5c2104a9b2d63941ae8e7659eda37
@@ -26,6 +28,8 @@ The canonical Centipede row sets a seven-worker minimum, a 1.5 GiB charge per wo
 
 Ordinary job memory is workers multiplied by the unchanged charge: seven workers reserve 10.5 GiB and eight reserve 12 GiB. Sedona separately reserves 1.5 GiB for its owner. With otherwise admissible inputs, 12 GiB available therefore meets the seven-worker boundary; values below that boundary do not. The node's quota, current work, pressure, tags and other existing gates still apply.[^memory][^admission]
 
+The minimum also participates in the existing per-job ceiling. Lavender declares 16 logical cores with eight reserved and permits more than one check: its half-share is four, so the ceiling is max(7, 4) = 7. Lowering the minimum therefore also lowers its idle grant from eight to seven under an eight-CPU quota. Sedona can still grant eight at 13.5 GiB available. No node-specific ceiling override is introduced.[^ceiling]
+
 The new cases read the shipped registry and require seven-worker grants at 12.0, 12.62, 12.7, 13.0 and 13.49 GiB available. A separate quota case requires seven workers when one of Lavender's eight CPU slots is occupied. The first run against the old eight-worker declaration failed all six intended assertions, with 3,647 other tests passing and 100% coverage; it completed its check phase in 57 seconds.[^cases][^red]
 
 The full-suite experiment is coordinated with Centipede's existing owner under board task `f5126fdd`. The selected candidate is `97342aac625b3c5df188e2953909f2042e85c1e0`. Its full seven-worker Sedona result is not yet measured. The owner will retain the actual grant, registry revision, complete check duration, final memory peak and coverage; a short diagnostic or partial memory sample does not establish those results.[^experiment]
@@ -33,6 +37,7 @@ The full-suite experiment is coordinated with Centipede's existing owner under b
 [^contract]: `tools/fleet/registry/projects/centipede.json` § minimum_workers, worker_ram_gb, expected_minutes, required_tags, mutation_checker and mutation_runner.
 [^memory]: `tools/fleet/src/fleet/contracts/project.py` § run_ram_gb; `tools/fleet/registry/machines/sedona.json` § budget.reserved_ram_gb. Arithmetic: 7 × 1.5 + 1.5 = 12 GiB; 8 × 1.5 + 1.5 = 13.5 GiB.
 [^admission]: `tools/fleet/src/fleet/core/capacity.py` § assess, quota_room and workers comparison against minimum_workers.
+[^ceiling]: `tools/fleet/src/fleet/core/capacity.py` § job_ceiling and assess; `tools/fleet/registry/machines/lavender.json` § dispatch.logical_cores and dispatch.budget; `tools/fleet/registry/machines/sedona.json` § dispatch.budget. Arithmetic follows the declared minimum, reserved cores and existing share divisor.
 [^cases]: `tools/fleet/tests/test_centipede_seven_workers.py` § test_sedona_admits_seven_workers_without_discounting_memory and test_lavender_can_grant_seven_remaining_cpu_slots.
 [^red]: [synthesis] Fleet job `a08f3e87-0b27-4e99-87a9-0b3343522082`, API `45400e95adefc8eb00e34e6c66b477bdc5626ca1`; actual transcript `loki:/home/corvis/fleet/stage/logs/tools-fleet-loki-1796274955.log`, read through the six intended failures and final phase footer on 2026-12-03.
 [^experiment]: [synthesis] Board task `f5126fdd-6027-4d9e-bcd5-72d8e86da300`, coordinated with `8323859c`; owner message 7710 supplies the pushed candidate after a twelve-case diagnostic, and message 7703 requests the bounded seven-worker experiment with unchanged memory accounting and full-suite deadline.
