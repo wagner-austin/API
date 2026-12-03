@@ -105,8 +105,8 @@ it: `_check-unbudgeted` runs what every half needs first (`venv-check`,
 `lock-check`, `poetry sync`, and the steps that rewrite sources, such as
 `ruff --fix` and `ruff format`), then `concurrent` with targets that need
 nothing from one another, for example the guard, mypy and the suite.
-`make lint` and `make test` keep their own recipes. clients/TankpitBot is
-the first (board task `28e47ae3`): on sedona at `c20080a69` its tests took
+`make lint` and `make test` keep their own recipes. The first was a game
+client archived on 2026-12-02 (board task `28e47ae3`): on sedona at `c20080a69` its tests took
 371 s on four workers after about 154 s of lint, all of it charged.
 
 ## A check verifies the lock; only `lock` writes it
