@@ -79,17 +79,19 @@ def test_gpu_offer_survives_partial_occupancy_without_becoming_launchable(
 
     gate = _gate(loaded, state)
 
-    assert gate["ready"] is not None
-    assert gate["ready"]["fits"] == ("cpu",)
-    assert gate["ready"]["widths"] == (
+    ready = gate["ready"]
+    assert isinstance(ready, dict)
+    assert ready["fits"] == ("cpu",)
+    assert ready["widths"] == (
         {"project": "cpu", "workers": 4}, {"project": "gpu", "workers": 8}
     )
     assert gate["tick"]["fits"] == ("cpu",)
     # Removing the actual occupancy makes the same GPU offer launchable.
     drained: NodeState = {**state, "live": LiveLoad(runs=0, workers=0, cores=0, ram_gb=0.0)}
     after = _gate(loaded, drained)
-    assert after["ready"] is not None
-    assert after["ready"]["fits"] == ("cpu", "gpu")
+    after_ready = after["ready"]
+    assert isinstance(after_ready, dict)
+    assert after_ready["fits"] == ("cpu", "gpu")
 
 
 @pytest.mark.parametrize("reason", ["memory", "quota", "pin", "tag", "lease"])
@@ -99,7 +101,7 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
     loaded = _workspace(tmp_path)
     node = loaded.workspace["nodes"]["lavender"]
     state: NodeState = {
-        **idle_state(node, free_ram_gb=10.0 if reason == "memory" else 24.0),
+        **idle_state(node, free_ram_gb=12.0 if reason == "memory" else 24.0),
         "check_cpu_quota": 6.0 if reason == "quota" else 8.0,
     }
     if reason == "pin":
@@ -114,6 +116,7 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
 
     gate = _gate(loaded, state, gpu=reason != "tag")
 
-    assert gate["ready"] is not None
-    assert gate["ready"]["fits"] == ("cpu",)
-    assert gate["ready"]["widths"] == ({"project": "cpu", "workers": 4},)
+    ready = gate["ready"]
+    assert isinstance(ready, dict)
+    assert ready["fits"] == ("cpu",)
+    assert ready["widths"] == ({"project": "cpu", "workers": 4},)
