@@ -7,8 +7,8 @@ name: packages
 # 2026-09-04, exactly two of those targets were executed by CI:
 # services/turkic-api and clients/NavProbe. libs/platform_core appeared in
 # turkic-api's path filter, but only as a TRIGGER for turkic-api's suite; its
-# own 875 tests ran nowhere, and neither did tools/hpc3's 1381 nor
-# clients/TankpitBot's 6938.
+# own 875 tests ran nowhere, and neither did tools/hpc3's 1381 nor the 6938
+# of a game client since archived.
 #
 # That is the incident recorded in navprobe.yml's own header, unresolved:
 # "The lesson had been encoded for one service rather than as a habit, so the
@@ -88,13 +88,13 @@ on:
 # `<name>-${{ github.ref }}` names their unit of work exactly and cancelling a
 # superseded run is right. This workflow fans out over forty-odd INDEPENDENT
 # packages, so a branch-keyed group made every package share one cancellation:
-# a push touching libs/platform_core cancelled the in-flight job for
-# clients/RustedWarfareBot, which it supersedes in no sense at all.
+# a push touching libs/platform_core cancelled the in-flight job for a game
+# client (archived since), which it superseded in no sense at all.
 #
 # That biased against SLOW jobs specifically -- a thirty-second job finishes
 # between pushes and a six-minute one does not -- so the packages most worth a
 # verdict were the ones that never reported. Measured 2026-09-06/07: three
-# RustedWarfareBot verdicts destroyed, one of them 53 seconds after starting.
+# of that client's verdicts destroyed, one of them 53 seconds after starting.
 #
 # It cannot be fixed here. `concurrency` at workflow level admits only the
 # github, inputs and vars contexts; `matrix` is available ONLY at
@@ -218,7 +218,7 @@ jobs:
     # hosted CPU runner those are 28 failures that look like defects and are
     # actually the machine.
     #
-    # clients/RustedWarfareBot left it 2026-10-02 (board task 4f228608). It
+    # A game client (archived 2026-12-02) left it 2026-10-02 (board task 4f228608). It
     # was the pool's first member, because its suite digested the REAL
     # licensed game jar, which can never enter this public repo, its caches
     # or a GitHub-hosted VM, and a step linked the operator's tree from
@@ -325,8 +325,8 @@ jobs:
       # points at the OTHER install's venv -- which exists on the same box,
       # so it runs, minus this workspace's `rw_bot`: ModuleNotFoundError in
       # every collected module, coverage 4.21%, and a red that looks like a
-      # missing test suite. Measured 2026-09-07/08 on
-      # clients/RustedWarfareBot: 8/8 green on lavender-wsl, 6/6 red on
+      # missing test suite. Measured 2026-09-07/08 on a game client since
+      # archived: 8/8 green on lavender-wsl, 6/6 red on
       # lavender-wsl-2, same cache key, the log's rootdir under api-2 with
       # its interpreter under api-1. Same failure class as the
       # `target-cpu=native` incident above: a key that doesn't cover
