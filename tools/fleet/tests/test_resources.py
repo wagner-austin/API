@@ -20,8 +20,8 @@ from fleet.cli import _config, preflight, run
 from fleet.contracts.lease import Lease, contends, decode_lease, encode_lease
 from fleet.contracts.project import decode_project_config
 from fleet.contracts.resources import contended, decode_names
-from fleet.core import _test_hooks, leases, records, staging
-from tests._registry import write_registry
+from fleet.core import _test_hooks, leases, records, run_lease, staging
+from tests._registry import shipped_workspace, write_registry
 from tests.conftest import (
     DEMO_NOW,
     DEMO_PROJECT,
@@ -63,6 +63,62 @@ def _lease(*, resources: tuple[str, ...], node: str = "lavender") -> Lease:
         expires_unix=DEMO_NOW + 600,
         resources=resources,
     )
+
+
+@pytest.mark.parametrize("node", ["lavender", "sedona"])
+def test_shipped_shared_suite_does_not_hold_the_database(tmp_path: pathlib.Path, node: str) -> None:
+    """Required mutation integration lives in shared, not the database suite.
+
+    Board task 1bac2117 verifies relocation task 1a3911a4 against the actual
+    shipped declarations and real lease store. Database consumers still
+    exclude one another, and a shared run still protects its own project.
+    """
+    workspace = shipped_workspace()
+    projects = workspace["projects"]
+    names = ("MCPs/packages/db", "MCPs/mcp-shared", "MCPs/packages/tenant")
+    database, shared, other_database = (
+        run_lease.open_lease(
+            node=node,
+            project=name,
+            run_id=f"{node}-{name}",
+            agent="resource-contract",
+            session_id="resource-contract",
+            plan=projects[name],
+            window_seconds=600,
+            node_local=workspace["node_local_resources"],
+            now_unix=DEMO_NOW,
+        )
+        for name in names
+    )
+    # Expected obligations come from the resource ownership contract, not
+    # the decoder: only actual DB consumers claim the node's test database.
+    assert shared["resources"] == ()
+    assert database["resources"] == (f"corvis-fleet-testdb@{node}",)
+    assert other_database["resources"] == database["resources"]
+    path = tmp_path / "leases.json"
+    _test_hooks.now = FakeClock(DEMO_NOW)
+    leases.acquire(path, database, now_unix=DEMO_NOW)
+    assert run_lease.held_on_node(
+        path,
+        node=node,
+        names=names[1:],
+        projects=projects,
+        node_local=workspace["node_local_resources"],
+    ) == (names[2],)
+    leases.acquire(path, shared, now_unix=DEMO_NOW)
+    assert leases.find_by_run(path, run_id=shared["run_id"], now_unix=DEMO_NOW) == shared
+    with pytest.raises(AppError) as database_refusal:
+        leases.acquire(path, other_database, now_unix=DEMO_NOW)
+    assert database_refusal.value.code is FleetErrorCode.RESOURCE_HELD
+    duplicate = shared.copy()
+    duplicate["run_id"] = f"{node}-shared-second"
+    with pytest.raises(AppError) as project_refusal:
+        leases.acquire(path, duplicate, now_unix=DEMO_NOW)
+    assert project_refusal.value.code is FleetErrorCode.LEASE_HELD
+    assert leases.held_leases(path, now_unix=DEMO_NOW) == (database, shared)
+    leases.release(path, run_id=database["run_id"], now_unix=DEMO_NOW)
+    leases.release(path, run_id=shared["run_id"], now_unix=DEMO_NOW)
+    assert leases.held_leases(path, now_unix=DEMO_NOW) == ()
 
 
 class TestDecoding:
