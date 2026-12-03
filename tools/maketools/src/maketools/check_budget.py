@@ -114,6 +114,30 @@ def exceeds_budget(charged: timedelta) -> bool:
     return charged > timedelta(seconds=BUDGET_SECONDS)
 
 
+def charged_seconds(charged: timedelta) -> int:
+    """A check's charged time in the whole seconds every line prints, rounded up.
+
+    Rounded up, so the number a reader and the fleet see gives the verdict
+    the exact time gives: it is past :data:`BUDGET_SECONDS` exactly when
+    :func:`exceeds_budget` is true. Truncated, a check its deadline stopped
+    0.3 s past the budget printed "took 300s, over the 300s budget by 0s",
+    and the fleet's results table refuses an exceeded budget whose seconds
+    do not pass its bound (MCPs packages/db migration 957,
+    ``fleet_dispatch_results_budget_seconds``): lavender's runner failed to
+    report Centipede's stopped check four times on 2026-12-03 (board task
+    02d73619).
+
+    Args:
+        charged: The time the budget counts.
+
+    Returns:
+        Its seconds, a fraction counted as a whole second. Floor division
+        of the negated time, negated back, rounds up in exact integer
+        microseconds, where a float of the seconds would not.
+    """
+    return -(-charged // timedelta(seconds=1))
+
+
 def spend(
     *, started: datetime, asked: datetime, acquired: datetime, finished: datetime
 ) -> CheckSpend:
@@ -166,7 +190,7 @@ def verdict_lines(package: str, charged: timedelta, split: str) -> list[str]:
     Returns:
         One line within budget; a loud block naming the time past it.
     """
-    seconds = int(charged.total_seconds())
+    seconds = charged_seconds(charged)
     if not exceeds_budget(charged):
         return [f"CHECK BUDGET: {package} took {seconds}s of {BUDGET_SECONDS}s ({split})."]
     return [
