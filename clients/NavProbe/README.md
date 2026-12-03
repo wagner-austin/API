@@ -282,7 +282,7 @@ per-world perturbation at 5. What survives both is the shape, not the number.
 make check          # lint + test (the gate)
 make lint           # guard + ruff + mypy over src, tests, scripts
 make test           # pytest + coverage, 100% statements and branches
-make install        # poetry install
+make install        # poetry sync
 ```
 
 Strictness matches the rest of the monorepo: mypy strict with

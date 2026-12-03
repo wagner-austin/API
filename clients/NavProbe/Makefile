@@ -13,20 +13,20 @@ help:
 	@echo "  make check                       lint + test (the gate)"
 	@echo "  make lint                        guard + ruff + mypy over src, tests, scripts"
 	@echo "  make test                        pytest + coverage (100% statements and branches)"
-	@echo "  make install                     poetry install"
+	@echo "  make install                     poetry sync"
 	@echo ""
 
 install:
 	@echo "=== install"
 	$(MAKETOOLS) lock-check
-	poetry install --no-cache --with dev
+	poetry sync --no-cache --with dev
 	@echo "[install] done"
 
 lint:
 	@echo "=== lint"
 	$(MAKETOOLS) venv-check
 	$(MAKETOOLS) lock-check
-	poetry install --no-cache --with dev
+	poetry sync --no-cache --with dev
 	@echo "  -- guard"
 	poetry run python -m scripts.guard
 	@echo "  -- ruff check + format"
@@ -43,7 +43,7 @@ lint:
 test:
 	@echo "=== test"
 	$(MAKETOOLS) lock-check
-	poetry install --no-cache --with dev
+	poetry sync --no-cache --with dev
 	$(MAKETOOLS) test
 	@echo "[test] passed"
 
