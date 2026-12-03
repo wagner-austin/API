@@ -12,7 +12,7 @@
 ## Hubs
 
 [Services](hubs/services.md) -- the FastAPI ML/NLP/media services (Model-Trainer, transcript, covenant-radar, grandma, github-stats, opportunity-radar) (22 pages)
-[Clients](hubs/clients.md) -- TankpitBot and RustedWarfareBot, plus NavProbe, which is a simulator-determinism instrument rather than a user-facing client (1 page, cross-listed from infrastructure; TankpitBot, RustedWarfareBot and NavProbe each maintain their own dedicated wiki under `clients/<name>/wiki/`, which is why this hub stays thin by design)
+[Clients](hubs/clients.md) -- NavProbe, a simulator-determinism instrument rather than a user-facing client; the game clients TankpitBot and RustedWarfareBot were archived on 2026-12-02 (1 page, cross-listed from infrastructure; NavProbe maintains its own dedicated wiki under `clients/NavProbe/wiki/`, which is why this hub stays thin by design)
 [Libs](hubs/libs.md) -- shared platform_* libraries, domain libraries, evaluation contracts and the focused WRDS research pages (53 pages)
 [Infrastructure](hubs/infrastructure.md) -- docker-compose, Traefik, Redis/RQ, PostgreSQL, monorepo build + test + lint conventions, run-comparability env, runner listener isolation, runner job trees and the on-host runner audit, the battery refusal and the nixos-test tag, the egress refusal, the hub's tunnel route to loki, which API packages are used (10 pages; cluster submission is NOT here — `tools/hpc3` keeps its own wiki, see below)
 
@@ -27,8 +27,8 @@ They are registered and searchable by slug through `wiki_search_query`.
   and staging identity, job arrays, node-local scratch, triage, ledger
   closures, budgets). Registered 2026-09-02. If your question is "how do I
   run this on the cluster, and what will it cost", start there, not here.
-- **`tankpitbot` / `navprobe` / `rustedwarfarebot`** — under
-  `clients/<name>/wiki/`, which is why the Clients hub here stays thin.
+- **`navprobe`** — under `clients/NavProbe/wiki/`, which is why the
+  Clients hub here stays thin.
 
 ## How this works
 
