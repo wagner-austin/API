@@ -152,7 +152,7 @@ class TestTheInventoryIsDerived:
         assert shim_paths(tmp_path) == [package / "scripts" / "guard.py"]
 
     def test_a_deeper_copy_of_a_package_tree_is_not_a_package(self, tmp_path: Path) -> None:
-        """`clients/RustedWarfareBot/runs` holds ~180 staged copies of a
+        """A game client archived on 2026-12-02 held ~180 staged copies of a
         package tree that were shipped to a cluster. They are run inputs, and
         a recursive walk would demand the canonical shim of every one."""
         staged = tmp_path / "clients" / "bot" / "runs" / "sweep-1" / "payload"

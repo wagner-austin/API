@@ -1,7 +1,7 @@
 """Code kept for an old caller is refused for every package at once.
 
-The rule this replaces lived in ``clients/TankpitBot/scripts/shim_rules.py``
-and was called by nothing but its own test, so it protected one package out of
+The rule this replaces lived in a game client's own ``scripts/shim_rules.py``
+(the client was archived on 2026-12-02) and was called by nothing but its own test, so it protected one package out of
 forty-four. The other forty-three had accumulated exactly what it bans: five
 re-export modules in ``handwriting-ai``, and one each in ``grandma-api``,
 ``platform_calendar`` and ``github-stats-api``, every one carrying a comment

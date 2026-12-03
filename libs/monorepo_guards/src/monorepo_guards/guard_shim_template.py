@@ -85,7 +85,8 @@ Whether the guard passes on THIS package's real files is not asked here.
 ``make lint`` asks it, running ``python -m scripts.guard`` with no arguments
 before the tests start, and a case that asked it again ran the whole guard a
 second time inside the suite, under the coverage tracer: 176 s on one worker
-of clients/TankpitBot's fleet check on 2026-10-05 (MCPs board task 46934cd6).
+of a since-archived game client's fleet check on 2026-10-05 (MCPs board task
+46934cd6).
 """
 
 from __future__ import annotations

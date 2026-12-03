@@ -58,7 +58,7 @@ SHIM_SEGMENTS = ("scripts", "guard.py")
 _PACKAGE_DEPTH = "*/*"
 """Packages sit exactly two levels down: ``libs/x``, ``services/x``, and so on.
 
-Deliberately not a recursive walk. ``clients/RustedWarfareBot/runs`` holds
+Deliberately not a recursive walk. A game client archived on 2026-12-02 held
 roughly a hundred and eighty staged copies of a package tree, each with its
 own ``scripts/guard.py``; those are run inputs that were shipped to a cluster,
 not packages in this repository, and a recursive glob would demand this

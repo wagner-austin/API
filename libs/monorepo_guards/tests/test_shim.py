@@ -110,7 +110,7 @@ class TestRunGuard:
         assert written.endswith(f"{shim.EXIT_CODE_PREFIX}0\n")
 
     def test_verbose_reports_a_failing_code_too(self, tmp_path: Path) -> None:
-        """Ported from TankpitBot. The verbose line has to carry the failure,
+        """Ported from an archived game client's guard. The verbose line has to carry the failure,
         not just the success -- it is what a caller parses to learn which."""
         bad = tmp_path / "src" / "bad.py"
         bad.parent.mkdir(parents=True)
