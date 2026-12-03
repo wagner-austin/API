@@ -1431,10 +1431,19 @@ browser suite draws in Chromium (MCPs board task 2a06915d):
 
 ```json
 "centipede": {
-  "worker_ram_gb": 1.5, "minimum_workers": 4, "expected_minutes": 90,
+  "worker_ram_gb": 1.5, "minimum_workers": 8, "expected_minutes": 5,
   "required_tags": ["gpu"]
 }
 ```
+
+The eight-worker minimum reserves 12 GB for the ordinary browser check and
+uses Lavender's eight available dispatch CPUs as one allocation. Admission
+still refuses a grant that would exceed a node's CPU quota, owner reservation
+or free memory. The five-minute estimate describes the required check; the
+execution lease retains its separate slack for setup. Optional mutation keeps
+its separately measured checker and runner memory. These resource settings
+do not prove a candidate finishes within five minutes: the complete check's
+elapsed time and coverage decide that (MCPs board task 36042b1c).
 
 **A node never declares tags.** Its tags are DERIVED from the two measured
 fields it already carries: `platform` gives `linux`, and a `gpu`
