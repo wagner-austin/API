@@ -90,8 +90,11 @@ def test_every_package_with_a_check_is_declared_or_excused() -> None:
     # 2026-11-01, which left 47, and archiving data-bank-api the same day
     # (MCPs board task a9566810) left 46. Retiring
     # clients/TankpitBot-colossus-execution on 2026-11-04, whose subject went
-    # with colossus's reinstall (MCPs board task f19d66a5), left 45.
-    assert len(checkable) >= 45
+    # with colossus's reinstall (MCPs board task f19d66a5), left 45. Archiving
+    # the game bots on 2026-12-02 took clients/TankpitBot,
+    # clients/TankpitBot-execution and clients/RustedWarfareBot out (MCPs
+    # board task 6eca3783, test claim 63b216f3), which left 42.
+    assert len(checkable) >= 42
 
 
 def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None:
@@ -115,8 +118,9 @@ def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None
     # 47 after the archive of MCPs board task a276f973 on 2026-11-01, 46
     # once data-bank-api followed it the same day (MCPs board task a9566810),
     # and 45 once clients/TankpitBot-colossus-execution was retired on
-    # 2026-11-04 (MCPs board task f19d66a5).
-    assert len(declared) >= 45
+    # 2026-11-04 (MCPs board task f19d66a5), and 41 once the game bots' four
+    # rows left on 2026-12-02 (MCPs board task 6eca3783, test claim 3a3ac2d2).
+    assert len(declared) >= 41
 
 
 def test_every_excuse_names_a_package_that_still_needs_one() -> None:

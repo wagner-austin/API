@@ -410,21 +410,25 @@ class TestTheStagedTreeItself:
     """
 
     def test_the_tree_holds_every_package_s_manifest_and_guard_shim(self) -> None:
-        """``libs/monorepo_guards`` asserts at least thirty-nine package roots
+        """``libs/monorepo_guards`` asserts at least thirty-seven package roots
         and no unshimmed package, over the whole monorepo. If a scope ever
         stops carrying the shape, that package fails on a node and this says
         why. The floor was forty until data-bank-api was archived on
-        2026-11-01 (MCPs board task a9566810)."""
+        2026-11-01 (MCPs board task a9566810), and thirty-nine until the game
+        bots clients/TankpitBot and clients/RustedWarfareBot were archived on
+        2026-12-02 (MCPs board task 6eca3783, test claim 70944ee8)."""
         manifests = list(REPO_ROOT.glob("*/*/pyproject.toml"))
         shims = list(REPO_ROOT.glob("*/*/scripts/guard.py"))
 
-        assert len(manifests) >= 39
-        assert len(shims) >= 39
+        assert len(manifests) >= 37
+        assert len(shims) >= 37
 
     def test_the_tree_holds_the_workflows_that_package_parses(self) -> None:
+        # Six until tankpitbot.yml left with clients/TankpitBot on 2026-12-02
+        # (MCPs board task 6eca3783, test claim 180bffef).
         workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml"))
 
-        assert len(workflows) > 5
+        assert len(workflows) >= 5
 
     def test_the_tree_holds_the_build_files_every_makefile_reaches_for(self) -> None:
         """Neither is a poetry path dependency, and every project's Makefile
