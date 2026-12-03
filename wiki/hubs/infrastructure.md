@@ -24,4 +24,6 @@ The cross-service platform that makes the monorepo run — Redis (queues + RQ), 
 
 [Native memory receipts for fleet checks](../pages/fleet-check-memory-receipts.md) -- original-unit journal collection before close, exact receipt identity and explicit historical recovery
 
+[Stack image admission](../pages/fleet-stack-image-admission.md) -- one distributor inventory, exact image and network checks, real GPU device access and capability-based placement with database leases retained
+
 <!-- Add pages here as they're written. Format: [Title](../pages/<slug>.md) -- one-line description -->
