@@ -139,15 +139,17 @@ adopted the shared one.
 Five wikis carry this machine's ML/HPC knowledge and they are **not**
 interchangeable. Route by what the claim is evidence *about*, not by what
 project you happen to be sitting in. All five are searchable through the
-corvis MCP tools (`wiki_search_query`, `wiki_search_list_wikis`).
+corvis MCP tools (`wiki_search_query`, `wiki_search_list_wikis`). The
+research wikis (`tech`, `personal`, `me` and five more) are folders of the
+one repository at `~/PROJECTS/wiki` (`wagner-austin/wiki`).
 
 | slug | tree | takes |
 |---|---|---|
-| `tech` | `~/PROJECTS/tech-wiki` | Third-party library and spec internals, read from primary source. LightGBM's histogram path, GPT-2's transposed `c_proj`, MEMIT's residual spread. Contract: `html-sha256` — every claim pinned to a sha256'd capture under `sources/`. |
-| `personal` | `~/PROJECTS/wiki` | The published literature and this wiki's own measurements. Papers get a page with an archived PDF; so do determinism measurements taken on this stack. Contract: `pdf-corvis`. |
+| `tech` | `~/PROJECTS/wiki/tech` | Third-party library and spec internals, read from primary source. LightGBM's histogram path, GPT-2's transposed `c_proj`, MEMIT's residual spread. Contract: `html-sha256` — every claim pinned to a sha256'd capture under `sources/`. |
+| `personal` | `~/PROJECTS/wiki/personal` | The published literature and this wiki's own measurements. Papers get a page with an archived PDF; so do determinism measurements taken on this stack. Contract: `pdf-corvis`. |
 | `api-codebase` | `wiki/` (this repo) | What THIS repo's code does and why — the ClearGBM program record, service architecture, cross-service context. Contract: `code-paths`. |
 | `hpc3` | `tools/hpc3/wiki/` | Cluster facts and the hpc3 package's design record: partitions, billing, images, staging, triage, budgets. Contract: `code-paths`. |
-| `me` | `~/PROJECTS/me-wiki` | Recruiter-facing narrative only. Never the place a technical finding lands first. Contract: `external-urls`. |
+| `me` | `~/PROJECTS/wiki/me` | Recruiter-facing narrative only. Never the place a technical finding lands first. Contract: `external-urls`. |
 
 The clients keep their own `code-paths` wikis under `clients/<name>/wiki/`
 (`tankpitbot`, `navprobe`, `rustedwarfarebot`) — that is why the `Clients`
