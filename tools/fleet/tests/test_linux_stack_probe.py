@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 import subprocess
 from pathlib import Path
 
@@ -38,6 +39,7 @@ def run_probe(
     second_id: str = SECOND_ID,
     second_status: int = 0,
     gpu_status: int | None = None,
+    gpu_reading: str = "4096",
 ) -> tuple[str, str]:
     """Run the actual shell and jq, with a recording Docker executable.
 
@@ -47,6 +49,7 @@ def run_probe(
         second_id: Independent daemon reading for the second image.
         second_status: Actual process exit for the second image inspection.
         gpu_status: Run GPU admission with this real process exit, or leave it unasked.
+        gpu_reading: Independent stdout of the image's CUDA measurement command.
 
     Returns:
         Exact probe output and the complete Docker command log.
@@ -64,10 +67,11 @@ def run_probe(
         f"  'image inspect --format {{{{.Id}}}} registry.invalid/second:v2')"
         f" echo '{second_id}'; exit {second_status} ;;\n"
         "  'version --format {{.Server.Version}}') echo 29.9.1 ;;\n"
-        f"  'run --pull=never --rm --network none --gpus all --entrypoint sh {FIRST_ID}"
-        " -c test -c /dev/nvidiactl') exit 0 ;;\n"
-        f"  'run --pull=never --rm --network none --gpus all --entrypoint sh {SECOND_ID}"
-        f" -c test -c /dev/nvidiactl') exit {gpu_status} ;;\n"
+        "  run\\ *) case \"${10}\" in\n"
+        f"    '{FIRST_ID}') printf '4096\\n' ;;\n"
+        f"    '{SECOND_ID}') printf '%s\\n' {shlex.quote(gpu_reading)};"
+        f" exit {gpu_status} ;;\n"
+        "    *) exit 19 ;; esac ;;\n"
         "  *) exit 19 ;;\n"
         "esac\n",
         encoding="utf-8",
@@ -167,6 +171,17 @@ def test_a_later_gpu_runtime_refusal_cannot_be_masked_by_the_first_image(tmp_pat
         f"run --pull=never --rm --network none --gpus all --entrypoint sh {SECOND_ID}"
         " -c test -c /dev/nvidiactl",
     ]
+
+
+@pytest.mark.parametrize(
+    "reading", ["", "0", "00", "04096", "-1", "1.5", "4096\n42", "banner\n4096", " 4096"]
+)
+def test_a_device_node_without_a_valid_cuda_measurement_is_not_gpu_ready(
+    tmp_path: Path, reading: str
+) -> None:
+    """Device exposure alone cannot attest the image's CUDA runtime."""
+    output, _calls = run_probe(tmp_path, inventory_text(), gpu_status=0, gpu_reading=reading)
+    assert output == "stack=yes=29.9.1\ngpu=no\ncontinued\n"
 
 
 @pytest.mark.parametrize(
