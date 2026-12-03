@@ -3,7 +3,7 @@
 The roster (:mod:`fleet.contracts.runners`) always said which runners a host
 carries and which assets their jobs need. This block says what the machine
 must hold beyond a fleet worker before any runner can register on it: the
-packages only its CI jobs call (ffmpeg, go, poppler, ...) and the disk its
+packages only its CI jobs call (ffmpeg, poppler, ...) and the disk its
 root may use. A runner host is a fleet worker on NixOS, installed by the
 netboot from MCPs ``fleet-mcp/nixos``, whose worker configuration is the one
 source of its docker, GPU driver and toolchain, its Python among them, so
@@ -218,7 +218,7 @@ def decode_host_base(value: JSONValue) -> HostBase:
         JSONTypeError: If the value is not an object, a field is missing or
             mistyped, no package is declared, or one is not a plain nixpkgs
             attribute name. The capability tags the runner jobs need
-            (ffmpeg, go, pdftotext) are packages a fleet worker does not
+            (ffmpeg, pdftotext) are packages a fleet worker does not
             carry, so a base with none describes a host those jobs would
             fail on.
     """

@@ -308,7 +308,7 @@ class TestDecodeNodeTag:
         with pytest.raises(
             JSONTypeError,
             match=r"^t must be one of linux, gpu, testdb, rust, cxx, docker, stack, ffmpeg, "
-            r"hooks, go, chrome, pdftotext, nixos-test, netns, got 'podman'; .* a Rust or C\+\+ "
+            r"hooks, chrome, pdftotext, nixos-test, netns, got 'podman'; .* a Rust or C\+\+ "
             r"toolchain, the execution suite's rootless Docker daemon, the corvis compose stack, "
             r"a rootlesskit namespace a check can nest its own in, "
             r"or a tool, the hooks check's environment, Google Chrome or NixOS VM-test support "

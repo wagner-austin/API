@@ -16,7 +16,7 @@ linux, loki included since it returned as a linux machine for its NixOS
 install (MCPs board task 7d7ea0e9), and every project that ever required
 windows (:data:`FORMERLY_WINDOWS` and :data:`LINUX_PROJECTS`) is granted
 workers by an enabled node, idle with memory to spare. A tool tag (ffmpeg,
-chrome, hooks, go, pdftotext) is one no declaration holds; a runner adds it
+chrome, hooks, pdftotext, nixos-test) is one no declaration holds; a runner adds it
 on the tick its probe finds the tool, so it is counted here as present and
 the project's fleet check is what shows a node has it.
 """
