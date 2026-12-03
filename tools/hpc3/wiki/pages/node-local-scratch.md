@@ -22,7 +22,7 @@ source_git_blobs:
 provenance:
   - "probe job 55675199 on hpc3-l18-04, 2026-09-01"
   - "rusted engine log champion-s2707 (ab48-v7), 2026-09-01"
-  - "clients/RustedWarfareBot src/rw_bot/harness/campaign.py@member_command (outside this workspaceRoot)"
+  - "clients/RustedWarfareBot src/rw_bot/harness/campaign.py@member_command at the tag archive/2026-12-02-game-bots (outside this workspaceRoot; the bot was archived)"
   - "login-i17, 2026-09-30 23:40Z: /proc/<pid>/task/*/wchan of a hung apptainer exec showed __IBVSocket_waitForRecvCompletionEvent (D) in syscall 262, newfstatat; board task 465689f5"
   - "login-i15, 2026-10-28T06:07Z: PID 2581254 stat of /pub/wagnera3/envs/cleargbm/bin/python waited in D state, IBVSocket_waitForRecvCompletionEvent, syscall 332 (statx); board task eadd19d5"
   - "login-i15, 2026-10-28: PID 2810355 writing the synthetic benchmark entrypoint waited in D state, FhgfsOps_revalidateIntent; dfsquotas reported 342.16 GiB of 1.00 TiB and 564.45k of 8.00M chunk files"

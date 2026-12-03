@@ -13,7 +13,6 @@ source_paths:
   - "src/hpc3/core/preflight.py"
   - "src/hpc3/contracts/project.py"
   - "src/hpc3/cli/image_capture.py"
-  - "specs/tankpit-image.json"
 source_git_blobs:
   "src/hpc3/clusters/hpc3.py": "ab26dc348ecfa27716bc6d0bf2f08e359c2676b6"
   "src/hpc3/core/bootstrap.py": "4b8e0a34981b22430f8465bdafe040a579db03b7"
@@ -24,8 +23,8 @@ source_git_blobs:
   "src/hpc3/core/preflight.py": "940f3f7520a93221b6718b3310e0eaa651f96465"
   "src/hpc3/contracts/project.py": "15b3d07f26da9ce297998d980b67ce47103b466b"
   "src/hpc3/cli/image_capture.py": "a1156a46c02c71fc42a56c885a1709eb28b9acc7"
-  "specs/tankpit-image.json": "c3a092ed8c92c034037ccd48cab524951d8d072e"
 provenance:
+  - "specs/tankpit-image.json at the tag archive/2026-12-02-game-bots (blob c3a092ed8c92c034037ccd48cab524951d8d072e), removed from this workspace when the operator archived TankpitBot on 2026-12-02 (MCPs board task 6eca3783)"
   - "module -t avail python on hpc3 login-i15, 2026-09-03: python/2.7.17, 3.8.0, 3.10.2, 3.14.3"
   - "/usr/bin/python3 -V on hpc3 login-i15, 2026-09-03: Python 3.9.25; which python3.11 finds nothing"
   - "module -t avail | grep conda on hpc3 login-i15, 2026-09-03: anaconda/{2020.07,2021.11,2022.05,2024.06,2025.12}, miniconda3/{23.5.2,24.9.2}, mamba/{24.3.0,26.1.0}, bioconda/4.8.3"
@@ -197,9 +196,9 @@ re-capture has to start from an environment `hpc3-bootstrap` built.[^unrepaired]
 [^pyvenv]: The frontmatter provenance reading of `/pub/wagnera3/envs/tankpit/pyvenv.cfg` on 2026-09-03, which recorded its `home` and `version`; the file's other lines were not recorded. A re-read over ssh at 2026-11-05T02:32Z did not reach the cluster, so this stays a dated observation.
 [^edge]: `src/hpc3/core/preflight.py:48` `check_env_path`, which still proves only that the directory exists; footnote 8 records the removed pin-only `verify_env_packages`.
 [^version]: `src/hpc3/core/interpreter.py:104` `split_identity` reads `major.minor` on every probe; `src/hpc3/core/bootstrap.py:81` `check_identity` is the one comparison (`BOOTSTRAP_PYTHON_MISMATCH`); `src/hpc3/contracts/project.py:35` `ProjectConfig` declares no interpreter version.
-[^unrepaired]: `specs/tankpit-image.json`, `labels`, `org.corvis.env-source` = `/pub/wagnera3/envs/tankpit`; `src/hpc3/cli/image_capture.py:280` `main`, which calls `probe_environment` before it writes the spec, so `ENV_INTERPRETER_BORROWED` stops it first.
+[^unrepaired]: `specs/tankpit-image.json` at the tag `archive/2026-12-02-game-bots`, `labels`, `org.corvis.env-source` = `/pub/wagnera3/envs/tankpit`; `src/hpc3/cli/image_capture.py:280` `main`, which calls `probe_environment` before it writes the spec, so `ENV_INTERPRETER_BORROWED` stops it first.
 [^1]: `module -t avail python`, `/usr/bin/python3 -V` and `which python3.11`, run over SSH on hpc3 login-i15 at 2026-09-03 19:58 UTC. Output verbatim: `python/2.7.17`, `python/3.8.0`, `python/3.10.2`, `python/3.14.3`; `Python 3.9.25`; `no python3.11 in (/opt/rcic/bin:/usr/share/Modules/bin:/usr/local/bin:/usr/bin:...)`.
-[^2]: The `python = "^3.11"` line in each of `clients/TankpitBot/pyproject.toml`, `clients/RustedWarfareBot/pyproject.toml`, `services/Model-Trainer/pyproject.toml`, `libs/platform_core/pyproject.toml` and `tools/hpc3/pyproject.toml`, read 2026-09-03.
+[^2]: The `python = "^3.11"` line in each of `clients/TankpitBot/pyproject.toml`, `clients/RustedWarfareBot/pyproject.toml`, `services/Model-Trainer/pyproject.toml`, `libs/platform_core/pyproject.toml` and `tools/hpc3/pyproject.toml`, read 2026-09-03; the two bots' files are at the tag `archive/2026-12-02-game-bots` since they were archived.
 [^3]: `module -t avail 2>&1 | grep -i -E "conda|mamba|miniforge|anaconda"` on hpc3 login-i15 at 2026-09-03 20:12 UTC, returning the eleven modules listed above. The same host's `module -t avail python` (footnote 1, fourteen minutes earlier) lists none of them, which is why searching by the obvious name answers "no 3.11".
 [^4]: `for e in /pub/wagnera3/envs/*/; do "$e/bin/python" -V; done` on hpc3 login-i15 at 2026-09-03 20:11 UTC: `/pub/wagnera3/envs/abl-pinned/`, `/pub/wagnera3/envs/cleargbm/` and `/pub/wagnera3/envs/tankpit/` each report `Python 3.11.16`. The first two carry `/pub/wagnera3/envs/<name>/conda-meta/`; the third does not, and is a venv (see below).
 [^5]: Both greps were empty when measured on 2026-09-03 before the command existed: `grep -n "3\.11\|python_version\|module load\|module avail" README.md` and `grep -n -i bootstrap README.md`. The README's "Onboarding a project that does not exist yet" block and its `hpc3-bootstrap` row in the command table were added the same day, in the commit that added the command.
