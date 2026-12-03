@@ -66,7 +66,7 @@ def test_unknown_selection_refuses_before_reading_upstream_or_writing(tmp_path: 
     before = encode_lift_lock(_lock("0"))
     lock_file = tmp_path / LIFT_LOCK_NAME
     lock_file.write_text(before, encoding="utf-8")
-    with pytest.raises(AppError, match="undeclared lift paths: unknown.py"):
+    with pytest.raises(AppError, match=r"undeclared lift paths: unknown\.py"):
         refresh_lifts(tmp_path, tmp_path / "absent", "HEAD", ["unknown.py"])
     assert lock_file.read_text(encoding="utf-8") == before
 
@@ -81,7 +81,7 @@ def test_an_absent_selected_source_does_not_partially_write_earlier_files(tmp_pa
     )
     before = encode_lift_lock(lock)
     (package / LIFT_LOCK_NAME).write_text(before, encoding="utf-8")
-    with pytest.raises(AppError, match="holds no missing.py"):
+    with pytest.raises(AppError, match=r"holds no missing\.py"):
         refresh_lifts(package, mcps, commit)
     assert not (package / "src").exists()
     assert (package / LIFT_LOCK_NAME).read_text(encoding="utf-8") == before
