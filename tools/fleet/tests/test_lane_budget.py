@@ -80,3 +80,28 @@ def test_native_finalization_cannot_keep_a_premature_success(tmp_path: Path, end
         result.read_text(encoding="utf-8")
         == {"timeout": "3\n", "missing": "125\n", "complete": "0\n"}[ending]
     )
+
+
+@pytest.mark.parametrize("native_result", ["exit-code", "resources"])
+@pytest.mark.parametrize("recipe_result", [0, 7])
+def test_failed_native_stop_cannot_preserve_successful_recipe(
+    tmp_path: Path, native_result: str, recipe_result: int
+) -> None:
+    result = tmp_path / names.RESULT_NAME
+    result.write_text(f"{recipe_result}\n", encoding="utf-8")
+    Path(receipt_path(str(tmp_path))).write_text("125000000 300\n", encoding="utf-8")
+    script = unit_end_script(target=str(tmp_path), unit="fleet-test", prologue=PROLOGUE)
+    run = subprocess.run(
+        ["sh", "-eu", "-c", script],
+        env={**config_test_hooks.get_environment(), "SERVICE_RESULT": native_result},
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=10,
+    )
+    assert run.returncode == 0, run.stderr
+    assert result.read_text(encoding="utf-8") == ("125\n" if recipe_result == 0 else "7\n")
+    if recipe_result == 0:
+        assert Path(names.log_path(str(tmp_path))).read_text(encoding="utf-8") == (
+            f"FLEET_LANE_FINALIZATION_FAILED: native unit result {native_result}\n"
+        )
