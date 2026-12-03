@@ -3,8 +3,8 @@
 EVERY COMMIT NAMES ITS TASK (MCPs board task 691b0067), and a deploy ships
 only what was run (465689f5). This repository's commit-msg and pre-push
 hooks and its Makefile's gates ask MCPs' maketools, and the same file,
-byte for byte, does it in API, corvis-stick and slime. MCPs is the
-checkout beside this one, and
+byte for byte, does it in API, chat, corvis-stick, metabolomics-dashboard
+and wiki. MCPs is the checkout beside this one, and
 its working tree is shared: other sessions' uncommitted edits sit in it,
 and it moves forward only when the fleet deploys a clean hub, so on a given
 day it can lack the command or carry an uncommitted edit to it. A gate read
@@ -18,6 +18,12 @@ MCPs' repository is named with ``--git-dir``, never ``-C``: inside a hook
 git exports GIT_DIR for the repository being committed or pushed, and
 GIT_DIR outranks ``-C``, so ``git -C ../MCPs archive`` read this repository
 and found no packages/maketools (measured, on the hook's first real commit).
+
+THE STOP BESIDE IT (MCPs board task 02d73619). maketools imports
+packages/process-stop from beside its own ``src``, so that package's
+scripts and source are extracted with it. ``git archive`` refuses a path
+the ref lacks, and an origin/main from before that package existed lacks
+both, so each is named only where ``git ls-tree`` finds it at origin/main.
 
 WHY PYTHON AND NOT SH. This was a sh script until a deploy ran it from a
 PowerShell-launched make: on Windows every recipe runs under PowerShell
@@ -54,6 +60,27 @@ MCPS = REPO.parent / "MCPs"
 #: The launcher inside the extracted package.
 LAUNCHER = Path("packages", "maketools", "scripts", "run.py")
 
+#: The process stop's tracked paths the launcher imports from beside maketools.
+STOP_PATHS = ("packages/process-stop/scripts", "packages/process-stop/src")
+
+
+def refused(stderr: bytes, command: str) -> int:
+    """Report that origin/main could not supply the command.
+
+    Args:
+        stderr: What git said.
+        command: The command that did not run.
+
+    Returns:
+        1, which refuses whatever called this.
+    """
+    sys.stderr.write(stderr.decode("utf-8", errors="replace"))
+    sys.stderr.write(
+        f"published-maketools: {MCPS} has no origin/main carrying packages/maketools, "
+        f"so {command} did not run and what called it is refused\n"
+    )
+    return 1
+
 
 def main(arguments: list[str]) -> int:
     """Extract MCPs' published maketools and run one command with it.
@@ -68,25 +95,30 @@ def main(arguments: list[str]) -> int:
     if not arguments:
         sys.stderr.write("published-maketools: usage: published_maketools.py <command> [args...]\n")
         return 2
+    git_dir = f"--git-dir={MCPS / '.git'}"
+    listed = subprocess.run(
+        ["git", git_dir, "ls-tree", "--name-only", "origin/main", "--", *STOP_PATHS],
+        capture_output=True,
+        check=False,
+    )
+    if listed.returncode != 0:
+        return refused(listed.stderr, arguments[0])
+    held = listed.stdout.decode("utf-8").splitlines()
     archived = subprocess.run(
         [
             "git",
-            f"--git-dir={MCPS / '.git'}",
+            git_dir,
             "archive",
             "--format=zip",
             "origin/main",
             "packages/maketools",
+            *(path for path in STOP_PATHS if path in held),
         ],
         capture_output=True,
         check=False,
     )
     if archived.returncode != 0:
-        sys.stderr.write(archived.stderr.decode("utf-8", errors="replace"))
-        sys.stderr.write(
-            f"published-maketools: {MCPS} has no origin/main carrying packages/maketools, "
-            f"so {arguments[0]} did not run and what called it is refused\n"
-        )
-        return 1
+        return refused(archived.stderr, arguments[0])
     with tempfile.TemporaryDirectory(prefix="published-maketools-") as extract:
         with zipfile.ZipFile(io.BytesIO(archived.stdout)) as archive:
             archive.extractall(extract)
