@@ -10,6 +10,7 @@
     "sessions"
   ],
   "standby": [],
+  "operatorClaude": false,
   "ledger_observer": "fleet-arm",
   "tailnetIp": "100.104.15.118",
   "reachKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC4Pf/KNHEl/qIJFVr9+JSw0ZumsjlgNjSBbwlvjpTkE corvis@lacrymal sessions duty host",

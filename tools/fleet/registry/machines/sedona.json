@@ -7,6 +7,7 @@
   "disabledUntil": null,
   "duties": [],
   "standby": [],
+  "operatorClaude": false,
   "ledger_observer": "fleet-arm",
   "tailnetIp": "100.116.255.0",
   "reachKey": null,

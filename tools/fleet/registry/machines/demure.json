@@ -7,6 +7,7 @@
   "disabledUntil": null,
   "duties": [],
   "standby": [],
+  "operatorClaude": true,
   "ledger_observer": "fleet-arm",
   "tailnetIp": "100.77.206.124",
   "reachKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN7vdFI7kxS138lB8qPVqgM3YPkiDCoK3mp/OdEA8a3F corvis@demure stack server",

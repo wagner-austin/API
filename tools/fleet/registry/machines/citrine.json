@@ -10,6 +10,7 @@
     "storage"
   ],
   "standby": [],
+  "operatorClaude": false,
   "ledger_observer": "fleet-arm",
   "tailnetIp": "100.110.35.206",
   "reachKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHJS1TpJeEJCiEWL7lqytCBN9Dcxpl2lECQlUswenF/E corvis@citrine duty host",

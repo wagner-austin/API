@@ -9,6 +9,7 @@
     "devices"
   ],
   "standby": [],
+  "operatorClaude": false,
   "ledger_observer": "fleet-arm",
   "tailnetIp": "100.119.95.50",
   "reachKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHoLsl1JQAe3FE/QsOfx8XpcOrEGI5NOtce5aADvRwnP corvis@diphtheria fleet hub",
