@@ -70,6 +70,18 @@ def _layout(parent: Path, *, published: bool) -> Path:
     launcher.parent.mkdir(parents=True)
     _git(parent / "MCPs", "init", "--quiet")
     launcher.write_text(PUBLISHED, encoding="utf-8")
+    # This boundary recorder represents the shared published bootstrap. Its
+    # real exporter and novel transitive dependencies are exercised in MCPs'
+    # test_tooling_consumer.py; here the shipped consumer must choose it.
+    (launcher.parent / "published.py").write_text(
+        "import pathlib, sys\n"
+        "assert sys.flags.isolated == 1 and sys.flags.no_site == 1\n"
+        "root = pathlib.Path(sys.argv[1]).parent\n"
+        "(root / 'bootstrapped').write_text(sys.argv[2])\n"
+        "sys.argv = [sys.argv[0], *sys.argv[3:]]\n" + PUBLISHED,
+        encoding="utf-8",
+    )
+    (launcher.parent / "export.py").write_text("# Required seed companion.\n", encoding="utf-8")
     _git(parent / "MCPs", "add", ".")
     _git(parent / "MCPs", "commit", "--quiet", "--message", "the published launcher")
     if published:
@@ -149,3 +161,22 @@ def test_it_refuses_a_call_naming_no_command(tmp_path: Path) -> None:
         "published-maketools: usage: published_maketools.py <command> [args...]\n"
     )
     assert finished.returncode == 2
+
+
+def test_installed_consumer_selects_the_shared_bootstrap_at_one_exact_commit(tmp_path: Path) -> None:
+    repo = _layout(tmp_path, published=True)
+    mcps = tmp_path / "MCPs"
+    commit = subprocess.run(
+        ["git", "rev-parse", "refs/remotes/origin/main"],
+        cwd=mcps,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=PROBE_WALL_SECONDS,
+    ).stdout.strip()
+    finished = _run(repo, {"PYTHONPATH": "/cannot-supply-the-bootstrap"}, "command", "7")
+    assert finished.returncode == 7
+    assert finished.stdout == "published command 7\n"
+    assert finished.stderr == ""
+    assert (mcps / "bootstrapped").is_file()
+    assert (mcps / "bootstrapped").read_text(encoding="utf-8") == commit
