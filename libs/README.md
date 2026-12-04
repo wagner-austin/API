@@ -14,13 +14,8 @@ Shared Python libraries for the monorepo. Each library is a standalone Poetry pa
 | [platform-ml](./platform_ml) | ML artifacts, manifests, device selection, explainers (SHAP, permutation, gradient) | platform-core, shap, torch |
 | [platform-workers](./platform_workers) | Redis/RQ background job processing | platform-core, redis, rq |
 | [cleargbm](./cleargbm) | From-scratch interpretable gradient boosting (pure stdlib) | None |
-| [platform-calendar](./platform_calendar) | Google Calendar API for competition deadlines | platform-core |
-| [platform-codebase](./platform_codebase) | Codebase capability detection and profiling | platform-core |
-| [platform-devpost](./platform_devpost) | Devpost hackathon discovery + capability matching | platform-core, platform-codebase, httpx2 |
-| [platform-kaggle](./platform_kaggle) | Kaggle competition discovery + capability matching | platform-core, platform-codebase, kaggle |
-| [platform-stt](./platform_stt) | Speech-to-text with Whisper, chunking, language detection | platform-core, numpy, openai, fasttext-wheel |
 
-instrument_io, platform_discord, platform_email, platform_music and procart were archived on 2026-11-01 and live on at the tag `archive/api-packages-2026-11-01`.
+instrument_io, platform_discord, platform_email, platform_music and procart were archived on 2026-11-01 and live on at the tag `archive/api-packages-2026-11-01`. The calendar, codebase, Devpost, Kaggle, language-identification, speech-to-text and translation libraries were archived on 2026-12-04 with the services that used them (MCPs board task e990a28b) and live on at the tag `archive/2026-12-02-api-second-wave`.
 
 ## Design Principles
 
