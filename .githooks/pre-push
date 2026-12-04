@@ -88,7 +88,7 @@ ZERO="0000000000000000000000000000000000000000"
 # it pushes the tip as refs/heads/pushed-tests/<tip> and deletes that ref
 # once the job closes. Both pushes run this hook, and running pushed-tests
 # over them stages the tip again without end: on 2026-10-21 a push of
-# services/grandma-api's docker case nested about 45 processes deep, one
+# a speech service's docker case (archived 2026-12-04) nested about 45 processes deep, one
 # level every 4.5 s, until they were killed by pid. 94d23062 gave MCPs'
 # .husky/pre-push this exit and this hook none. maketools' push-staging
 # decides it exactly: the ref must be named after the very commit it
