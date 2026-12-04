@@ -57,11 +57,6 @@ class RequiredTool(TypedDict):
     uninstall: dict[str, str]
 
 
-#: The route file a node's Claude Code hooks reach the board through, under
-#: the build account's home: what MCPs ``packages/claude-hooks``
-#: ``install-hooks-node.py`` writes, and what that package's live suites read.
-HOOKS_ROUTE_FILE: Final = (".claude", "corvis-hooks.json")
-
 #: The distributions MCPs ``packages/claude-hooks``'s make check runs on the
 #: system interpreter: ruff and mypy for its lint, pytest with pytest-xdist,
 #: pytest-cov and coverage for its suites, and pytest-timeout, which its
@@ -203,9 +198,8 @@ TAGGED_TOOLS: Final[tuple[RequiredTool, ...]] = (
     RequiredTool(
         name="hooks",
         reason=(
-            "MCPs packages/claude-hooks's check runs on the system interpreter with its tools "
-            "and reaches the board through ~/.claude/corvis-hooks.json, which only "
-            "install-hooks-node.py writes, with the key the operator chose for the node"
+            "MCPs packages/claude-hooks's check runs on the system interpreter with its tools, "
+            "its live cases on a disposable board the testdb tag provides"
         ),
         install={
             "pip": "python -m pip install --user " + " ".join(HOOKS_CHECK_PACKAGES),
@@ -257,7 +251,6 @@ __all__ = [
     "HOOKS_CHECK_ARGUMENTS",
     "HOOKS_CHECK_PACKAGES",
     "HOOKS_CHECK_PROGRAM",
-    "HOOKS_ROUTE_FILE",
     "KVM_DEVICE",
     "NIXOS_TEST_FEATURES",
     "NIXOS_TEST_PROGRAM",

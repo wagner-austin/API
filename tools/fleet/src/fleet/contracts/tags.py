@@ -81,13 +81,14 @@ lavender by name on 2026-11-02 (MCPs board task c33e4c11), and when lavender
 hung after a reboot on 2026-11-19 no node could claim it while seven others
 carried ffmpeg, so it requires this tag instead (MCPs board task a717fd3d).
 ``hooks`` because MCPs ``packages/claude-hooks``'s check runs its suites on
-the system interpreter, as Claude Code runs the hooks, and its live cases
-reach the board through the build account's ``~/.claude/corvis-hooks.json``.
-Measured 2026-10-02 (MCPs board task ec895824): sedona's account carried that
-route file, pendragon's and serendipity's did not, and none of the three
+the system interpreter, as Claude Code runs the hooks. Measured 2026-10-02
+(MCPs board task ec895824): none of sedona's, pendragon's or serendipity's
 interpreters had the check's tools. It is a tool tag like ``ffmpeg``: the
-probe's ``hooks`` line answers present only when the route file exists and
-the interpreter imports every tool the check runs.
+probe's ``hooks`` line answers the interpreter's version only when it
+imports every tool the check runs at its pinned version. It asked for the
+build account's ``~/.claude/corvis-hooks.json`` too until MCPs board task
+fd0a92fe moved the check's live cases onto a disposable board, which the
+``testdb`` tag provides, so a node runs it whatever the roster places there.
 ``chrome`` because MCPs ``web-scraper``'s check launches Playwright's
 channel ``chrome``, the system Google Chrome, in three real-browser cases,
 and diphtheria, a ``cxx`` node without it, failed exactly those three on
