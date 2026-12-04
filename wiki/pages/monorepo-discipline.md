@@ -5,6 +5,7 @@ related:
   - "[[platform-workers-rq-pattern]]"
 source_paths:
   - tools/fleet/src/fleet/core/lane_budget.py
+  - tools/fleet/src/fleet/core/run_summary.py
   - tools/fleet/src/fleet/core/linux_unit_end.py
   - tools/fleet/src/fleet/core/run_registry.py
   - tools/fleet/src/fleet/core/check_figures.py
@@ -18,12 +19,13 @@ source_paths:
   - libs/monorepo_guards
   - README.md
 source_git_blobs:
-  "tools/fleet/src/fleet/core/lane_budget.py": ee528f6bdc967f9c8503342be20be85141d11091
+  "tools/fleet/src/fleet/core/lane_budget.py": 57ca25617eb4a878fe3002fb15f0c43ac3f56259
+  "tools/fleet/src/fleet/core/run_summary.py": c12d2f8a1a68cda14f3f99ee24119d68a74a8dd6
   "tools/fleet/src/fleet/core/linux_unit_end.py": 47006d9649f73293a7f24aabfcf671def3fd6caa
   "tools/fleet/src/fleet/core/run_registry.py": ba1a678a98c5d734c734bc31f6c48df76a307321
   "tools/fleet/src/fleet/core/check_figures.py": 126f8659ffbbf5ef140b968d2e14e04cf53496ef
   "tools/fleet/tests/test_lane_budget.py": 4abcc65d20380044751a1265d484c498e5220199
-  "tools/fleet/tests/test_lane_budget_native.py": 5be48b1e7b0860d7a6667e484559c8c201d15d38
+  "tools/fleet/tests/test_lane_budget_native.py": fbd905407fc5e51f4d93ad14d84b27188f2863ef
   "tools/maketools/src/maketools/budget_run.py": df8a39d0cf3fc9a4ad9ec0a296f89a0ea055d44d
   "tools/maketools/src/maketools/lift.py": 5c1e7d251fd8a8d9f6c8732c3789888e3d9ab863
   "tools/maketools/tests/test_lift_selection.py": 5fc42ef71d31b13ad73eac3484376b5e7c259c32
@@ -92,7 +94,7 @@ API’s `check-budget` arms the shared MCPs deadline before running the required
 
 The shared files are byte-for-byte lifts. Each `lift-lock.json` entry records its own upstream commit and content digest. Use `lift-refresh <mcps> <revision> [PATH...]` to advance selected local paths; omitting paths advances every entry. Selection preserves every unselected file’s bytes, digest and revision, and every selected source is read before any file is written. Unknown selected paths are refused. This lets the deadline implementation advance without silently changing the optional mutation implementation.[^selective-lifts]
 
-For a Linux fleet job, the outer native unit also starts its budget before installation, workspace preparation and the recipe. Its stopping callback reads the service manager's monotonic active timestamps into a separate receipt, and records a timeout before process cleanup. The collector appends that receipt after recipe output; the last native frame supersedes the shorter inner make verdict. An explicit missing receipt cannot fall back to that inner verdict. Timeout overrides a premature success. A successful recipe without a native receipt or with a failed native ending becomes a machinery failure; an existing recipe failure remains failed. The duration and threshold use the existing shared maketools budget functions rather than a second rounding rule. This source contract requires the matching MCPs helper to be installed before the API runner is rolled; its source alone is not evidence of delivery or of every lane finishing within five minutes.[^native-lane]
+For a Linux fleet job, the outer native unit also starts its budget before installation, workspace preparation and the recipe. Its stopping callback reads the service manager's monotonic active timestamps into a separate receipt, and records a timeout before process cleanup. After those receipts, a timed-out unit also prints the phases its build spent, read from the transcript's own phase lines up to the instant the stop began (MCPs board task ea0b4bdf). Without that line, a stopped run recorded no phase, because its summary line is printed only after the recipe returns. The collector appends that receipt after recipe output; the last native frame supersedes the shorter inner make verdict. An explicit missing receipt cannot fall back to that inner verdict. Timeout overrides a premature success. A successful recipe without a native receipt or with a failed native ending becomes a machinery failure; an existing recipe failure remains failed. The duration and threshold use the existing shared maketools budget functions rather than a second rounding rule. This source contract requires the matching MCPs helper to be installed before the API runner is rolled; its source alone is not evidence of delivery or of every lane finishing within five minutes.[^native-lane]
 
 [^1]: [README.md](../../README.md) `:156-157` — verbatim: "**Type Safety**: mypy strict mode, zero `Any` types, zero `cast`, zero `type: ignore`" and "**Test Coverage**: 100% statement + branch coverage enforced". **Quote corrected 2026-08-05:** this footnote previously read "Type Safety: mypy strict mode, zero `Any` types. 100% Test Coverage: Statements and branches" and cited a "§ Services table" it does not come from. Neither half matched the file — the Type Safety line has since been extended with `zero cast, zero type: ignore`, and the coverage line was reworded, so the string "100% Test Coverage" appears nowhere in README.md. Re-read from the file rather than repinned.
 [^2]: Verified 2026-07-31 by sweeping every `pyproject.toml` at depth ≤ 2 under `libs/` and `services/`: 36 of 36 declared `strict = true`. Re-swept 2026-11-01 after the day's archives took thirteen packages out: 23 of 23 declare it. `libs/covenant_ml/pyproject.toml:44,49-52` is representative — `strict = true` plus `disallow_any_unimported`, `disallow_any_expr`, `disallow_any_decorated`, and `disallow_any_explicit` all `true`, which is what makes an explicit `Any` a failure rather than a warning.
@@ -102,4 +104,4 @@ For a Linux fleet job, the outer native unit also starts its budget before insta
 
 [^runtime-deadline]: `tools/maketools/src/maketools/budget_run.py` § run_check_budget; `tools/maketools/tests/test_budget_deadline_real.py` § test_deadline_receipt_fails_and_stops_a_detached_term_ignoring_descendant and § test_real_checks_ending_before_deadline_keep_their_make_outcome.
 [^selective-lifts]: `tools/maketools/src/maketools/lift.py` § LiftEntry and § refresh_lifts; `tools/maketools/tests/test_lift_selection.py` § test_selected_refresh_preserves_unselected_bytes_hash_and_revision, § test_unknown_selection_refuses_before_reading_upstream_or_writing and § test_an_absent_selected_source_does_not_partially_write_earlier_files.
-[^native-lane]: `tools/fleet/src/fleet/core/lane_budget.py` § stopping_script, tail_line and read_lane_budget; `tools/fleet/src/fleet/core/run_registry.py` § stopping_script; `tools/fleet/src/fleet/core/linux_unit_end.py` § unit_end_script; `tools/fleet/src/fleet/core/check_figures.py` § read_budget_reading; `tools/fleet/tests/test_lane_budget.py` § test_required_preparation_and_rehearsal_time_cannot_disappear and test_native_finalization_cannot_keep_a_premature_success; `tools/fleet/tests/test_lane_budget_native.py` § test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup.
+[^native-lane]: `tools/fleet/src/fleet/core/lane_budget.py` § stopping_script, tail_line and read_lane_budget; `tools/fleet/src/fleet/core/run_summary.py` § the module docstring, sh_stop_phases_lines and read_run_summary; `tools/fleet/src/fleet/core/run_registry.py` § stopping_script; `tools/fleet/src/fleet/core/linux_unit_end.py` § unit_end_script; `tools/fleet/src/fleet/core/check_figures.py` § read_budget_reading; `tools/fleet/tests/test_lane_budget.py` § test_required_preparation_and_rehearsal_time_cannot_disappear and test_native_finalization_cannot_keep_a_premature_success; `tools/fleet/tests/test_lane_budget_native.py` § test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup.
