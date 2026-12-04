@@ -103,9 +103,9 @@ def test_every_hook_launches_python_by_the_one_choice_python_sh_makes_before_it(
 def test_published_maketools_runs_origin_main_reading_no_environment() -> None:
     text = (ROOT / ".githooks" / "published_maketools.py").read_text(encoding="utf-8")
     lines = [line.strip() for line in text.splitlines()]
-    assert (
-        '("git", f"--git-dir={git_dir}", "rev-parse", "--verify", "origin/main^{commit}"),' in lines
-    )
+    assert lines.count(
+        '("git", f"--git-dir={git_dir}", "rev-parse", "--verify", "origin/main^{commit}"),'
+    ) == 1
     bootstrap_arguments = [
         '"git",',
         'f"--git-dir={git_dir}",',
@@ -114,7 +114,7 @@ def test_published_maketools_runs_origin_main_reading_no_environment() -> None:
     ]
     start = lines.index('f"{revision}:packages/maketools/scripts/{name}",') - 3
     assert lines[start : start + len(bootstrap_arguments)] == bootstrap_arguments
-    assert 'for name in ("published.py", "export.py"):' in lines
+    assert lines.count('for name in ("published.py", "export.py"):') == 1
     # Extraction belongs to the pinned shared bootstrap; this consumer
     # cannot introduce its own extraction or environment-dependent path.
     assert "tarfile" not in text
