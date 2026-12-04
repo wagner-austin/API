@@ -2,11 +2,12 @@
 
 WHY THIS EXISTS. Forty-three packages in this monorepo carry a ``check``
 target, and until 2026-09-04 exactly TWO of them had that target run by CI --
-``services/turkic-api`` and ``clients/NavProbe``. ``libs/platform_core``
-appeared in a workflow path filter, but only as a TRIGGER for turkic-api's
-suite; its own 875 tests ran nowhere. That is the same shape as the incident
-recorded in the header of ``navprobe.yml``: a gate that sat unrun because
-nothing executed it, discovered only when somebody finally looked.
+``services/turkic-api`` and a probe client, both since archived.
+``libs/platform_core`` appeared in a workflow path filter, but only as a
+TRIGGER for turkic-api's suite; its own 875 tests ran nowhere. That is the
+same shape as the incident the probe client's own workflow header recorded:
+a gate that sat unrun because nothing executed it, discovered only when
+somebody finally looked.
 
 One workflow with a matrix covers all forty-three, but a matrix cannot be
 path-filtered per entry -- so this computes the entry list instead.
@@ -272,9 +273,8 @@ def torch_carriers(packages: list[str], repo: pathlib.Path) -> list[str]:
     day a package gains or loses a torch dependency; this derives the set
     from the same manifests the selection graph already reads.
 
-    Transitive on purpose: ``libs/platform_langid`` pins torch itself, and
-    ``services/grandma-api`` carries it only through a path dependency --
-    both venvs weigh the same.
+    Transitive on purpose: a package that carries torch only through a path
+    dependency weighs the same as the library that pins it.
 
     Args:
         packages: Every gated package.
