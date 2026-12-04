@@ -24,8 +24,20 @@ include ../../scripts/make/shell.mk
 # files and to the registry's steps. data-bank-api, music-wrapped-api,
 # qr-api and turkic-api left with their packages, archived on 2026-11-01
 # (MCPs board task a276f973).
-.PHONY: lint test check _check-unbudgeted image-github-stats-api image-grandma-api \
-	image-opportunity-radar-api image-transcript-api
+#
+# The deploy case's one subject is now the fixture service this directory
+# holds (Dockerfile, docker-compose.yml; MCPs board task e990a28b), since
+# API's second wave archives the four services below and the services left
+# each reserve a GPU the rootless daemon has no runtime for. Their four
+# targets stay only until the fleet's rolled registry names the fixture's
+# step, and leave with the services.
+.PHONY: lint test check _check-unbudgeted image-deploy-fixture image-github-stats-api \
+	image-grandma-api image-opportunity-radar-api image-transcript-api
+
+# The fixture's build prints its steps: the verdict's steps= reads each
+# step's seconds off them (API tools/fleet build_steps.py).
+image-deploy-fixture:
+	docker build --progress plain --file ../../tools/maketools-execution/Dockerfile ../..
 
 image-github-stats-api:
 	docker build --quiet --file ../../services/github-stats-api/Dockerfile ../..

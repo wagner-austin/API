@@ -1,0 +1,30 @@
+# The fixture service tools/maketools' deploy case deploys (MCPs board task
+# e990a28b): the shape of a service's compose file under services/, with the
+# fixed container name, host port, env file, restart policy and external
+# network that tools/maketools/tests/execution/service-entry.override.yml
+# takes away or renames for the run. It is never deployed outside that case.
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: tools/maketools-execution/Dockerfile
+    container_name: deploy-fixture-api
+    env_file:
+      - .env
+    ports:
+      - "8099:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8000/"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+    networks:
+      - platform-network
+
+networks:
+  platform-network:
+    name: platform-network
+    external: true
