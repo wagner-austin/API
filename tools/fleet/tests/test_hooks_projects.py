@@ -6,9 +6,10 @@ directory, because the hooks also ran on the Windows hub and the fleet's
 Windows nodes; on 2026-10-25 the operator ruled "so no windows shit then
 ok", and the Windows project left the registry. This decodes the real
 registry to require exactly one project over the directory, on Linux,
-carrying ``hooks`` (the route file and the pinned tools the check runs on)
-and nothing that would isolate the build from the account whose route file
-the live suites read. It declares ``base_branch`` main (MCPs board task
+carrying ``hooks`` (the system interpreter with the pinned tools the check
+runs on; since MCPs board task fd0a92fe no route file, because every live
+case runs on the disposable board below and every suite under an empty
+scratch home). It declares ``base_branch`` main (MCPs board task
 9c456c33): the package's check runs the mutation step, which measures what
 the commit adds against ``refs/remotes/origin/main``, and fleet job
 cda32861 refused it ``MUTATION_BASE_UNAVAILABLE`` while the entry declared

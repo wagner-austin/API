@@ -50,7 +50,16 @@ these nodes a second check fits the core pool and still pushes both past the
   against 202 to 287 s at 4 workers on colossus and lavender and 106 to
   163 s at 7 and 8 on sedona and lacrymal, so the suite declares a minimum
   of 4, the fewest a measured run fitted the budget at, and lenovold
-  refuses it.
+  refuses it. Nor MCPs/packages/claude-hooks-linux (MCPs board task
+  fd0a92fe): the hooks tag stopped asking for a route file only lacrymal
+  held, so lenovold took the lane for the first time on 2026-12-04, at the
+  2 workers its cores afford against the minimum of 2 the lane declared,
+  and fleet job 7f08690b was stopped at 301 s of 300 (install 5 s,
+  workspace build 115 s, test database 8 s, setup 39 s, its tests still
+  running 132 s later), against 105 s for the whole lane at 4 workers on
+  colossus the same hour (fleet job 8c19d13b, 165 tests passing). So the
+  suite declares a minimum of 4, the width it was measured inside the
+  budget at, and lenovold refuses it.
 lavender-wsl carried a fourth bound (MCPs board task 30dba6d7: MCPs/mcp-shared
 took 130 s alone and 305 s beside two other checks on 2026-10-16) until it
 went with lavender's reimage to Ubuntu on 2026-10-19 (MCPs board task
@@ -205,8 +214,9 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 
 #: The suites lenovold refuses, each measured over the budget there with
 #: every test passing (the module docstring), and each declaring a minimum
-#: its 2 spare cores cannot afford: 3 workers, or libs/covenant_ml's 4, the
-#: fewest it was measured inside the budget at; beside each, the stack hosts
+#: its 2 spare cores cannot afford: 3 workers, or libs/covenant_ml's and
+#: MCPs/packages/claude-hooks-linux's 4, the fewest each was measured inside
+#: the budget at; beside each, the stack hosts
 #: that carry its tags and refuse it because it is not pinned to them. demure
 #: carries no testdb tag, so MCPs/packages/db never reaches it, and no docker
 #: tag since MCPs board task ae130923 (it has no rootless execdocker lane), so
@@ -225,6 +235,7 @@ LENOVOLD_REFUSED = {
     "MCPs/mcp-shared": (1, 3, 3, ("diphtheria",)),
     "MCPs/packages/db": (2, 3, 6, ("diphtheria",)),
     "libs/covenant_ml": (2, 4, 6, ("diphtheria",)),
+    "MCPs/packages/claude-hooks-linux": (2, 4, 6, ("diphtheria",)),
 }
 
 
