@@ -163,7 +163,9 @@ def test_it_refuses_a_call_naming_no_command(tmp_path: Path) -> None:
     assert finished.returncode == 2
 
 
-def test_installed_consumer_selects_the_shared_bootstrap_at_one_exact_commit(tmp_path: Path) -> None:
+def test_installed_consumer_selects_the_shared_bootstrap_at_one_exact_commit(
+    tmp_path: Path,
+) -> None:
     repo = _layout(tmp_path, published=True)
     mcps = tmp_path / "MCPs"
     commit = subprocess.run(
