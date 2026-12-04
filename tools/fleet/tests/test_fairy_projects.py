@@ -16,11 +16,22 @@ colossus, diphtheria, lavender, lenovold, loki, pendragon, sedona and
 serendipity) runs NixOS with nix on its PATH, so linux is the only tag. Its
 282 tests peaked at 261 MB resident in one process on ziggurat (fairy
 a0e1acc), so half a gigabyte holds a worker.
+
+fairy/app is the TypeScript and PixiJS page in the fairy repository's app/
+directory, whose vitest suites run in node and in headless Chromium at 100%
+coverage (MCPs board task 2f112284). Its make check runs maketools' check
+lock from the MCPs companion, as fairy/art's does. Its install step is the
+app's own make setup (npm ci and Playwright's Chromium), run at the export
+root with make -C app in the host's network, so its make check reads no
+network and runs loopback-only: Chromium fails its in-flight requests to the
+Vite server on localhost when the host's addresses change (MCPs board task
+649fcc7a). Playwright's Chromium draws WebGL with SwiftShader, so it needs no
+GPU and linux is the only tag.
 """
 
 from __future__ import annotations
 
-from fleet.contracts.source import ProjectCompanion, ProjectSource
+from fleet.contracts.source import InstallStep, ProjectCompanion, ProjectSource
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import decode_fleet_workspace, require_project
 from tests._registry import shipped_document
@@ -37,6 +48,26 @@ def test_the_art_check_stages_mcps_and_measures_against_main_on_any_linux_node()
         remote="https://github.com/wagner-austin/fairy.git",
         path="art",
         install=(),
+        companions=(
+            ProjectCompanion(
+                remote="https://github.com/wagner-austin/MCPs.git", ref="main", directory="MCPs"
+            ),
+        ),
+        base_branch="main",
+    )
+
+
+def test_the_app_check_installs_through_its_own_setup_and_runs_on_loopback() -> None:
+    project = require_project(decode_fleet_workspace(shipped_document()), "fairy/app")
+
+    assert project["required_tags"] == (NodeTag.LINUX,)
+    assert project["node"] is None
+    assert project["loopback_only"] is True
+    assert project["minimum_workers"] == 2
+    assert project["source"] == ProjectSource(
+        remote="https://github.com/wagner-austin/fairy.git",
+        path="app",
+        install=(InstallStep(phase="install", argv=("make", "-s", "-C", "app", "setup")),),
         companions=(
             ProjectCompanion(
                 remote="https://github.com/wagner-austin/MCPs.git", ref="main", directory="MCPs"
