@@ -27,6 +27,7 @@ from fleet.core.phase_markers import sh_phase_lines
 from fleet.core.run_summary import (
     RUN_SUMMARY_MARKER,
     STOP_PHASES_MARKER,
+    STOP_STORES_MARKER,
     UNREAD,
     PhaseSeconds,
     phase_seconds,
@@ -106,6 +107,7 @@ def test_fleet_job_3ebeb953_reports_its_cold_build_and_its_suite_up_to_the_stop(
         "generation": UNREAD,
         "began": UNREAD,
         "phases": COLD_STOP_PHASES,
+        "stores": UNREAD,
     }
     assert phase_seconds(read_run_summary(tail)) == [
         PhaseSeconds(phase="install", seconds=5),
@@ -113,6 +115,40 @@ def test_fleet_job_3ebeb953_reports_its_cold_build_and_its_suite_up_to_the_stop(
         PhaseSeconds(phase="test-database", seconds=10),
         PhaseSeconds(phase="check", seconds=85),
     ]
+
+
+def test_a_stopped_build_names_the_stores_it_resolved_cold_beside_its_phases(
+    tmp_path: pathlib.Path,
+) -> None:
+    # Fleet job 92ab2bd4's install began with no stored install for its key
+    # (pendragon, 2026-12-03, run MCPs-execution-deploy-pendragon-1796338649),
+    # here with the store lines maketools now prints as each store resolves.
+    log = tmp_path / "result.txt.log"
+    log.write_text(
+        "fleet-phase install started 2026-12-03T22:57:38Z\n"
+        "fleet-prepare: no stored install for input key cf4887bbeda9; running npm ci\n"
+        "fleet-store install built key cf4887bbeda9\n"
+        "fleet-phase install ended 2026-12-03T22:59:06Z after 88 s, exit 0\n"
+        "fleet-phase workspace-build started 2026-12-03T22:59:06Z\n"
+        "fleet-store build built key 4c653d34beea\n"
+        "fleet-phase workspace-build ended 2026-12-03T23:00:03Z after 57 s, exit 0\n"
+        "fleet-phase check started 2026-12-03T23:00:03Z\n"
+        "stdout | tests/deploy.test.ts > fleet-store images built key dcdbbe8ea948\n",
+        encoding="utf-8",
+    )
+
+    _stop(log, _epoch("2026-12-03T23:02:39Z"))
+
+    tail = log.read_text(encoding="utf-8")
+    assert tail.splitlines()[-2] == (
+        f"{STOP_STORES_MARKER}: install:built,build:built,images:built"
+    )
+    assert read_run_summary(tail) == {
+        "generation": UNREAD,
+        "began": UNREAD,
+        "phases": "install:88s,workspace-build:57s,check:156s",
+        "stores": "install:built,build:built,images:built",
+    }
 
 
 def test_the_verdict_line_and_the_typed_result_carry_a_stopped_run_s_phases(
@@ -303,7 +339,10 @@ def test_the_running_phase_s_seconds_are_its_instant_s_distance_to_the_stop(
 
 
 def test_a_build_that_printed_its_summary_is_read_from_it_and_the_last_stop_line_wins() -> None:
-    summary = f"{RUN_SUMMARY_MARKER}: generation=1793525277 began=no phases=deps:7s,check:214s\n"
+    summary = (
+        f"{RUN_SUMMARY_MARKER}: generation=1793525277 began=no phases=deps:7s,check:214s"
+        " stores=install:restored\n"
+    )
     stops = f"{STOP_PHASES_MARKER}: install:3s\n{STOP_PHASES_MARKER}: install:5s,check:9s\n"
 
     assert read_run_summary(stops + summary)["phases"] == "deps:7s,check:214s"

@@ -139,7 +139,9 @@ class TestTheBudget:
 
 class TestThePhases:
     def test_a_phase_run_twice_is_one_entry_in_first_run_order(self) -> None:
-        summary = RunSummary(generation="1", began="yes", phases="deps:7s,check:214s,deps:46s")
+        summary = RunSummary(
+            generation="1", began="yes", phases="deps:7s,check:214s,deps:46s", stores="unread"
+        )
         assert phase_seconds(summary) == [
             PhaseSeconds(phase="deps", seconds=53),
             PhaseSeconds(phase="check", seconds=214),
@@ -147,11 +149,16 @@ class TestThePhases:
 
     @pytest.mark.parametrize("phases", ["none", "unread"])
     def test_a_build_with_no_phases_or_no_summary_has_none(self, phases: str) -> None:
-        assert phase_seconds(RunSummary(generation="1", began="no", phases=phases)) == []
+        summary = RunSummary(generation="1", began="no", phases=phases, stores="unread")
+        assert phase_seconds(summary) == []
 
     def test_an_entry_no_build_prints_is_refused(self) -> None:
         with pytest.raises(ValueError, match=r"phase entry 'Check:3s' is not <phase>:<seconds>s"):
-            phase_seconds(RunSummary(generation="1", began="no", phases="install:1s,Check:3s"))
+            phase_seconds(
+                RunSummary(
+                    generation="1", began="no", phases="install:1s,Check:3s", stores="unread"
+                )
+            )
 
 
 def test_the_result_carries_every_figure_the_tail_printed() -> None:
@@ -162,7 +169,7 @@ def test_the_result_carries_every_figure_the_tail_printed() -> None:
         "All files |     100 |      100 |     100 |     100 |\n"
         "CHECK OVER BUDGET: fleet-mcp took 320s, over the 300s budget by 20s.\n"
         "FLEET_RUN: generation=1793732844 began=no "
-        "phases=install:1s,workspace-build:20s,check:30s\n"
+        "phases=install:1s,workspace-build:20s,check:30s stores=install:restored\n"
         f"{RESULTS_DIGEST_MARKER}: {'e' * 64}\n"
         f'{TOTALS_MARKER}: {{"passed": 2385, "failed": 2, "skipped": 3}}\n'
         f"{REGISTRY_MARKER}: {EXECUTED}\n"

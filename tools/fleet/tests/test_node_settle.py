@@ -115,8 +115,8 @@ class TestACloseTheQueueDidNotAnswer:
         assert settled_line.endswith(
             f"log=lavender:/home/corvis/fleet/stage/logs/{DEMO_RUN_ID}.log run={DEMO_RUN_ID} "
             "workers=7 slowest=unread ci=unread dispatch=unread vmtests=unread drivers=unread "
-            "generation=unread "
-            "began=unread phases=unread steps=unread registry=unread artifact=unread "
+            "generation=unread began=unread phases=unread stores=unread "
+            "steps=unread registry=unread artifact=unread "
             "mutation=unread stalls=unread containers=unread "
             f"results=lavender:/home/corvis/fleet/stage/logs/{DEMO_RUN_ID}.results"
         )
@@ -328,7 +328,7 @@ VERDICT_END = (
     f"log=lavender:/home/corvis/fleet/stage/logs/{DEMO_RUN_ID}.log run={DEMO_RUN_ID} workers=7 "
     "slowest=unread ci=unread dispatch=unread vmtests=unread drivers=unread generation=unread "
     "began=unread "
-    "phases=unread steps=unread registry=unread artifact=unread mutation=unread "
+    "phases=unread stores=unread steps=unread registry=unread artifact=unread mutation=unread "
     "stalls=unread containers=unread "
     f"results=lavender:/home/corvis/fleet/stage/logs/{DEMO_RUN_ID}.results"
 )

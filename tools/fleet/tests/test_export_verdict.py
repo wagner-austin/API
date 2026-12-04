@@ -388,8 +388,9 @@ class TestJudgeAndRender:
             "tests=771p/0f coverage=total=100.00% budget=unread ended=2026-10-04T20:33:28Z "
             "log=lavender:/home/corvis/fleet/stage/run-1/result.txt.log "
             "run=run-1 workers=4 slowest=unread ci=unread dispatch=unread vmtests=unread "
-            "drivers=unread generation=unread began=unread phases=unread steps=unread "
-            "registry=unread artifact=unread mutation=unread stalls=unread containers=unread "
+            "drivers=unread generation=unread began=unread phases=unread stores=unread "
+            "steps=unread registry=unread artifact=unread mutation=unread stalls=unread "
+            "containers=unread "
             "results=lavender:/home/corvis/fleet/stage/logs/run-1.results"
         )
 
@@ -415,8 +416,8 @@ class TestJudgeAndRender:
         assert line.endswith(
             "log=sedona:/srv/fleet/stage/run-2/result.txt.log run=run-2 workers=7 "
             "slowest=unread ci=unread dispatch=unread vmtests=unread drivers=unread "
-            "generation=unread "
-            "began=unread phases=unread steps=unread registry=unread artifact=unread "
+            "generation=unread began=unread phases=unread stores=unread "
+            "steps=unread registry=unread artifact=unread "
             "mutation=unread stalls=unread containers=unread "
             "results=sedona:/srv/fleet/stage/logs/run-2.results"
         )

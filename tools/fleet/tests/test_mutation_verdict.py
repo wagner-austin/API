@@ -108,7 +108,7 @@ OSRS_TAIL = (
     "TESTS :input-policy:test: 7 passed, 0 failed, 0 skipped of 7\n"
     "TESTS :mutation-history:test: 19 passed, 0 failed, 0 skipped of 19\n"
     "TESTS :test: 572 passed, 0 failed, 0 skipped of 572\n"
-    "FLEET_RUN: generation=1794418226 began=no phases=check:326s\n"
+    "FLEET_RUN: generation=1794418226 began=no phases=check:326s stores=unread\n"
 )
 
 

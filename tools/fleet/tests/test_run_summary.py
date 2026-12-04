@@ -24,12 +24,13 @@ from fleet.core.run_summary import (
 from fleet.core.tool_caches import sh_build_lines
 
 
-def _build(tmp_path: pathlib.Path, run: str) -> str:
+def _build(tmp_path: pathlib.Path, run: str, *, install: str = "true") -> str:
     """Run one build's generation, deps and check phases and its summary.
 
     Args:
         tmp_path: Holds the cache root and the run directories.
         run: The run directory's name.
+        install: The deps phase's command line.
 
     Returns:
         The transcript the build left.
@@ -45,7 +46,7 @@ def _build(tmp_path: pathlib.Path, run: str) -> str:
             run_as="",
             says_began=True,
         ),
-        *sh_phase_lines(phase="deps", command="true", log=log),
+        *sh_phase_lines(phase="deps", command=install, log=log),
         *sh_phase_lines(phase="check", command="echo suite", log=log),
         sh_run_summary_line(log),
     ]
@@ -77,6 +78,34 @@ def test_the_first_build_says_it_began_the_generation_and_a_later_one_that_it_di
     assert all(entry.endswith("s") for entry in first["phases"].split(","))
 
 
+def test_the_summary_names_each_store_its_transcript_says_resolved_in_order(
+    tmp_path: pathlib.Path,
+) -> None:
+    # Lines as maketools prints them, one prefixed the way vitest prefixes a
+    # child's output, and one whose outcome is no outcome a store prints.
+    printed = (
+        "printf '%s\\n'"
+        " 'fleet-prepare: no stored install for input key cd861b07ed18; running npm ci'"
+        " 'fleet-store install built key cd861b07ed18'"
+        " 'fleet-store build seeded key f253b0fedbd0'"
+        " 'stdout | tests/deploy.test.ts > fleet-store images restored key dcdbbe8ea948'"
+        " 'fleet-store images cached key dcdbbe8ea948'"
+    )
+
+    summary = read_run_summary(_build(tmp_path, "run-1", install=printed))
+
+    assert summary["stores"] == "install:built,build:seeded,images:restored"
+
+
+def test_a_build_whose_transcript_names_no_store_reads_its_stores_unread(
+    tmp_path: pathlib.Path,
+) -> None:
+    transcript = _build(tmp_path, "run-1")
+
+    assert transcript.splitlines()[-1].endswith(f" stores={UNREAD}")
+    assert read_run_summary(transcript)["stores"] == UNREAD
+
+
 def test_the_summary_is_the_transcript_s_last_line(tmp_path: pathlib.Path) -> None:
     transcript = _build(tmp_path, "run-1").splitlines()
 
@@ -88,7 +117,7 @@ def test_the_verdict_carries_the_three_fields_last() -> None:
     tail = (
         "=== ALL CHECKS PASSED ===\n"
         f"{RUN_SUMMARY_MARKER}: generation=1793525277 began=yes "
-        "phases=deps:7s,deps:46s,check:214s\n"
+        "phases=deps:7s,deps:46s,check:214s stores=install:built,build:restored\n"
     )
     judged = verdict.judge(
         job_id="147f0920-db7b-4785-a70c-6a6b7a6a5ed6",
@@ -106,7 +135,8 @@ def test_the_verdict_carries_the_three_fields_last() -> None:
 
     assert verdict.render_verdict(judged).endswith(
         " ci=unread dispatch=unread vmtests=unread drivers=unread generation=1793525277 began=yes"
-        " phases=deps:7s,deps:46s,check:214s steps=unread registry=unread artifact=unread"
+        " phases=deps:7s,deps:46s,check:214s stores=install:built,build:restored"
+        " steps=unread registry=unread artifact=unread"
         " mutation=unread stalls=unread containers=unread"
         " results=serendipity:/home/corvis/fleet/stage/logs/"
         "libs-covenant_ml-serendipity-1793525263.results"
@@ -115,12 +145,16 @@ def test_the_verdict_carries_the_three_fields_last() -> None:
 
 def test_a_transcript_without_the_line_reads_unread() -> None:
     assert read_run_summary("fleet-phase check ended\n") == RunSummary(
-        generation=UNREAD, began=UNREAD, phases=UNREAD
+        generation=UNREAD, began=UNREAD, phases=UNREAD, stores=UNREAD
     )
 
 
 def test_a_build_with_no_phase_says_none(tmp_path: pathlib.Path) -> None:
-    log = (tmp_path / "result.txt.log").as_posix()
+    # A build's transcript exists before its summary: the generation's lines
+    # open it, and the summary reads it for its stores.
+    transcript = tmp_path / "result.txt.log"
+    transcript.write_text("", encoding="utf-8")
+    log = transcript.as_posix()
     script = "\n".join(["set -eu", "generation=1 generation_began=no", sh_run_summary_line(log)])
     ran = subprocess.run(
         ["bash", "-c", script + "\n"], capture_output=True, text=True, check=False, timeout=60
