@@ -18,7 +18,7 @@ source_git_blobs:
   "tools/fleet/src/fleet/core/node_refusal.py": 79065403e6d4e0d65161bfe8dd11bdb63694e039
   "tools/fleet/tests/test_egress_gate.py": ce97629f62aea0ae3d0fa3dd40bda3ff0a73f3c1
   "tools/fleet/tests/test_linux_egress_probe.py": 4b202564990bdd9644cb88cf6761e6d78076620c
-  "tools/fleet/tests/test_node_agent_ticks.py": 6d6937d0bdb8433c05e4950bd6eccd9bb8c26cbd
+  "tools/fleet/tests/test_node_agent_ticks.py": 794cc329a3601e4e35b394bb547eb0f19a782438
   "tools/fleet/tests/test_node_refusal.py": db5be586646c028f83863a205622821a550eafcb
   "libs/platform_core/src/platform_core/error_codes_fleet.py": f4c1728b03963c5eb2949ccd3f46af31ce5b0eca
 fact_checked: "2026-11-25"
@@ -63,7 +63,7 @@ The probe asks two package indexes. A check whose setup downloads from somewhere
 [^refusal]: `tools/fleet/src/fleet/core/node_refusal.py:115` -- "cannot reach the internet: {asked}. Every check's setup"; `tools/fleet/src/fleet/contracts/egress_reading.py:46` -- `6: "could not resolve its host",`
 [^order]: `tools/fleet/tests/test_node_refusal.py:115` -- `def test_the_battery_is_named_before_the_lost_egress(self) -> None:`; `:128` -- `def test_the_lost_egress_is_named_before_every_load_refusal(self) -> None:`
 [^code]: `libs/platform_core/src/platform_core/error_codes_fleet.py:61` -- `NODE_EGRESS_LOST = "NODE_EGRESS_LOST"`
-[^tick]: `tools/fleet/tests/test_node_agent_ticks.py:182` -- `def test_a_node_that_reaches_no_package_index_asks_the_queue_for_nothing(`
+[^tick]: `tools/fleet/tests/test_node_agent_ticks.py:185` -- `def test_a_node_that_reaches_no_package_index_asks_the_queue_for_nothing(`
 [^gate]: `tools/fleet/tests/test_egress_gate.py:38` -- `NO_NETWORK = ("unshare", "--user", "--map-root-user", "--net")`; `:79` -- `def test_a_node_with_no_network_claims_nothing_and_names_its_lost_egress(`
 [^sh]: `tools/fleet/tests/test_linux_egress_probe.py:146` -- `class TestTheLinesUnderSh:`
 [^cause]: [synthesis] -- MCPs board task e70cdf05's thread: the operator's report that he rebooted the router, the 2026-11-25T09:11Z measurement of DHCP leases on all five hosts after it, his 2026-11-26 ruling holding all network changes (ruling 2f9a8b9f), and the parent's split into 7eba6aa1 and aed8af74.
