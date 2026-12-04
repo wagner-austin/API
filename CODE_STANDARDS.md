@@ -26,8 +26,7 @@ next section describes Python. `libs/cleargbm_rs` is a Rust crate — its
 `[tool.coverage.run] source` is `["scripts"]` alone, which is correct rather
 than a carve-out, because its `src/` is `.rs` and the crate carries its own
 Rust coverage beside it (`RustCoverageRule`, `RustTestRule`,
-`RustExplicitMatchRule` and `RustProptestRule` are what hold that half).
-`services/grandma-api/web` is TypeScript and answers to none of it. A rubric
+`RustExplicitMatchRule` and `RustProptestRule` are what hold that half). A rubric
 that said "100% branches" without saying "Python packages" would be the
 vacuous-green shape one level up: it would read as covering surfaces it never
 measured. That distinction is `opus-corpus-docmode-0901`'s, sent 2026-09-07

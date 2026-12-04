@@ -16,26 +16,16 @@ The three parts of this repo worth reading first:
 2. **[`services/covenant-radar-api/`](services/covenant-radar-api)** + **[`libs/covenant_ml/`](libs/covenant_ml)** + **[`libs/covenant_nn/`](libs/covenant_nn)** — Multi-model risk prediction: pluggable ML backends (XGBoost, LightGBM, ClearGBM, LogReg, RF) and PyTorch NN backends (MLP, LSTM), Optuna optimization, Kafka streaming.
 3. **[`libs/monorepo_guards/`](libs/monorepo_guards)** — Custom static-analysis framework: architecture-enforcement rules (Python + Rust) that lint invariants CI-time.
 
-The smaller services (`grandma-api`, `github-stats-api`) are side projects.
-
 Thirteen packages nothing used were archived on 2026-11-01 and live on only at the tag `archive/api-packages-2026-11-01`: Art-Trainer, handwriting-ai, turkic-api, qr-api, music-wrapped-api, procart-api, data-bank-api, DiscordBot, platform_discord, platform_music, platform_email, instrument_io and procart.
+
+Thirteen more were archived on 2026-12-04 as API's second wave (MCPs board task e990a28b) and live on at the tag `archive/2026-12-02-api-second-wave`: four side-project services (GitHub stats, speech translation, opportunity discovery, transcripts), the seven libraries only they used, and the two remaining clients (the navigation reproducibility probe and the ordered GEMM kernels).
 
 ## Services
 
 | Service | Port | Description |
 |---------|------|-------------|
 | [Model-Trainer](services/Model-Trainer) | 8005 | Language model training with LoRA/QLoRA/Unsloth fine-tuning, GPT-2, Char-LSTM, CUDA support |
-| [transcript-api](services/transcript-api) | 8003 | YouTube video transcription |
 | [covenant-radar-api](services/covenant-radar-api) | 8007 | Multi-domain risk prediction with pluggable domains (Covenant, Weather/McKinnon, Esports), Kafka streaming (XGBoost, LightGBM, ClearGBM, LogReg, RF, MLP, LSTM) |
-| [grandma-api](services/grandma-api) | 8008 | Multi-language audio-to-English translation (Whisper STT + language detection, GPT-4o-mini translation) |
-| [github-stats-api](services/github-stats-api) | 8009 | GitHub stats SVG card generation |
-| [opportunity-radar-api](services/opportunity-radar-api) | 8010 | Hackathon and competition discovery |
-
-## Clients
-
-| Client | Description |
-|--------|-------------|
-| [NavProbe](clients/NavProbe) | Reproducibility instrument for simulated navigation — seeded rollouts, canonical digests, determinism verdicts across MJX and MuJoCo-Warp |
 
 ## Shared Libraries
 
@@ -44,13 +34,6 @@ Thirteen packages nothing used were archived on 2026-11-01 and live on only at t
 | [platform_core](libs/platform_core) | Config, logging, HTTP clients, FastAPI utilities, OAuth 2.0 with PKCE, job event schemas |
 | [platform_workers](libs/platform_workers) | RQ job infrastructure, Redis utilities |
 | [platform_ml](libs/platform_ml) | ML artifact storage, manifests, device/precision auto-detection |
-| [platform_calendar](libs/platform_calendar) | Google Calendar API for competition deadline tracking with auto-reminders |
-| [platform_codebase](libs/platform_codebase) | Codebase capability detection and profiling |
-| [platform_devpost](libs/platform_devpost) | Devpost hackathon discovery + capability matching |
-| [platform_kaggle](libs/platform_kaggle) | Kaggle competition discovery + capability matching |
-| [platform_stt](libs/platform_stt) | Speech-to-text with OpenAI Whisper API, chunking, language detection |
-| [platform_langid](libs/platform_langid) | Spoken language identification from audio using Meta MMS-LID |
-| [platform_translate](libs/platform_translate) | Text translation with pluggable backends (Anthropic, OpenAI) |
 | [monorepo_guards](libs/monorepo_guards) | Code quality rules (34 static analysis checks, Python + Rust) |
 | [covenant_domain](libs/covenant_domain) | Loan covenant domain models and rule engine |
 | [covenant_ml](libs/covenant_ml) | Classification and regression backends (XGBoost, LightGBM, ClearGBM, LogReg, RF) with Optuna, temporal/NetCDF features |
@@ -67,11 +50,7 @@ make infra
 
 # Start a specific service
 make up-trainer       # Model-Trainer (GPU)
-make up-transcript    # transcript-api
 make up-covenant      # covenant-radar-api
-make up-grandma       # grandma-api
-make up-github-stats  # github-stats-api
-make up-opportunity   # opportunity-radar-api
 
 # Start all services
 make up-all

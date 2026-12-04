@@ -5,7 +5,7 @@
 #
 # Usage:
 #   docker compose up -d                    # Start Redis + create network
-#   cd services/transcript-api && docker compose up -d   # Then start services
+#   cd services/Model-Trainer && docker compose up -d   # Then start services
 #
 # Or use Makefile:
 #   make infra                              # Start Redis
@@ -13,16 +13,15 @@
 #
 # Port map:
 #   - 6379:  Redis (this file)
-#   - 8003:  transcript-api
 #   - 8005:  Model-Trainer
 #   - 8007:  covenant-radar-api
-#   - 8008:  grandma-api
-#   - 8009:  github-stats-api
-#   - 8010:  opportunity-radar-api
 # 8000, 8002, 8004, 8006 and 8011 were turkic-api, qr-api, handwriting-ai,
 # music-wrapped-api and Art-Trainer, archived on 2026-11-01 at the tag
 # archive/api-packages-2026-11-01 (MCPs board task a276f973). 8001 was
-# data-bank-api, archived the same day (MCPs board task a9566810).
+# data-bank-api, archived the same day (MCPs board task a9566810). 8003,
+# 8008, 8009 and 8010 were API's second wave of services, archived on
+# 2026-12-04 at the tag archive/2026-12-02-api-second-wave (MCPs board task
+# e990a28b).
 # =============================================================================
 
 services:

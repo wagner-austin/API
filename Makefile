@@ -4,7 +4,7 @@ include scripts/make/shell.mk
 # enforces (see its README); anything with logic is a maketools command.
 MAKETOOLS := $(PYTHON) tools/maketools/scripts/run.py
 
-.PHONY: align-commit commit-tasks executed services-executed infra fleet-roll up-trainer up-transcript up-covenant up-grandma up-github-stats up-opportunity up-all down clean status logs lint test install-hooks check-hooks lint-makefiles
+.PHONY: align-commit commit-tasks executed services-executed infra fleet-roll up-trainer up-covenant up-all down clean status logs lint test install-hooks check-hooks lint-makefiles
 
 # ---------------------------------------------------------------------------
 # The main checkout
@@ -50,13 +50,15 @@ commit-tasks:
 executed:
 	$(PYTHON) .githooks/published_maketools.py publish-executed ../MCPs tools/fleet-execution-linux .
 
-# A SERVICE DEPLOY SHIPS A COMMIT ITS SERVICES WERE DEPLOYED AT (MCPs board
-# task 465689f5). tools/maketools-execution builds each covered service's
-# image through the real compose_up, requires the compose file's own
-# healthcheck to pass and runs the real compose_down, on a node's rootless
-# daemon; the first such run found grandma-api's healthcheck calling a curl
-# its image never carried. It gates infra, which every up-* target runs
-# first, and not fleet-roll, since the fleet's own code is not what it runs.
+# A SERVICE DEPLOY SHIPS A COMMIT ITS DEPLOY PATH RAN AT (MCPs board task
+# 465689f5). tools/maketools-execution runs maketools' real compose_up,
+# requires the compose file's own healthcheck to pass and runs the real
+# compose_down, on a node's rootless daemon; the first such run found a
+# service's healthcheck calling a curl its image never carried. Since API's
+# second wave (MCPs board task e990a28b) its case is a fixture service, as
+# both services left reserve a GPU the rootless daemon has no runtime for.
+# It gates infra, which every up-* target runs first, and not fleet-roll,
+# since the fleet's own code is not what it runs.
 services-executed:
 	$(PYTHON) .githooks/published_maketools.py publish-executed ../MCPs tools/maketools-execution .
 
@@ -92,32 +94,20 @@ fleet-roll: commit-tasks executed
 up-trainer: infra
 	$(MAKETOOLS) compose-up services/Model-Trainer --git-commit --build-progress plain
 
-up-transcript: infra
-	$(MAKETOOLS) compose-up services/transcript-api
-
 up-covenant: infra
 	$(MAKETOOLS) compose-up services/covenant-radar-api
-
-up-grandma: infra
-	$(MAKETOOLS) compose-up services/grandma-api
-
-up-github-stats: infra
-	$(MAKETOOLS) compose-up services/github-stats-api
-
-up-opportunity: infra
-	$(MAKETOOLS) compose-up services/opportunity-radar-api
 
 # ---------------------------------------------------------------------------
 # All Services
 # ---------------------------------------------------------------------------
-up-all: infra up-trainer up-transcript up-covenant up-grandma up-github-stats up-opportunity
+up-all: infra up-trainer up-covenant
 	@echo "All services started"
 
 # ---------------------------------------------------------------------------
 # Stop/Cleanup
 # ---------------------------------------------------------------------------
 down:
-	$(MAKETOOLS) compose-down services/Model-Trainer services/transcript-api services/covenant-radar-api services/grandma-api services/github-stats-api services/opportunity-radar-api
+	$(MAKETOOLS) compose-down services/Model-Trainer services/covenant-radar-api
 	docker compose down
 
 clean: down

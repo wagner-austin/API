@@ -150,10 +150,6 @@ one repository at `~/PROJECTS/wiki` (`wagner-austin/wiki`).
 | `hpc3` | `tools/hpc3/wiki/` | Cluster facts and the hpc3 package's design record: partitions, billing, images, staging, triage, budgets. Contract: `code-paths`. |
 | `me` | `~/PROJECTS/wiki/me` | Recruiter-facing narrative only. Never the place a technical finding lands first. Contract: `external-urls`. |
 
-A client keeps its own `code-paths` wiki under `clients/<name>/wiki/`
-(`navprobe`) — that is why the `Clients`
-hub in `wiki/index.md` stays thin by design.
-
 **The boundary that gets confused:** a fact about LightGBM's C++ goes to
 `tech`; a fact about ClearGBM's reimplementation of it goes to `api-codebase`;
 the paper that introduced the algorithm goes to `personal`; how the benchmark
