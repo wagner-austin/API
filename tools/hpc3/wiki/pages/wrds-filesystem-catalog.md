@@ -101,8 +101,9 @@ a manufactured Slurm ledger row. A missing footer, a digest mismatch or one
 refused zero-row query fails the run.[^workflow][^cli]
 
 Existing downstream code lives in `covenant_ml.datasets` (registries and
-CSV/time-series/Parquet loaders), Covenant Radar's dataset-discovery and AMEX
-scripts, and `platform_kaggle` (competition discovery and matching).
+CSV/time-series/Parquet loaders) and Covenant Radar's dataset-discovery and AMEX
+scripts; `platform_kaggle` (competition discovery and matching) was archived on
+2026-12-04 (MCPs board task e990a28b).
 These are not a WRDS extraction pipeline. A selected WRDS extract still needs its
 tables, columns, dates, keys and output format defined, then a checksummed
 staging manifest and a matching dataset-registry entry before training.

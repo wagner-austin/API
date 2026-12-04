@@ -381,7 +381,7 @@ A readable path or an accessible relation is not permission to redistribute
 it. Data extracts are chosen after inventory; none of these commands downloads data or registers
 training datasets automatically. Existing `hpc3-stage` handles manifest-backed
 HPC3 transfers, while `libs/covenant_ml` owns Covenant Radar's dataset loaders.
-`libs/platform_kaggle` discovers competitions; it is not a WRDS connector.
+No package here is a WRDS connector; `libs/platform_kaggle` was not one either.
 Grid Engine receipts remain distinct from the Slurm job ledger.
 
 ### HPC3 research runs
