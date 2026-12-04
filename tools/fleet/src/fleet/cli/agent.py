@@ -84,9 +84,17 @@ and address (MCPs board task 49d366ac, :mod:`fleet.core.netboot_adopt`):
        :mod:`fleet.core.runner_reap_dropped`). Last, because its second
        reading waits, and nothing above should wait behind it.
 
-At most ONE job per tick, deliberately: a bake, a session verb or an arm
-holds its machine, and a second claimed before the first closed would run
-beside it.
+At most ONE job per tick on the hub, sessions and netboot lanes,
+deliberately: a bake, a session verb or an arm holds its machine, and a
+second claimed before the first closed would run beside it. The inspect
+lane is the exception (MCPs board task afbb3df1): an inspection is one
+read-only probe of one machine under its own deadline and holds nothing, so
+its tick claims every inspection queued, up to :data:`INSPECT_TICK_CLAIMS`,
+and runs them at once. Until then nine probes asked of one machine took
+nine ticks: on 2026-12-04 from 07:59:33Z the served dispatch_inspect case's
+nine inspections of demure each waited 2-9 s for a tick and ran 6-10 s,
+118 s in all, and stopped execution-served-demure at its 300 s budget
+(fleet job f941072f).
 
 WHY THIS COMMAND EXITS 0 FOR A REFUSED JOB, and it is the same argument
 ``fleet-collect`` makes for a failing suite: the status of this command is
@@ -104,6 +112,7 @@ from __future__ import annotations
 import pathlib
 import sys
 from collections.abc import Mapping, Sequence
+from typing import Final
 
 from board_watch import config as board_config
 from platform_core import cli_args
@@ -140,6 +149,13 @@ NODE_FLAG = "--node"
 MCPS_ROOT_FLAG = "--mcps-root"
 LANE_FLAG = "--lane"
 
+#: How many inspections one inspect tick claims and runs at once (MCPs
+#: board task afbb3df1): the catalog's nine probes asked of one machine, as
+#: the served dispatch_inspect case asks them, with three to spare for
+#: another asker. Each is one node process here and one ssh to the machine
+#: it reads, under :data:`fleet.core.fleet_inspect.INSPECT_TIMEOUT_SECONDS`.
+INSPECT_TICK_CLAIMS: Final = 12
+
 #: The flag only a hub tick's base rebuilds read, which a sessions or
 #: netboot tick refuses rather than ignores.
 _HUB_ONLY_FLAGS = (MCPS_ROOT_FLAG,)
@@ -169,27 +185,26 @@ def claim_pass(
     mcps_root: pathlib.Path | None,
     netboot: netboot_arm.NetbootPlace | None,
     inspect: fleet_inspect.InspectPlace | None,
-) -> DispatchJob | None:
-    """Give back every held job whose run is gone, then take one job of this
-    runner's lane and run it to its close.
+) -> tuple[DispatchJob, ...]:
+    """Give back every held job whose run is gone, then take this runner's
+    lane's jobs and run each to its close.
 
-    A job is run by its command, whichever lane gave it: until the MCPs
-    queue split the session verbs into their own lane (mig 795), the hub
-    lane gave both kinds. So a job whose kind needs what this runner was not
-    started with is refused naming the flag, rather than run without it.
-
-    The give-back comes first (:mod:`fleet.cli.orphans`, MCPs board task
-    05dd6588): a job whose run a restart of the hub runner ended is back in
-    the queue before this claim asks for one, so this tick takes it again.
-    The claim holds a short lease until the start, which reports the job
-    started as this tick's run and renews it to the full lease.
+    One job on the hub, sessions and netboot lanes; on the inspect lane
+    every inspection queued, up to :data:`INSPECT_TICK_CLAIMS`, all claimed
+    before any runs and then run at once on :data:`fleet.core._test_hooks.executor`
+    (the module docstring carries why). The give-back comes first
+    (:mod:`fleet.cli.orphans`, MCPs board task 05dd6588): a job whose run a
+    restart of the hub runner ended is back in the queue before this claim
+    asks for one, so this tick takes it again. Each claim holds a short
+    lease until its start, which reports the job started as this tick's run
+    and renews it to the full lease.
 
     Args:
         credentials: The queue's endpoint and headers.
         identity: This runner's identity arguments.
         agent: This runner's label, which the queue holds its jobs under.
         run: This tick's run, which a job is reported started as.
-        lane: The hub, sessions or netboot lane.
+        lane: The hub, sessions, netboot or inspect lane.
         node: Restrict claims to this node, plus jobs that name none, or
             None to take any job of the lane.
         host: The node a job is reported started on: this machine.
@@ -202,8 +217,81 @@ def claim_pass(
             not an inspect tick.
 
     Returns:
-        The job that was claimed, whatever became of it, or None when the
-        lane was empty -- the outcome of most ticks.
+        The jobs claimed, whatever became of each, in the order claimed;
+        empty when the lane was empty -- the outcome of most ticks.
+
+    Raises:
+        AppError: As :func:`run_claimed`, from the first job whose run raised,
+            once every job claimed has run.
+    """
+    orphans.orphan_pass(credentials, identity, agent=agent, own=run)
+    limit = INSPECT_TICK_CLAIMS if lane is DispatchLane.INSPECT else 1
+    jobs: list[DispatchJob] = []
+    while len(jobs) < limit and (
+        job := queue.claim_next(
+            credentials,
+            lane=lane,
+            tags=(),
+            node=node,
+            projects=None,
+            widths=(),
+            lease_seconds=hub_jobs.PRESTART_LEASE_SECONDS,
+            identity=identity,
+        )
+    ) is not None:
+        _log.info("claimed %s", encode_job_line(job))
+        jobs.append(job)
+    if not jobs:
+        return ()
+    run_id = tick_run.encode_run_id(run)
+    with _test_hooks.executor(workers=len(jobs), name=f"fleet-{lane.value}") as pool:
+        runs = [
+            pool.submit(
+                run_claimed,
+                credentials,
+                job,
+                identity,
+                run_id=run_id,
+                host=host,
+                mcps_root=mcps_root,
+                netboot=netboot,
+                inspect=inspect,
+            )
+            for job in jobs
+        ]
+    return tuple(each.result() for each in runs)
+
+
+def run_claimed(
+    credentials: McpCredentials,
+    job: DispatchJob,
+    identity: JSONObject,
+    *,
+    run_id: str,
+    host: str,
+    mcps_root: pathlib.Path | None,
+    netboot: netboot_arm.NetbootPlace | None,
+    inspect: fleet_inspect.InspectPlace | None,
+) -> DispatchJob:
+    """Run one claimed job to its close by its command.
+
+    A job is run by its command, whichever lane gave it: until the MCPs
+    queue split the session verbs into their own lane (mig 795), the hub
+    lane gave both kinds. So a job whose kind needs what this runner was not
+    started with is refused naming the flag, rather than run without it.
+
+    Args:
+        credentials: The queue's endpoint and headers.
+        job: The claimed job.
+        identity: This runner's identity arguments.
+        run_id: This tick's run, which the job is reported started as.
+        host: The node the job is reported started on: this machine.
+        mcps_root: As :func:`claim_pass`.
+        netboot: As :func:`claim_pass`.
+        inspect: As :func:`claim_pass`.
+
+    Returns:
+        The job, whatever became of it.
 
     Raises:
         AppError: Only from the queue calls themselves, and from asking this
@@ -214,21 +302,6 @@ def claim_pass(
             and does not propagate; see the module docstring for why that is
             transport rather than recovery.
     """
-    orphans.orphan_pass(credentials, identity, agent=agent, own=run)
-    job = queue.claim_next(
-        credentials,
-        lane=lane,
-        tags=(),
-        node=node,
-        projects=None,
-        widths=(),
-        lease_seconds=hub_jobs.PRESTART_LEASE_SECONDS,
-        identity=identity,
-    )
-    if job is None:
-        return None
-    _log.info("claimed %s", encode_job_line(job))
-    run_id = tick_run.encode_run_id(run)
     match job["command"]:
         case DispatchCommand.BUILD_BASES:
             # The verbs that run on the hub itself, synchronously —
@@ -461,7 +534,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         netboot=netboot,
         inspect=inspect,
     )
-    if claimed is None:
+    if not claimed:
         _log.info("%s lane empty", lane.value)
     if netboot is not None:
         for line in netboot_adopt.adopt_pass(netboot):
@@ -503,6 +576,7 @@ if __name__ == "__main__":
 
 __all__ = [
     "AGENT_FLAG",
+    "INSPECT_TICK_CLAIMS",
     "LANE_FLAG",
     "MCPS_ROOT_FLAG",
     "NODE_FLAG",
@@ -513,4 +587,5 @@ __all__ = [
     "lane_host",
     "main",
     "require_runner_lane",
+    "run_claimed",
 ]
