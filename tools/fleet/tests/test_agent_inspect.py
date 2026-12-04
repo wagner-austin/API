@@ -17,6 +17,7 @@ from collections.abc import Sequence
 from typing import Final
 
 import pytest
+from platform_core.errors import AppError
 from platform_core.json_utils import JSONObject, JSONValue, dump_json_str, load_json_str
 
 from fleet.cli import agent, agent_lanes
@@ -32,7 +33,7 @@ from tests._agent_cli import (
     tick_run_id,
 )
 from tests._hub_tick import UNROLLED_TICK, unrolled_calls
-from tests._queue_fakes import FakeQueue, queue_job
+from tests._queue_fakes import FakeQueue, ToolRefusal, queue_job
 from tests._thread_fakes import WAIT_SECONDS
 from tests.conftest import FakeRun, failed, ok
 
@@ -541,3 +542,39 @@ class TestAnInspectTickDrainsItsLane:
             *(["dispatch_report"] * bound),
         ]
         assert runner.calls == []
+
+    def test_a_queue_error_on_one_inspection_leaves_its_sibling_run_and_is_raised(
+        self, config_path: pathlib.Path, repo: pathlib.Path, tmp_path: pathlib.Path
+    ) -> None:
+        # Codex's review (board message 9850): one job's queue error must not
+        # abandon the others claimed beside it, and must not be swallowed.
+        paths = place(tmp_path)
+        release = paths[agent_lanes.INSPECT_RELEASE_FLAG]
+        runner = FakeRun([verify_reply(release), verify_reply(release), ok(f"{ANSWER}\n")])
+        _test_hooks.run = runner
+        refused = "DISPATCH_REPORT_STALE: the job's claim generation moved on"
+        endpoint = FakeQueue(
+            [
+                NOTHING_HELD,
+                dump_json_str({"claimed": inspect_row(id="aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa")}),
+                dump_json_str({"claimed": inspect_row(id="bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb")}),
+                NOTHING_CLAIMED,
+                ToolRefusal(refused),
+                dump_json_str({"job": inspect_row(status="running", node=HUB_HOST)}),
+                dump_json_str({"job": inspect_row(status="passed", node=HUB_HOST)}),
+            ]
+        )
+        _test_hooks.http_post = endpoint
+
+        with pytest.raises(AppError) as raised:
+            agent.main(inspect_argv(config_path, repo, tmp_path))
+
+        assert refused in str(raised.value)
+        assert endpoint.tools == [*INSPECT_CLAIMED, "dispatch_claim", *(["dispatch_report"] * 3)]
+        reports = [(str(each["jobId"]), str(each["action"])) for each in endpoint.arguments[4:]]
+        assert reports == [
+            ("aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "start"),
+            ("bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb", "start"),
+            ("bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb", "inspected"),
+        ]
+        assert len(runner.calls) == 3
