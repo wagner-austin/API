@@ -20,7 +20,7 @@ source_paths:
   - README.md
 source_git_blobs:
   "tools/fleet/src/fleet/core/lane_budget.py": 57ca25617eb4a878fe3002fb15f0c43ac3f56259
-  "tools/fleet/src/fleet/core/run_summary.py": c12d2f8a1a68cda14f3f99ee24119d68a74a8dd6
+  "tools/fleet/src/fleet/core/run_summary.py": fb70fc86ffee93cf18db6898e03cff5d8a91a647
   "tools/fleet/src/fleet/core/linux_unit_end.py": 47006d9649f73293a7f24aabfcf671def3fd6caa
   "tools/fleet/src/fleet/core/run_registry.py": ba1a678a98c5d734c734bc31f6c48df76a307321
   "tools/fleet/src/fleet/core/check_figures.py": 126f8659ffbbf5ef140b968d2e14e04cf53496ef
