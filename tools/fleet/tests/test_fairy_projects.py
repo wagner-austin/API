@@ -26,7 +26,13 @@ root with make -C app in the host's network, so its make check reads no
 network and runs loopback-only: Chromium fails its in-flight requests to the
 Vite server on localhost when the host's addresses change (MCPs board task
 649fcc7a). Playwright's Chromium draws WebGL with SwiftShader, so it needs no
-GPU and linux is the only tag.
+GPU and linux is the only tag. Its first fleet run, job e105e2ba at fairy
+93639cf on colossus (2026-12-04), passed 111 tests in 31 files, 23 of them
+in Chromium, at 4 workers, and its loopback check unit peaked at 2.61 GB
+(cgroup memory.peak, beside 1.59 GB for the install step's unit). So that
+a run granted only the row's minimum of two workers is still booked the
+whole 4-worker peak, without assuming how it divides among workers, a
+worker books 1.35 GB.
 """
 
 from __future__ import annotations
@@ -64,6 +70,7 @@ def test_the_app_check_installs_through_its_own_setup_and_runs_on_loopback() -> 
     assert project["node"] is None
     assert project["loopback_only"] is True
     assert project["minimum_workers"] == 2
+    assert project["worker_ram_gb"] == 1.35
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/fairy.git",
         path="app",

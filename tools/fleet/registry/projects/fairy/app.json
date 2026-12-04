@@ -1,5 +1,5 @@
 {
-  "worker_ram_gb": 1.0,
+  "worker_ram_gb": 1.35,
   "minimum_workers": 2,
   "expected_minutes": 5,
   "required_tags": [
