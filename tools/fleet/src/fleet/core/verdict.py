@@ -153,6 +153,11 @@ class Verdict(TypedDict):
             generation fetched every package it installs, and the phases
             say whether that fetch fell before the budget's clock or inside
             it (MCPs board tasks abb0a10e and 74d10d85).
+        stores: Each preparation store's outcome, read off the same line,
+            as ``install:built,build:seeded,images:restored``, or
+            ``unread``: whether a check's phases were cold work or restored
+            from an earlier run, which their seconds alone do not say (MCPs
+            board tasks 327b1d03 and 61dd2bd4).
         steps: The slowest docker build steps the tail timed
             (:func:`fleet.core.build_steps.read_build_steps`), or
             ``unread``: which step inside a build a phase's seconds went to
@@ -219,6 +224,7 @@ class Verdict(TypedDict):
     generation: str
     began: str
     phases: str
+    stores: str
     steps: str
     registry: str
     artifact: str
@@ -376,6 +382,7 @@ def judge(
         generation=summary["generation"],
         began=summary["began"],
         phases=summary["phases"],
+        stores=summary["stores"],
         steps=read_build_steps(ANSI.sub("", tail)),
         registry=read_registry(tail),
         artifact=read_artifact(tail),
@@ -398,7 +405,7 @@ def render_verdict(verdict: Verdict) -> str:
         ended=<time> log=<node>:<path> run=<run id> workers=<n>
         slowest=<...> ci=<...> dispatch=<...> vmtests=<...> drivers=<...>
         generation=<...> began=<...>
-        phases=<...>
+        phases=<...> stores=<...>
         steps=<...> registry=<commit> artifact=<...> mutation=<...>
         stalls=<...> containers=<...> results=<node>:<path>``,
         one line, so a closure can quote it and a reader can grep a thread
@@ -416,7 +423,7 @@ def render_verdict(verdict: Verdict) -> str:
         f"slowest={verdict['slowest']} ci={verdict['ci']} dispatch={verdict['dispatch']} "
         f"vmtests={verdict['vmtests']} drivers={verdict['drivers']} "
         f"generation={verdict['generation']} began={verdict['began']} "
-        f"phases={verdict['phases']} steps={verdict['steps']} "
+        f"phases={verdict['phases']} stores={verdict['stores']} steps={verdict['steps']} "
         f"registry={verdict['registry']} artifact={verdict['artifact']} "
         f"mutation={verdict['mutation']} stalls={verdict['stalls']} "
         f"containers={verdict['containers']} "

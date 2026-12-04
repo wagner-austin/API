@@ -44,6 +44,26 @@ is one that started while no other was running; the lines a locked check
 prints inside ``check`` (``setup``, ``lint`` and ``test``, which overlap) are
 inside it and are not counted again. A transcript whose phase lines do not
 pair up, or that holds none, reads :data:`UNREAD`, never ``none`` or a zero.
+
+WHICH PREPARATION STORES WERE COLD (MCPs board tasks 327b1d03 and
+61dd2bd4). A check's preparation restores what an earlier run stored when
+its input key matches: MCPs' maketools keeps the npm install and the
+workspace build per input key, and the rehearsal images per input digest.
+A missed key costs the phase its cold work (npm ci took 88 s on pendragon in
+fleet job 92ab2bd4 against 29-30 s restored), yet the row said only how long
+each phase took, so whether a run was cold was read from the transcript over
+ssh, and the audit of 327b1d03 refused that as no record. So a store prints
+one line as it resolves::
+
+    fleet-store install built key cd861b07ed18
+
+its store, its outcome (``restored``, ``seeded`` or ``built``) and its key,
+and the summary line names each in the order printed, as
+``stores=install:built,build:seeded,images:restored``, read off the whole
+transcript like a stopped build's phases, since the stores print far above
+the verdict's tail. A stopped build prints them on :data:`STOP_STORES_MARKER`'s
+line beside its phases. A transcript holding no store line reads
+:data:`UNREAD`: most projects keep no store, and nothing was read.
 """
 
 from __future__ import annotations
@@ -61,11 +81,34 @@ RUN_SUMMARY_MARKER: Final = "FLEET_RUN"
 
 #: The line, as :func:`sh_run_summary_line` prints it.
 RUN_SUMMARY: Final[re.Pattern[str]] = re.compile(
-    rf"^{RUN_SUMMARY_MARKER}: generation=(\S+) began=(yes|no) phases=(\S+)$", re.MULTILINE
+    rf"^{RUN_SUMMARY_MARKER}: generation=(\S+) began=(yes|no) phases=(\S+) stores=(\S+)$",
+    re.MULTILINE,
 )
 
 #: What a field reads when the tail holds no summary line.
 UNREAD: Final = "unread"
+
+#: The word a preparation store's line opens with, as MCPs' maketools prints it
+#: (``maketools.fleet.store_lines``).
+STORE_MARKER: Final = "fleet-store"
+
+#: The ``awk`` program that names each store a transcript's store lines
+#: resolved, ``<store>:<outcome>`` comma-joined in the order printed, or
+#: :data:`UNREAD` when it holds none. A line is matched anywhere on its
+#: transcript line, as a suite's reporter may prefix what a child printed.
+STORES_AWK: Final = (
+    f"match($0, /{STORE_MARKER} [a-z][a-z-]* (restored|seeded|built) key [0-9a-f]+/) == 0"
+    " { next }\n"
+    '{ split(substr($0, RSTART, RLENGTH), field, " ") }\n'
+    '{ stores = stores sep field[2] ":" field[3]; sep = "," }\n'
+    f'END {{ print (stores == "" ? "{UNREAD}" : stores) }}\n'
+)
+
+#: The opening token of the line a stopped build's stores are printed on.
+STOP_STORES_MARKER: Final = "FLEET_STOP_STORES"
+
+#: The line, as :func:`sh_stop_phases_lines` prints it.
+STOP_STORES: Final[re.Pattern[str]] = re.compile(rf"^{STOP_STORES_MARKER}: (\S+)$", re.MULTILINE)
 
 #: The opening token of the line a stopped build's phases are printed on.
 STOP_PHASES_MARKER: Final = "FLEET_STOP_PHASES"
@@ -117,25 +160,43 @@ class RunSummary(TypedDict):
             earlier build had, or ``unread``.
         phases: ``<phase>:<seconds>s`` for each phase in order, comma-joined;
             ``none`` for a build that ran none; or ``unread``.
+        stores: ``<store>:<outcome>`` for each preparation store the build's
+            transcript says resolved, in order, comma-joined; or ``unread``.
     """
 
     generation: str
     began: str
     phases: str
+    stores: str
+
+
+def _sh_read_stores(quoted: str) -> str:
+    """The ``sh`` assignment that reads a transcript's stores into ``$stores``.
+
+    Args:
+        quoted: The transcript's path, shell-quoted.
+
+    Returns:
+        The assignment; a failing ``awk`` fails the caller under ``set -e``.
+    """
+    return f'stores="$(awk {shlex.quote(STORES_AWK)} {quoted})"'
 
 
 def sh_run_summary_line(log: str) -> str:
     """The ``sh`` line that prints the summary into the transcript.
 
     Args:
-        log: The transcript's path, appended to.
+        log: The transcript's path, read and appended to.
 
     Returns:
-        The line, run after the generation is read and after every phase.
+        The line, run after the generation is read and after every phase:
+        the stores read by :data:`STORES_AWK`, then the summary.
     """
+    quoted = shlex.quote(log)
     return (
-        f"printf '{RUN_SUMMARY_MARKER}: generation=%s began=%s phases=%s\\n' "
-        f'"$generation" "$generation_began" "${{phases:-none}}" >> \'{log}\''
+        f"{_sh_read_stores(quoted)}; "
+        f"printf '{RUN_SUMMARY_MARKER}: generation=%s began=%s phases=%s stores=%s\\n' "
+        f'"$generation" "$generation_began" "${{phases:-none}}" "$stores" >> {quoted}'
     )
 
 
@@ -150,12 +211,16 @@ def sh_stop_phases_lines(*, log: str, stopped: str) -> list[str]:
 
     Returns:
         The lines: the phases read by :data:`STOP_PHASES_AWK` into
-        ``$stop_phases`` (a failing ``awk`` fails the caller under
-        ``set -e``), then :data:`STOP_PHASES_MARKER`'s line.
+        ``$stop_phases`` and the stores by :data:`STORES_AWK` into
+        ``$stores`` (a failing ``awk`` fails the caller under ``set -e``),
+        then :data:`STOP_STORES_MARKER`'s line and :data:`STOP_PHASES_MARKER`'s,
+        which stays the transcript's last.
     """
     quoted = shlex.quote(log)
     return [
         f'stop_phases="$(awk -v stopped="${stopped}" {shlex.quote(STOP_PHASES_AWK)} {quoted})"',
+        _sh_read_stores(quoted),
+        f"printf '{STOP_STORES_MARKER}: %s\\n' \"$stores\" >> {quoted}",
         f"printf '{STOP_PHASES_MARKER}: %s\\n' \"$stop_phases\" >> {quoted}",
     ]
 
@@ -167,27 +232,44 @@ def read_run_summary(tail: str) -> RunSummary:
         tail: The transcript's last lines.
 
     Returns:
-        The last summary line's three fields. A build stopped before it
-        printed one reads its phases off the last :data:`STOP_PHASES_MARKER`
-        line and its generation and whether it began it as :data:`UNREAD`,
-        which it never printed; a build with neither line reads each
-        :data:`UNREAD`.
+        The last summary line's four fields. A build stopped before it
+        printed one reads its phases and stores off the last
+        :data:`STOP_PHASES_MARKER` and :data:`STOP_STORES_MARKER` lines and
+        its generation and whether it began it as :data:`UNREAD`, which it
+        never printed; a build with none of them reads each :data:`UNREAD`.
     """
     last: re.Match[str] | None = None
     for match in RUN_SUMMARY.finditer(tail):
         last = match
     if last is not None:
         return RunSummary(
-            generation=f"{last.group(1)}", began=f"{last.group(2)}", phases=f"{last.group(3)}"
+            generation=f"{last.group(1)}",
+            began=f"{last.group(2)}",
+            phases=f"{last.group(3)}",
+            stores=f"{last.group(4)}",
         )
-    stopped: re.Match[str] | None = None
-    for match in STOP_PHASES.finditer(tail):
-        stopped = match
     return RunSummary(
         generation=UNREAD,
         began=UNREAD,
-        phases=UNREAD if stopped is None else f"{stopped.group(1)}",
+        phases=_last_field(STOP_PHASES, tail),
+        stores=_last_field(STOP_STORES, tail),
     )
+
+
+def _last_field(line: re.Pattern[str], tail: str) -> str:
+    """The one field of a stop line's last occurrence.
+
+    Args:
+        line: :data:`STOP_PHASES` or :data:`STOP_STORES`.
+        tail: The transcript's last lines.
+
+    Returns:
+        Its field, or :data:`UNREAD` when the tail holds no such line.
+    """
+    found = UNREAD
+    for match in line.finditer(tail):
+        found = f"{match.group(1)}"
+    return found
 
 
 #: One phase of :attr:`RunSummary.phases`, as :mod:`fleet.core.phase_markers`
@@ -243,6 +325,10 @@ __all__ = [
     "STOP_PHASES",
     "STOP_PHASES_AWK",
     "STOP_PHASES_MARKER",
+    "STOP_STORES",
+    "STOP_STORES_MARKER",
+    "STORES_AWK",
+    "STORE_MARKER",
     "UNREAD",
     "PhaseSeconds",
     "RunSummary",
