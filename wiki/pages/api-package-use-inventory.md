@@ -9,9 +9,10 @@ source_paths:
   - tools/hpc3-execution/Makefile
   - services/covenant-radar-api/data/external
 source_git_blobs:
-  "docs/RESEARCH.md": c7b63ba14027eadb70362b5ec5459e58535f37e9
+  "docs/RESEARCH.md": 2ca668fbd2ebc8d848fd34bbb8cf767ba552a180
   "tools/hpc3-execution/Makefile": 87ea0da9f4efa4e161e77d8d62c6ec5f2bcb8af2
 provenance:
+  - "docs/RESEARCH.md repinned 2026-12-04 from c7b63ba1 to 2ca668fb for MCPs board task e990a28b after reading both diffs: the game bots' rusted and tankpit sections removed, coax-drone's row and section added, the mi Runs list extended, and the ordered kernels Code line pointed at archive/2026-12-02-api-second-wave. This page cites the file only for its RESEARCH.md column, measured at API adda8c020, which none of them changes."
   - "The archived packages' own files are cited at API da1c233ec, the commit the tag archive/api-packages-2026-11-01 names, since they left HEAD with the archive. tools/fleet/registry/projects/tools/maketools-execution.json is cited at API 5f661ee41, the last commit with its eight install steps, which are the measurement; the archive cut it to four."
 fact_checked: "2026-11-01"
 confidence: medium
@@ -112,6 +113,12 @@ On 2026-11-01 the operator picked every archive recommendation above, the whole 
 
 Removing `data-bank-api` meant replacing what its callers stored through it rather than only deleting a directory. covenant-radar-api now reads and writes its models only at the local paths its settings name, with no download at startup and no upload after training. Model-Trainer's service mode now uses the filesystem stores its cluster mode already used: a corpus is staged under `/data/corpus` by its SHA-256 and a finished run is packed into `/data/artifacts/store`. `platform_core`'s data-bank client, protocol, events and settings and `platform_ml`'s HTTP `ArtifactStore` went with it.[^dbank]
 
+## The second wave, 2026-12-04
+
+The operator then approved a second wave (ruling 683fe55d, recorded 2026-12-03), the packages this table had kept as "live" or "imported" whose use had stopped since.[^wave2] So thirteen more packages left: `services/grandma-api`, `services/transcript-api`, `services/github-stats-api` and `services/opportunity-radar-api`; `libs/platform_devpost`, `libs/platform_kaggle` and `libs/platform_calendar`, which only those services imported, and `libs/platform_langid`, `libs/platform_translate`, `libs/platform_stt` and `libs/platform_codebase`, which had no user once the services went; and `clients/NavProbe` and `clients/OrderedKernels`, whose research runs ended. Their history is at the tag `archive/2026-12-02-api-second-wave`, on API `8f5b094a4`, the last commit holding all thirteen. NavProbe's wiki is kept at that tag; MCPs had already deregistered it.
+
+The deploy-test lane stays, with a new subject: `tools/maketools-execution`, the root Makefile's `services-executed` gate and maketools' deploy case had deployed exactly the four services, and they are the one run of maketools' real `compose_up` and `compose_down` against a daemon, which `up-trainer` and `up-covenant` still go through. Both kept services reserve a GPU the rootless daemon has no runtime for, so the case now deploys a fixture service `tools/maketools-execution` holds.[^wave2] Shared code whose only consumers left stays for now: `platform_core`'s OAuth 2.0 module, its YouTube URL, language-id model and hook-fake helpers, five error-code classes, the transcript job domain and queue, `platform_workers`' per-enqueue connecting queue and maketools' `--hub-offline` and `poetry-build`. Removing them deletes tests in packages that stay, which needs test claims judged by another session, so it is its own change.
+
 ## Archiving is not just deleting a directory
 
 `libs/platform_core` names several services in shared configuration and client code, so archiving a service also trims those references, and every package that imported it must pass `make check` on the fleet after. Each archived package's history stays at a named tag. `tools/hpc3-execution` is a recipe for a fleet project that was never registered, so it has no history worth tagging.[^hpc3x]
@@ -119,6 +126,7 @@ Removing `data-bank-api` meant replacing what its callers stored through it rath
 [^ask]: [synthesis] -- MCPs board task a276f973, its spec's OPERATOR block, dated 2026-11-01.
 [^dbank]: [synthesis] -- MCPs board task a9566810, which carried the operator's ruling "Archive it and strip the service mode"; the change is described from its own diff over `services/covenant-radar-api`, `services/Model-Trainer`, `libs/platform_core`, `libs/platform_ml` and `libs/monorepo_guards`.
 [^picks]: [synthesis] -- MCPs board task a276f973, notes 226e1b90 and bc8f96d4: the two RULING lines recording the operator's picks and the correction that put data-bank-api to the operator on its own.
+[^wave2]: [synthesis] -- MCPs board task e990a28b, which carries the operator's ruling 683fe55d ("sjre go ahead with the second wave for api", "we canxwrchive navrpove") and the test claims judged on it on 2026-12-04, which upheld removing the four services as the deploy case's subjects and rejected retiring the lane (06c62b8a, 75d43db0); the packages are the ones its deletion commits remove.
 [^size]: [synthesis] -- MCPs board task a276f973, note e96f59e1: `git ls-tree -r -l origin/main` summed per package; `services/covenant-radar-api/data/external` holds 33 dataset directories.
 [^fleet]: [synthesis] -- MCPs board task a276f973, note e96f59e1: `fleet_dispatch_jobs` closed after 2026-10-02T20:44Z and at or before 2026-11-01T20:44Z, summed closed_at minus claimed_at per project and floored to whole minutes. The first reading, at 20:44Z over a window it did not pin, gave `tools/hpc3` 217 and `tools/maketools-execution` 1043; the cells are the pinned window's, re-read on 2026-11-02.
 [^mxe]: API `5f661ee41`, `tools/fleet/registry/projects/tools/maketools-execution.json` -- eight `install` steps, one `image-<service>` phase per deployed service. API `0ebe2e4dd` cut them to the four kept services.

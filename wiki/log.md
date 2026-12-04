@@ -621,3 +621,8 @@ Notes: Records the strict distributor inventory, daemon image-ID and GPU device 
 ## [2026-12-03] create | Drained node serve handover
 Pages created: fleet-node-serve-handover (hub infrastructure; index now 85 pages, infrastructure 13).
 Notes: Records the measured 134-second Sedona idle gap, the guarded age-expiry handover and exhaustive regression. This bounded repair is not an aggregate publication timing result. Board task 48e0b98d.
+
+## [2026-12-04] cleanup | API's second wave archived
+Hubs updated: services, libs and clients name the thirteen packages that left (four services, seven libraries, two clients) and the tag archive/2026-12-02-api-second-wave; the index drops the navprobe sibling wiki and recounts the services and clients hubs' scope.
+Pages updated: api-package-use-inventory (a second-wave section; docs/RESEARCH.md repinned), service-port-map (two services and two PathPrefix routers re-measured; README.md and docker-compose.yml repinned, Model-Trainer's compose and Dockerfile pinned in place of grandma-api's), monorepo-discipline (README.md repinned at the moved lines; the strict and coverage sweep re-run, 12 of 12), platform-workers-rq-pattern (its consumers re-grepped).
+Notes: No page was created or removed, so the index count stays at 85. MCPs board task e990a28b.
