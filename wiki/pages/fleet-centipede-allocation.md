@@ -13,8 +13,8 @@ source_paths:
   - wiki/evidence/centipede-sedona-1796275831-loopback.jsonl
 source_git_blobs:
   "tools/fleet/registry/projects/centipede.json": 7d173edeefe2f3f58f331ee447f73170b71d17b4
-  "tools/fleet/registry/machines/sedona.json": b1adca80507a8b8ab1cfe12d84535aa695e6bb20
-  "tools/fleet/registry/machines/lavender.json": 07c90002a3ec156656918eaf9c96eafe6445f916
+  "tools/fleet/registry/machines/sedona.json": d44a049f94a23234f19f9dd7aa62db082c107a82
+  "tools/fleet/registry/machines/lavender.json": 4cbcc2fa06ae5762a19fb5d11aa393b1fea9d954
   "tools/fleet/src/fleet/core/capacity.py": 64dcabb01df3e134c2924a43d292450b8fbef646
   "tools/fleet/src/fleet/contracts/project.py": e3d9a89a9048d34cdbd820b08632f8eb95d55d1b
   "tools/fleet/tests/test_centipede_seven_workers.py": c09f9e1fbad5c2104a9b2d63941ae8e7659eda37
