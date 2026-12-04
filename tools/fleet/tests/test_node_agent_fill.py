@@ -37,6 +37,7 @@ from tests._node_agent_fixtures import (
 )
 from tests._queue_fakes import FakeQueue, queue_job, tick_body
 from tests._registry import write_registry
+from tests._store_fixtures import EMPTY_STORE_WIRE
 from tests.conftest import DEMO_NOW, DEMO_PROJECT, DEMO_RUN_ID, FakeRun
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
@@ -155,6 +156,7 @@ class TestARoomyNode:
                 "actionCache": None,
                 "gpus": [],
                 "onBattery": False,
+                "prepare": EMPTY_STORE_WIRE,
             }
             for runs, workers in ((0, 0), (1, 7), (2, 14))
         ]

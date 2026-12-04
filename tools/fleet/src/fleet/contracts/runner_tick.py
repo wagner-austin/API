@@ -37,6 +37,7 @@ from fleet.contracts.action_cache import (
     decode_action_cache,
     encode_action_cache,
 )
+from fleet.contracts.build_store import TickPrepare, decode_tick_prepare, encode_tick_prepare
 from fleet.contracts.gpu_reading import GpuReading, decode_gpus, encode_gpus
 from fleet.contracts.tags import NodeTag, decode_required_tags, encode_tags
 
@@ -64,6 +65,11 @@ class TickLoad(TypedDict):
             False on mains and on a node with no battery.
             The queue keeps it in each tick's history, so an audit can read
             a node's power source at every tick of a window.
+        prepare: What the node's MCPs build store holds, each workspace's
+            own build named by the registry projects that build it
+            (:mod:`fleet.contracts.build_store`, MCPs board task 5d55c2e1,
+            MCPs mig 1087), which the queue's claim reads to leave a check
+            to a node holding more of its build.
     """
 
     runs: int
@@ -73,6 +79,7 @@ class TickLoad(TypedDict):
     action_cache: ActionCacheCounts | None
     gpus: tuple[GpuReading, ...]
     on_battery: bool
+    prepare: TickPrepare
 
 
 class RunnerTick(TypedDict):
@@ -124,6 +131,7 @@ def encode_runner_tick(tick: RunnerTick) -> JSONObject:
             "actionCache": encode_action_cache(load["action_cache"]),
             "gpus": encode_gpus(load["gpus"]),
             "onBattery": load["on_battery"],
+            "prepare": encode_tick_prepare(load["prepare"]),
         }
     return encoded
 
@@ -139,7 +147,8 @@ def decode_runner_tick(value: JSONValue) -> RunnerTick:
 
     Raises:
         JSONTypeError: If it or its load is not an object, a field is missing
-            or mistyped, or its tags repeat or leave the vocabulary.
+            or mistyped, its tags repeat or leave the vocabulary, or its build
+            store reading fails :func:`fleet.contracts.build_store.decode_tick_prepare`.
     """
     if not isinstance(value, dict):
         raise JSONTypeError(f"runner tick must be a JSON object, got {type(value).__name__}")
@@ -157,6 +166,11 @@ def decode_runner_tick(value: JSONValue) -> RunnerTick:
             raise JSONTypeError(
                 "load.gpus is missing; a tick carries every GPU its probe read, [] for none"
             )
+        if "prepare" not in raw_load:
+            raise JSONTypeError(
+                "load.prepare is missing; a tick carries its node's build store reading, its "
+                "inventory null when the store holds none"
+            )
         load = TickLoad(
             runs=require_int(raw_load, "runs"),
             workers=require_int(raw_load, "workers"),
@@ -165,6 +179,7 @@ def decode_runner_tick(value: JSONValue) -> RunnerTick:
             action_cache=decode_action_cache(raw_load["actionCache"]),
             gpus=decode_gpus(raw_load["gpus"]),
             on_battery=require_bool(raw_load, "onBattery"),
+            prepare=decode_tick_prepare(raw_load["prepare"]),
         )
     return RunnerTick(
         node=require_str(value, "node"),

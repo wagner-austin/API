@@ -98,6 +98,7 @@ def _workspace() -> FleetWorkspace:
         node_serve_seconds=1200,
         node_poll_seconds=5,
         native_evidence_seconds=600,
+        prepare_store_remote="https://github.com/wagner-austin/MCPs.git",
         ledger="ledger.jsonl",
         feed="feed.jsonl",
         leases="leases.json",

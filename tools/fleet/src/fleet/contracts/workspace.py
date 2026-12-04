@@ -144,6 +144,10 @@ class FleetWorkspace(TypedDict):
             DECLARED HERE because MCPs execution's served case reads the
             same staged document to judge each row's window. From 1 to
             :data:`NATIVE_EVIDENCE_CEILING_SECONDS`.
+        prepare_store_remote: The repository whose rows write each fleet
+            workspace's own build into a node's MCPs build store, so the
+            runner names those workspaces by this repository's projects
+            (:mod:`fleet.contracts.build_store`, MCPs board task 5d55c2e1).
         ledger: Path to the append-only dispatch record. Relative paths
             resolve against the workspace document's own directory, so a
             workspace can be moved without editing it.
@@ -168,6 +172,7 @@ class FleetWorkspace(TypedDict):
     node_serve_seconds: int
     node_poll_seconds: int
     native_evidence_seconds: int
+    prepare_store_remote: str
     ledger: str
     feed: str
     leases: str
@@ -248,6 +253,7 @@ def encode_fleet_workspace(workspace: FleetWorkspace) -> JSONObject:
         "node_serve_seconds": workspace["node_serve_seconds"],
         "node_poll_seconds": workspace["node_poll_seconds"],
         "native_evidence_seconds": workspace["native_evidence_seconds"],
+        "prepare_store_remote": workspace["prepare_store_remote"],
         "ledger": workspace["ledger"],
         "feed": workspace["feed"],
         "leases": workspace["leases"],
@@ -546,6 +552,9 @@ def decode_fleet_workspace(value: JSONValue) -> FleetWorkspace:
         node_serve_seconds=_decode_node_serve_seconds(value),
         node_poll_seconds=_decode_node_poll_seconds(value),
         native_evidence_seconds=_decode_native_evidence_seconds(value),
+        prepare_store_remote=decode_remote(
+            require_str(value, "prepare_store_remote"), field="prepare_store_remote"
+        ),
         ledger=require_str(value, "ledger"),
         feed=require_str(value, "feed"),
         leases=require_str(value, "leases"),

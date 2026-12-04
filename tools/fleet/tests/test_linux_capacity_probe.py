@@ -32,6 +32,7 @@ from fleet.core.linux_capacity_probe import (
 )
 from fleet.core.linux_egress_probe import EGRESS_PROBE_PART, TARGETS, read_egress
 from fleet.core.linux_gpu_probe import GPU_PROBE_PART, read_gpus
+from fleet.core.linux_store_probe import OBSERVED_FIELD, STORE_PROBE_PART
 from tests.test_dialect_linux import fields_of
 
 #: diphtheria's MemAvailable at 22:1xZ on 2026-09-29, in kB as /proc/meminfo prints it.
@@ -66,6 +67,7 @@ def test_the_dialect_runs_the_body_after_its_prologue() -> None:
         + EGRESS_PROBE_PART
         + RESERVATIONS_PART
         + GPU_PROBE_PART
+        + STORE_PROBE_PART
     )
     assert BATTERY_PART.startswith(POWER_SUPPLY_LINE)
     assert POWER_SUPPLY_LINE == "power_supply=/sys/class/power_supply\n"
@@ -123,6 +125,10 @@ def test_the_unaltered_probe_reports_this_host_s_numbers(tmp_path: pathlib.Path)
         probe.BATTERY_FIELD,
         "egress_count",
         "gpu_count",
+        # The instant it read the build store; the script stands in a
+        # directory with no cache, so it prints no inventory (MCPs board
+        # task 5d55c2e1).
+        OBSERVED_FIELD,
     }
     assert set(fields) == reported | counted | devices | asked | (
         {"ci_slice_current_gb", "ci_slice_high_gb"} if sliced else set()

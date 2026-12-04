@@ -37,12 +37,14 @@ from platform_core.logging import get_logger
 from typing_extensions import TypedDict
 
 from fleet.cli import _config
+from fleet.contracts.build_store import store_projects, tick_prepare
 from fleet.contracts.detection import detected_tags, tag_drift
 from fleet.contracts.node import LiveLoad, NodeConfig, NodeState
 from fleet.contracts.runner_tick import RunnerTick, TickLoad
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.toolchain import ToolReport
 from fleet.contracts.width_offer import WidthOffer
+from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import capacity, probe, records, run_lease, toolchain
 
 _log = get_logger(__name__)
@@ -149,7 +151,7 @@ def ready_state(
     state = probed["state"]
     if state is None:
         return closed(alias, None, f"did not answer; claiming nothing: {probed['reason']}")
-    load = tick_load(state)
+    load = tick_load(state, loaded.workspace)
     answered = toolchain.attempt_toolchain(node, writer=alias)
     if not isinstance(answered, tuple):
         return closed(
@@ -172,17 +174,23 @@ def ready_state(
     )
 
 
-def tick_load(state: NodeState) -> TickLoad:
+def tick_load(state: NodeState, workspace: FleetWorkspace) -> TickLoad:
     """Read the tick's load off a node's measured state.
 
     Args:
         state: What the node reported this tick.
+        workspace: The registry, whose projects name the workspaces the
+            node's build store holds builds of their own for.
 
     Returns:
         Its live runs and their workers, its free memory, the free space on
-        its staging drive, its runners' action cache counts, its GPUs and
-        whether it is running on its battery.
+        its staging drive, its runners' action cache counts, its GPUs,
+        whether it is running on its battery and what its build store holds.
     """
+    named = store_projects(
+        {name: project["source"] for name, project in workspace["projects"].items()},
+        workspace["prepare_store_remote"],
+    )
     return TickLoad(
         runs=state["live"]["runs"],
         workers=state["live"]["workers"],
@@ -191,6 +199,7 @@ def tick_load(state: NodeState) -> TickLoad:
         action_cache=state["action_cache"],
         gpus=state["gpus"],
         on_battery=state["on_battery"],
+        prepare=tick_prepare(state["store"], named),
     )
 
 
@@ -268,7 +277,7 @@ def _claimable(
     for drift in tag_drift(node, answered):
         _log.info("%s (%s) %s", alias, node["host"], drift)
     tags = detected_tags(answered)
-    load = tick_load(state)
+    load = tick_load(state, loaded.workspace)
     registered = loaded.workspace["projects"]
     full = capacity.room_for_any(node, state, tuple(registered.values()), tags)
     if full is not None:

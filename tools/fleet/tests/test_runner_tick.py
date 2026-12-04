@@ -13,6 +13,7 @@ from platform_core.json_utils import (
 )
 
 from fleet.contracts.action_cache import ActionCacheCounts
+from fleet.contracts.build_store import ProjectBuild, StoredBuild, TickInventory, TickPrepare
 from fleet.contracts.gpu_reading import GpuMemory, GpuReading, GpuSource
 from fleet.contracts.runner_tick import (
     RunnerTick,
@@ -51,6 +52,45 @@ SEDONA_GPU_WIRE: JSONObject = {
     "memory": {"source": "nvidia-smi", "totalBytes": 8589934592, "freeBytes": 8208252928},
 }
 
+#: A build key, as maketools' sha256 of a build's inputs spells one.
+WIKI_CHECK_KEY = "ac124ecdb3e5" + "0" * 52
+
+#: sedona's store holding wiki-check-mcp's own build, read a minute after it
+#: was written.
+SEDONA_PREPARE = TickPrepare(
+    observed=1796368242,
+    inventory=TickInventory(
+        written=1796368182,
+        builds=(StoredBuild(key=WIKI_CHECK_KEY, packages=("mcp-shared", "packages/db")),),
+        projects=(
+            ProjectBuild(
+                project="MCPs/wiki-check-mcp",
+                key=WIKI_CHECK_KEY,
+                planned=("mcp-shared", "packages/db", "wiki-check-mcp"),
+            ),
+        ),
+    ),
+)
+
+#: The same reading as dispatch_tick's load carries it.
+SEDONA_PREPARE_WIRE: JSONObject = {
+    "observed": 1796368242,
+    "inventory": {
+        "written": 1796368182,
+        "builds": [{"key": WIKI_CHECK_KEY, "packages": ["mcp-shared", "packages/db"]}],
+        "projects": [
+            {
+                "project": "MCPs/wiki-check-mcp",
+                "key": WIKI_CHECK_KEY,
+                "planned": ["mcp-shared", "packages/db", "wiki-check-mcp"],
+            }
+        ],
+    },
+}
+
+#: A store holding no inventory, read at the same instant.
+NO_INVENTORY = TickPrepare(observed=1796368242, inventory=None)
+
 #: sedona's tick when its runner could claim two projects.
 SEDONA = RunnerTick(
     node="sedona",
@@ -64,6 +104,7 @@ SEDONA = RunnerTick(
         action_cache=None,
         gpus=(SEDONA_GPU,),
         on_battery=False,
+        prepare=SEDONA_PREPARE,
     ),
     claiming=True,
     verdict="sedona asked for 2 fitting project(s); nothing in the node lane matched",
@@ -82,6 +123,7 @@ LAVENDER = RunnerTick(
         action_cache=ActionCacheCounts(runners=8, reading=8, served=8, missed=0),
         gpus=(),
         on_battery=False,
+        prepare=NO_INVENTORY,
     ),
     claiming=True,
     verdict="lavender-wsl asked for 1 fitting project(s)",
@@ -100,6 +142,7 @@ LOKI_ON_BATTERY = RunnerTick(
         action_cache=None,
         gpus=(),
         on_battery=True,
+        prepare=NO_INVENTORY,
     ),
     claiming=False,
     verdict=(
@@ -129,6 +172,7 @@ def _sedona_load(action_cache: JSONValue, gpus: JSONValue) -> JSONObject:
         "actionCache": action_cache,
         "gpus": gpus,
         "onBattery": False,
+        "prepare": SEDONA_PREPARE_WIRE,
     }
 
 
@@ -162,6 +206,7 @@ class TestTheWireShape:
                 "actionCache": None,
                 "gpus": [SEDONA_GPU_WIRE],
                 "onBattery": False,
+                "prepare": SEDONA_PREPARE_WIRE,
             },
         }
 
@@ -174,6 +219,7 @@ class TestTheWireShape:
             "actionCache": {"runners": 8, "reading": 8, "served": 8, "missed": 0},
             "gpus": [],
             "onBattery": False,
+            "prepare": {"observed": 1796368242, "inventory": None},
         }
 
     def test_a_node_on_its_battery_says_so_in_its_load(self) -> None:
@@ -186,6 +232,7 @@ class TestTheWireShape:
             "actionCache": None,
             "gpus": [],
             "onBattery": True,
+            "prepare": {"observed": 1796368242, "inventory": None},
         }
 
     def test_a_silent_node_omits_its_load(self) -> None:
@@ -254,6 +301,23 @@ class TestTheWireShape:
                 },
                 "Field 'onBattery' must be a boolean, got str",
             ),
+            (
+                {
+                    **encode_runner_tick(SEDONA),
+                    "load": {k: v for k, v in _sedona_load(None, []).items() if k != "prepare"},
+                },
+                "load.prepare is missing",
+            ),
+            (
+                {
+                    **encode_runner_tick(SEDONA),
+                    "load": {
+                        **_sedona_load(None, []),
+                        "prepare": {"observed": 0, "inventory": None},
+                    },
+                },
+                "prepare.observed must be epoch seconds above 0, got 0",
+            ),
         ],
         ids=[
             "not an object",
@@ -269,6 +333,8 @@ class TestTheWireShape:
             "a gpu outside its shape",
             "no onBattery key",
             "onBattery not a bool",
+            "no prepare key",
+            "a reading before the epoch's first second",
         ],
     )
     def test_a_malformed_tick_is_refused_by_name(self, value: JSONValue, message: str) -> None:

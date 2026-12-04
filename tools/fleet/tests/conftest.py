@@ -38,6 +38,7 @@ from tests._registry import write_registry
 from tests._retire_answers import RETIRED_OUTPUT
 from tests._roll_reads import extracted_registry
 from tests._roster_fixtures import machine_document
+from tests._store_fixtures import EMPTY_STORE_LINES
 from tests._thread_fakes import in_order_executor
 
 #: The host-case markers and the execution run (board task 465689f5), and
@@ -284,13 +285,12 @@ DEMO_DEPENDENCY = "libs/base"
 #: lavender, the node every demo dispatch lands on.
 DEMO_RUN_ID = f"libs-demo-lavender-{DEMO_NOW}"
 
-#: Every reading a probe prints: pressures nothing stalls on (board task
-#: e705f08c), no check-slice quota, mains power, both package indexes reached
-#: and no display device (MCPs board tasks d77b8c73, 3268afdf, e70cdf05 and
-#: b4d5ca0f).
+#: Every reading a probe prints, calm, on mains, reaching both indexes, with no display and an
+#: empty build store (board task e705f08c; MCPs d77b8c73, 3268afdf, e70cdf05, b4d5ca0f, 5d55c2e1).
 CALM = (
     "cpu_pressure_pct=0.00\nio_pressure_pct=0.00\ncheck_cpu_quota=max\non_battery=no\ngpu_count=0\n"
     + REACHED_LINES
+    + EMPTY_STORE_LINES
 )
 
 #: What a healthy capacity probe answers.
@@ -440,6 +440,7 @@ def workspace_document() -> JSONObject:
         "node_serve_seconds": 0,
         "node_poll_seconds": 180,
         "native_evidence_seconds": 600,
+        "prepare_store_remote": "https://github.com/wagner-austin/MCPs.git",
         "feed": "runs/feed.jsonl",
         "leases": "runs/leases.json",
         "mirrors": "runs/mirrors",

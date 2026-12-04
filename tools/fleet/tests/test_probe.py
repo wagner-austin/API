@@ -22,6 +22,7 @@ from fleet.contracts.node import (
 )
 from fleet.core import _test_hooks, dialect, probe
 from tests._egress_fixtures import LOST, REACHED, REACHED_LINES
+from tests._store_fixtures import EMPTY_STORE, EMPTY_STORE_LINES
 from tests.conftest import CALM, IDLE, FakeRun, ok
 
 
@@ -80,6 +81,7 @@ class TestProbe:
             "on_battery": False,
             "egress": REACHED,
             "gpus": (),
+            "store": EMPTY_STORE,
         }
 
     def test_a_node_reports_its_cpu_and_io_pressure(self) -> None:
@@ -87,7 +89,7 @@ class TestProbe:
         output = (
             "free_ram_gb=4.073\nfree_disk_gb=206.206\nlogical_cores=8\n"
             "cpu_pressure_pct=14.06\nio_pressure_pct=68.81\ncheck_cpu_quota=max\non_battery=no\n"
-            "reserved_cores=0\ngpu_count=0\n" + REACHED_LINES
+            "reserved_cores=0\ngpu_count=0\n" + REACHED_LINES + EMPTY_STORE_LINES
         )
 
         state = probe.parse_probe("diphtheria", output, live=IDLE)
@@ -99,7 +101,7 @@ class TestProbe:
         output = (
             "free_ram_gb=25.0\nfree_disk_gb=663.0\nlogical_cores=16\n"
             "cpu_pressure_pct=1.20\nio_pressure_pct=0.10\ncheck_cpu_quota=1.000\non_battery=no\n"
-            "reserved_cores=0\ngpu_count=0\n" + REACHED_LINES
+            "reserved_cores=0\ngpu_count=0\n" + REACHED_LINES + EMPTY_STORE_LINES
         )
 
         state = probe.parse_probe("loki", output, live=IDLE)
@@ -111,7 +113,7 @@ class TestProbe:
         output = (
             "free_ram_gb=17.0\nfree_disk_gb=700.0\nlogical_cores=16\n"
             "cpu_pressure_pct=1.20\nio_pressure_pct=0.10\ncheck_cpu_quota=max\non_battery=yes\n"
-            "reserved_cores=0\ngpu_count=0\n" + REACHED_LINES
+            "reserved_cores=0\ngpu_count=0\n" + REACHED_LINES + EMPTY_STORE_LINES
         )
 
         state = probe.parse_probe("loki", output, live=IDLE)
@@ -414,6 +416,7 @@ class TestDescribeNode:
         on_battery=False,
         egress=REACHED,
         gpus=(),
+        store=EMPTY_STORE,
     )
 
     def test_it_names_the_architecture_and_what_live_runs_hold(self) -> None:

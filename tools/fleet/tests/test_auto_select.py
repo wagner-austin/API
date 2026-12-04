@@ -37,6 +37,7 @@ from fleet.core.node_choice import Unassessed, first_fit
 from tests._egress_fixtures import REACHED
 from tests._registry import write_registry
 from tests._roster_fixtures import machine_document, machines_of
+from tests._store_fixtures import EMPTY_STORE
 from tests.conftest import (
     DEMO_NOW,
     DEMO_PROJECT,
@@ -111,6 +112,7 @@ def _state(host: str, *, free_ram_gb: float = 27.0) -> NodeState:
         on_battery=False,
         egress=REACHED,
         gpus=(),
+        store=EMPTY_STORE,
     )
 
 

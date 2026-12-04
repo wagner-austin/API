@@ -101,6 +101,7 @@ from __future__ import annotations
 from fleet.core import reservations
 from fleet.core.linux_egress_probe import EGRESS_PROBE_PART
 from fleet.core.linux_gpu_probe import GPU_PROBE_PART
+from fleet.core.linux_store_probe import STORE_PROBE_PART
 
 #: Where the probe reads memory from; the test replaces it.
 MEMINFO_LINE = "meminfo=/proc/meminfo\n"
@@ -225,7 +226,8 @@ RESERVATIONS_PART = (
 #: The probe after the dialect's prologue, verbatim. The GPU lines come last
 #: (:mod:`fleet.core.linux_gpu_probe`, MCPs board task b4d5ca0f): a node
 #: whose reservations cannot be read has already ended the probe, and its
-#: reading is refused whatever its GPUs are.
+#: reading is refused whatever its GPUs are. The build store's lines follow
+#: them (:mod:`fleet.core.linux_store_probe`, MCPs board task 5d55c2e1).
 CAPACITY_PROBE_BODY = (
     MEMINFO_LINE
     + 'awk \'/^MemAvailable:/ { printf "free_ram_gb=%.3f\\n", $2 / 1048576 }\' "$meminfo"\n'
@@ -237,6 +239,7 @@ CAPACITY_PROBE_BODY = (
     + EGRESS_PROBE_PART
     + RESERVATIONS_PART
     + GPU_PROBE_PART
+    + STORE_PROBE_PART
 )
 
 __all__ = [

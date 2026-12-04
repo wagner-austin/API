@@ -41,6 +41,7 @@ from fleet.contracts.node import LiveLoad, NodeConfig, NodeState, SliceMemory
 from fleet.core import dialect, names, remote, reservations
 from fleet.core.linux_egress_probe import read_egress
 from fleet.core.linux_gpu_probe import read_gpus
+from fleet.core.linux_store_probe import read_store
 
 #: The share of the last minute a runnable task waited for a CPU (MCPs board
 #: task 2ce5dc13).
@@ -163,6 +164,9 @@ def read_state(host: str, output: str, *, live: LiveLoad) -> ProbeOutcome:
     gpus, gpu_problem = read_gpus(host, fields)
     if gpus is None:
         return ProbeOutcome(state=None, reason=gpu_problem)
+    store, store_problem = read_store(host, fields)
+    if store is None:
+        return ProbeOutcome(state=None, reason=store_problem)
     return ProbeOutcome(
         state=NodeState(
             host=host,
@@ -178,6 +182,7 @@ def read_state(host: str, output: str, *, live: LiveLoad) -> ProbeOutcome:
             on_battery=on_battery,
             egress=egress,
             gpus=gpus,
+            store=store,
         ),
         reason="",
     )

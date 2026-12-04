@@ -29,6 +29,7 @@ from typing_extensions import TypedDict
 
 from fleet.contracts.action_cache import ActionCacheCounts
 from fleet.contracts.budget import NodeBudget, decode_node_budget, encode_node_budget
+from fleet.contracts.build_store import StoreReading
 from fleet.contracts.capability import Capability, decode_capability
 from fleet.contracts.egress_reading import EgressAttempt
 from fleet.contracts.gpu_reading import GpuReading
@@ -255,6 +256,10 @@ class NodeState(TypedDict):
             driver counter reads it (:mod:`fleet.core.linux_gpu_probe`, MCPs
             board task b4d5ca0f); empty for a node with none. Carried to the
             tick, never weighed.
+        store: What the node's MCPs build store holds
+            (:mod:`fleet.core.linux_store_probe`, MCPs board task 5d55c2e1),
+            its inventory None when the store held none. Carried to the
+            tick, whose queue weighs it at the claim.
     """
 
     host: str
@@ -270,6 +275,7 @@ class NodeState(TypedDict):
     on_battery: bool
     egress: tuple[EgressAttempt, ...]
     gpus: tuple[GpuReading, ...]
+    store: StoreReading
 
 
 def encode_node_gpu(gpu: NodeGpu) -> JSONObject:

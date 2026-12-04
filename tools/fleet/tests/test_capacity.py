@@ -23,6 +23,7 @@ from fleet.contracts.project import ProjectConfig
 from fleet.contracts.tags import NodeTag
 from fleet.core.capacity import assess, job_ceiling, plan_dispatch, room_for_any
 from tests._egress_fixtures import REACHED
+from tests._store_fixtures import EMPTY_STORE
 from tests.conftest import IDLE
 
 #: What a node with no other declaration carries.
@@ -134,6 +135,7 @@ def _state(
         on_battery=on_battery,
         egress=egress,
         gpus=(),
+        store=EMPTY_STORE,
     )
 
 

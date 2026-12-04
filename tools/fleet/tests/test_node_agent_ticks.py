@@ -26,6 +26,7 @@ from tests._node_agent_fixtures import (
 )
 from tests._queue_fakes import FakeQueue, tick_body
 from tests._roll_reads import roll_read
+from tests._store_fixtures import EMPTY_STORE_WIRE
 from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23, NO_PYTHON
 from tests.conftest import CALM, DEMO_PROJECT, PROBE_OK, FakeRun, failed, ok
 
@@ -33,7 +34,7 @@ __all__ = ["_credentials_in_env", "_sourced_config"]
 
 #: lavender's load with 27.0 GB of memory and 860.0 GB of disk free and no
 #: live run, PROBE_OK's answer, which publishes no action cache counts and
-#: no GPU.
+#: no GPU, and an empty build store.
 ROOMY: JSONObject = {
     "runs": 0,
     "workers": 0,
@@ -42,6 +43,7 @@ ROOMY: JSONObject = {
     "actionCache": None,
     "gpus": [],
     "onBattery": False,
+    "prepare": EMPTY_STORE_WIRE,
 }
 
 
@@ -152,6 +154,7 @@ class TestATickThatClaimsNothing:
             "actionCache": None,
             "gpus": [],
             "onBattery": False,
+            "prepare": EMPTY_STORE_WIRE,
         }
         assert narrow_json_to_str(tick["verdict"]).startswith(verdict)
 
