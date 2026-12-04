@@ -135,8 +135,8 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         assert not Path(timeout_path(target)).exists()
         # A run that ended normally gains no line from its stop, so its
         # phases are read from its own summary line exactly as before.
-        transcript = Path(log).read_text(encoding="utf-8").splitlines()
-        assert [line.split(" ")[:3] for line in transcript] == [
+        written = Path(log).read_text(encoding="utf-8").splitlines()
+        assert [line.split(" ")[:3] for line in written] == [
             ["fleet-phase", "install", "started"],
             ["fleet-phase", "install", "ended"],
             ["fleet-phase", "check", "started"],
