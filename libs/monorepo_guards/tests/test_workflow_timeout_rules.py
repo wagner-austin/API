@@ -311,7 +311,11 @@ class TestThisRepository:
     def test_it_finds_this_repositorys_jobs(self) -> None:
         """Non-vacuity: the parse must still recognise real workflows."""
         jobs = [job for path in workflow_files(REPO_ROOT) for job in parse_workflow_jobs(path)]
-        assert len(jobs) > 5
+        # Five since API's second wave deleted navprobe.yml and
+        # grandma-pages.yml on 2026-12-04 (MCPs board task e990a28b): check in
+        # covenant-ml.yml, discover, lint-makefiles and check in packages.yml,
+        # and hold in runner-reaper-proof.yml.
+        assert len(jobs) >= 5
 
     def test_every_job_in_this_repository_is_bounded(self) -> None:
         """The property the rule exists to keep, asserted on the real files."""
@@ -336,9 +340,9 @@ class TestThisRepository:
 
         # Delete the bound's OWN line, by number. Matching on the text
         # `timeout-minutes: <n>` instead would strip every job sharing
-        # that value -- grandma-pages.yml has two jobs both bounded at
-        # 15 -- and the single-violation assertion below would then see
-        # two, failing for a reason that has nothing to do with the rule.
+        # that value -- a workflow may bound two jobs alike -- and the
+        # single-violation assertion below would then see two, failing
+        # for a reason that has nothing to do with the rule.
         kept = [
             line
             for index, line in enumerate(target.read_text(encoding="utf-8").splitlines(), start=1)
@@ -364,4 +368,6 @@ class TestThisRepository:
             for path in workflow_files(REPO_ROOT)
         }
         assert all(lines == sorted(set(lines)) for lines in located.values())
-        assert sum(len(lines) for lines in located.values()) > 5
+        # Every one of the five real jobs is bounded since API's second wave
+        # (MCPs board task e990a28b).
+        assert sum(len(lines) for lines in located.values()) >= 5
