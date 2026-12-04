@@ -517,7 +517,9 @@ class TestAnInspectTickDrainsItsLane:
     def test_a_tick_claims_no_more_than_its_bound(
         self, config_path: pathlib.Path, repo: pathlib.Path, tmp_path: pathlib.Path
     ) -> None:
-        bound = agent.INSPECT_TICK_CLAIMS
+        # Decision 298e27ce's bound: the catalog's nine probes of one machine,
+        # as the served dispatch_inspect case asks them, and three to spare.
+        bound = 12
         runner = FakeRun([])
         _test_hooks.run = runner
         # Each names no machine, so each is refused before anything runs.
