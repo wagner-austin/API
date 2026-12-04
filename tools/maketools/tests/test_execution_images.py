@@ -26,9 +26,11 @@ REGISTRY: Final[Path] = (
     REPO_ROOT / "tools" / "fleet" / "registry" / "projects" / "tools" / "maketools-execution.json"
 )
 
-#: The services whose build prints its steps for the verdict's steps= field:
-#: the slowest cold build, alone, so its lines stay inside the tail.
-PRINTS_STEPS: Final[frozenset[str]] = frozenset({"grandma-api"})
+#: The cases whose build prints its steps for the verdict's steps= field:
+#: the slowest cold build, alone, so its lines stay inside the tail. The
+#: fixture is the one case since API's second wave (MCPs board task e990a28b)
+#: took grandma-api, which printed them before.
+PRINTS_STEPS: Final[frozenset[str]] = frozenset({"deploy-fixture"})
 
 #: One install step of the registry entry: its phase and its argv list.
 STEP: Final[re.Pattern[str]] = re.compile(r'"phase": "[^"]+",\n +"argv": \[[^\]]*\]')
@@ -44,15 +46,16 @@ BUILD: Final[re.Pattern[str]] = re.compile(
 
 
 def _declared_builds(service: str) -> list[str]:
-    """The ``docker build`` line for each build a service's compose file declares.
+    """The ``docker build`` line for each build a case's compose file declares.
 
     Args:
-        service: The service directory's name.
+        service: The case's name, a key of :data:`SERVICES`.
 
     Returns:
         One line per build block, as the target runs it from its directory.
     """
-    text = (REPO_ROOT / "services" / service / "docker-compose.yml").read_text(encoding="utf-8")
+    compose = REPO_ROOT / SERVICES[service]["directory"] / "docker-compose.yml"
+    text = compose.read_text(encoding="utf-8")
     blocks = [f"{found.group(0)}" for found in BUILD.finditer(text)]
     assert len(blocks) == text.count("build:"), f"{service}: a build block of another shape"
     lines: list[str] = []
@@ -109,8 +112,11 @@ def test_each_service_target_runs_the_builds_its_compose_file_declares() -> None
 
 
 def test_the_workers_are_built_beside_their_api() -> None:
-    """transcript-api, the one of the four with a worker, builds it from a second stage."""
+    """A case with a worker builds it from a second stage, and only such a case does.
+
+    transcript-api was the one case with a worker until API's second wave
+    (MCPs board task e990a28b, test claim e259da7a); no case has one now.
+    """
     workers = sorted(service for service, entry in SERVICES.items() if entry["worker"])
 
     assert workers == sorted(service for service in SERVICES if len(_declared_builds(service)) == 2)
-    assert [_recipe(f"image-{service}")[-1].split()[-2] for service in workers] == ["worker"]

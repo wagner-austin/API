@@ -1,4 +1,4 @@
-"""Each service deploys through the real compose path and passes its own healthcheck.
+"""Each case deploys through the real compose path and passes its own healthcheck.
 
 Board task 465689f5. ``make up-<service>`` at the repository root is
 :func:`maketools.workspace.compose_up` over the service's docker-compose.yml:
@@ -6,7 +6,7 @@ the image builds from the committed Dockerfile, the container starts on its
 entry command, and Docker runs the healthcheck the compose file declares.
 Every other case drives that function against recorded fakes. These run it,
 then :func:`maketools.workspace.compose_down`, on a Linux node's rootless
-execution daemon, and assert the api reached ``healthy``, that a service's
+execution daemon, and assert the api reached ``healthy``, that a case's
 RQ worker is still running beside it, and that nothing of the project is
 left.
 
@@ -35,7 +35,12 @@ file interpolates.
 Model-Trainer and covenant-radar-api are absent: each reserves an NVIDIA GPU,
 which the rootless daemon has no runtime for (measured 2026-09-30). data-bank-api,
 qr-api, music-wrapped-api and turkic-api were covered until the operator had
-them archived out of the monorepo on 2026-11-01 (MCPs board task a276f973).
+them archived out of the monorepo on 2026-11-01 (MCPs board task a276f973),
+and grandma-api, github-stats-api, opportunity-radar-api and transcript-api
+until API's second wave archived them on 2026-12-04 (MCPs board task
+e990a28b, test claim 06c62b8a). With no deployable service left, the case is
+the fixture service tools/maketools-execution holds, so compose_up and
+compose_down keep a run against a real daemon.
 """
 
 from __future__ import annotations
@@ -64,37 +69,32 @@ PLACEHOLDER: Final[str] = "execution-placeholder"
 
 
 class ServiceEntry(TypedDict):
-    """What one service's case needs.
+    """What one case needs.
 
     Attributes:
+        directory: The repository-relative directory holding the case's
+            docker-compose.yml, two levels below the root so its build
+            context ``../..`` is the root, as every service's is.
         worker: Whether the compose file runs an RQ worker beside the api,
             which lays the worker override and its Redis.
-        variables: Each variable the service requires at boot, as the
-            placeholder the case sets. opportunity-radar-api's GITHUB_REPO
-            is a real owner/repo because its settings parse one, and with
-            its token it scans through the API instead of looking for a
-            libs directory its image does not carry.
+        variables: Each variable the case requires at boot, as the
+            placeholder the case sets.
     """
 
+    directory: str
     worker: bool
     variables: Mapping[str, str]
 
 
-#: Service directory to what its case needs.
+#: Case name to what its case needs. The fixture's entry refuses to start
+#: without DEPLOY_FIXTURE_TOKEN, so its healthcheck passing also proves the
+#: run's env file reached the container.
 SERVICES: Final[Mapping[str, ServiceEntry]] = {
-    "grandma-api": ServiceEntry(
-        worker=False, variables={"OPENAI_API_KEY": PLACEHOLDER, "API_TOKEN": PLACEHOLDER}
-    ),
-    "github-stats-api": ServiceEntry(worker=False, variables={"GITHUB_TOKEN": PLACEHOLDER}),
-    "opportunity-radar-api": ServiceEntry(
+    "deploy-fixture": ServiceEntry(
+        directory="tools/maketools-execution",
         worker=False,
-        variables={
-            "KAGGLE_API_TOKEN": PLACEHOLDER,
-            "GITHUB_TOKEN": PLACEHOLDER,
-            "GITHUB_REPO": "wagner-austin/API",
-        },
+        variables={"DEPLOY_FIXTURE_TOKEN": PLACEHOLDER},
     ),
-    "transcript-api": ServiceEntry(worker=True, variables={"OPENAI_API_KEY": PLACEHOLDER}),
 }
 
 #: The security option a rootless daemon reports, and the stack's never does.
@@ -138,7 +138,7 @@ def _run_environment(service: str, project: str, env_file: Path) -> dict[str, st
     """The environment every command of one case runs in.
 
     Args:
-        service: The service directory's name, a key of :data:`SERVICES`.
+        service: The case's name, a key of :data:`SERVICES`.
         project: The compose project minted for the case.
         env_file: The file the case wrote the service's variables to.
 
@@ -149,7 +149,7 @@ def _run_environment(service: str, project: str, env_file: Path) -> dict[str, st
     """
     entry = SERVICES[service]
     files = [
-        REPO_ROOT / "services" / service / "docker-compose.yml",
+        REPO_ROOT / entry["directory"] / "docker-compose.yml",
         OVERRIDES / "service-entry.override.yml",
     ]
     if entry["worker"]:
@@ -169,7 +169,7 @@ def _state(directory: Path, environment: Mapping[str, str], name: str, template:
     """Read one of the project's containers through ``docker inspect``.
 
     Args:
-        directory: The service directory.
+        directory: The directory holding the case's compose file.
         environment: The case's environment, which names its compose project.
         name: The compose service, ``api`` or ``worker``.
         template: The inspect format.
@@ -187,7 +187,7 @@ def _settled_health(directory: Path, environment: Mapping[str, str]) -> str:
     """Wait until the api stops starting, or the health wall passes.
 
     Args:
-        directory: The service directory.
+        directory: The directory holding the case's compose file.
         environment: The case's environment.
 
     Returns:
@@ -206,7 +206,7 @@ def _remove(directory: Path, environment: Mapping[str, str]) -> None:
     """Remove what the case made: its containers, built images and network.
 
     Args:
-        directory: The service directory.
+        directory: The directory holding the case's compose file.
         environment: The case's environment, which names the network.
     """
     down = ["docker", "compose", "down", "--rmi", "local", "--volumes", "--remove-orphans"]
@@ -234,7 +234,7 @@ def test_the_service_deploys_and_passes_its_own_healthcheck(
     def case_environ() -> dict[str, str]:
         return dict(environment)
 
-    directory = REPO_ROOT / "services" / service
+    directory = REPO_ROOT / SERVICES[service]["directory"]
     _test_hooks.environ = case_environ
     request.addfinalizer(restore_defaults)
     _run(["docker", "network", "create", environment["EXECUTION_NETWORK"]], REPO_ROOT, environment)
