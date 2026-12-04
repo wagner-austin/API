@@ -39,26 +39,34 @@ def timeout_path(target: str) -> str:
     return f"{target}/lane-timeout.txt"
 
 
+def stopped_path(target: str) -> str:
+    """Name the record of the instant a stop at the budget began."""
+    return f"{target}/lane-stopped.txt"
+
+
 def stopping_script(*, target: str, unit: str, prologue: str) -> str:
     """Capture native elapsed microseconds and print a timeout before killing work.
 
-    A unit stopped at its deadline also prints the phases its build spent,
-    read off the transcript after the receipts are written, so a failure to
-    read them never costs the receipts, and charged up to the instant the
-    stop began (:func:`fleet.core.run_summary.sh_stop_phases_lines`, MCPs
-    board task ea0b4bdf).
+    A unit stopped at its deadline first records the instant its stop
+    began (:func:`stopped_path`), and reads nothing of its transcript: the
+    whole callback runs inside the unit's stop grace
+    (``TimeoutStopSec``, :data:`maketools.process_tree_stop.STOP_GRACE_SECONDS`),
+    which a loaded node can spend before a transcript is read, as fleet job
+    0bd525e6's was on pendragon (MCPs board task 61dd2bd4). The tail read
+    prints the phases and stores it spent from that instant
+    (:func:`tail_line`), after the unit is gone.
     """
     quoted_unit = shlex.quote(unit)
     receipt = shlex.quote(receipt_path(target))
     timeout = shlex.quote(timeout_path(target))
+    stopped = shlex.quote(stopped_path(target))
     log = shlex.quote(names.log_path(target))
     notice = shlex.quote(deadline_line(unit))
-    read_phases = sh_stop_phases_lines(log=names.log_path(target), stopped="stopped_at")
-    stop_phases = "".join(f"  {line}\n" for line in read_phases)
     return (
         f"{prologue}"
         'stopped_at="$(date -u +%s)"\n'
         'if [ "${SERVICE_RESULT:-}" = timeout ]; then\n'
+        f"  printf '%s\\n' \"$stopped_at\" > {stopped}\n"
         f"  printf '%s\\n' {notice} >> {log}\n"
         f"  printf '%s\\n' timeout > {timeout}\n"
         "fi\n"
@@ -70,19 +78,26 @@ def stopping_script(*, target: str, unit: str, prologue: str) -> str:
         f'if [ "$((ended - began))" -gt {BUDGET_SECONDS * 1_000_000} ]; then\n'
         f"  printf '%s\\n' over-budget > {timeout}\n"
         "fi\n"
-        'if [ "${SERVICE_RESULT:-}" = timeout ]; then\n'
-        f"{stop_phases}"
-        "fi\n"
     )
 
 
 def tail_line(target: str) -> str:
-    """Append the collector's native clock record after the recipe's transcript."""
+    """Append the collector's native clock record after the recipe's transcript.
+
+    A unit stopped at its budget also gets the phases and stores its build
+    spent up to the instant its stop began, read off the whole transcript
+    here, where no stop grace bounds the read
+    (:func:`fleet.core.run_summary.sh_stop_phases_lines`, MCPs board tasks
+    ea0b4bdf and 61dd2bd4); they are the read's last lines.
+    """
     receipt = shlex.quote(receipt_path(target))
+    stopped = shlex.quote(stopped_path(target))
+    read_stop = "; ".join(sh_stop_phases_lines(log=names.log_path(target), stopped="stopped_at"))
     return (
         f"if [ -f {receipt} ]; then "
         f'lane="$(cat {receipt})"; else lane=unavailable; fi; '
-        f"printf '{MARKER}: %s\\n' \"$lane\""
+        f"printf '{MARKER}: %s\\n' \"$lane\"; "
+        f'if [ -f {stopped} ]; then stopped_at="$(cat {stopped})"; {read_stop}; fi'
     )
 
 
@@ -109,6 +124,7 @@ __all__ = [
     "MARKER",
     "read_lane_budget",
     "receipt_path",
+    "stopped_path",
     "stopping_path",
     "stopping_script",
     "tail_line",

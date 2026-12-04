@@ -33,7 +33,8 @@ its test database before its suite ran into the budget. The claim reads a
 node's preparation from those rows (MCPs ``packages/db`` claim-budget, board
 task 5d55c2e1), so the run that measured a cold build was the one it never
 learned from. The unit's stopping script (:mod:`fleet.core.lane_budget`)
-therefore prints::
+therefore records the instant its stop began, and the tail read the settle
+runs after the unit is gone prints::
 
     FLEET_STOP_PHASES: install:5s,workspace-build:201s,test-database:10s,check:85s
 
@@ -201,27 +202,28 @@ def sh_run_summary_line(log: str) -> str:
 
 
 def sh_stop_phases_lines(*, log: str, stopped: str) -> list[str]:
-    """The ``sh`` lines that print a stopped build's phases into its transcript.
+    """The ``sh`` lines that print a stopped build's phases and stores.
 
     Args:
-        log: The transcript's path, read and appended to.
+        log: The transcript's path, read and never written.
         stopped: The shell variable holding the stop's instant in whole
-            seconds since the epoch, taken once when the stop began, so the
-            time spent reading the transcript is charged to no phase.
+            seconds since the epoch, recorded when the stop began, so the
+            time between the stop and this read is charged to no phase.
 
     Returns:
         The lines: the phases read by :data:`STOP_PHASES_AWK` into
         ``$stop_phases`` and the stores by :data:`STORES_AWK` into
         ``$stores`` (a failing ``awk`` fails the caller under ``set -e``),
-        then :data:`STOP_STORES_MARKER`'s line and :data:`STOP_PHASES_MARKER`'s,
-        which stays the transcript's last.
+        then :data:`STOP_STORES_MARKER`'s line and :data:`STOP_PHASES_MARKER`'s
+        on standard output, which the tail read
+        (:func:`fleet.core.lane_budget.tail_line`) ends with.
     """
     quoted = shlex.quote(log)
     return [
         f'stop_phases="$(awk -v stopped="${stopped}" {shlex.quote(STOP_PHASES_AWK)} {quoted})"',
         _sh_read_stores(quoted),
-        f"printf '{STOP_STORES_MARKER}: %s\\n' \"$stores\" >> {quoted}",
-        f"printf '{STOP_PHASES_MARKER}: %s\\n' \"$stop_phases\" >> {quoted}",
+        f"printf '{STOP_STORES_MARKER}: %s\\n' \"$stores\"",
+        f"printf '{STOP_PHASES_MARKER}: %s\\n' \"$stop_phases\"",
     ]
 
 
