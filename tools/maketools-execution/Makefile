@@ -34,8 +34,9 @@ include ../../scripts/make/shell.mk
 image-deploy-fixture:
 	docker build --progress plain --file ../../tools/maketools-execution/Dockerfile ../..
 
-# This directory holds no code of its own, only this recipe, so its lint is
-# the grammar every tracked Makefile keeps to.
+# This directory holds no Python of its own, only this recipe and the
+# fixture service's Dockerfile and compose file, so its lint is the grammar
+# every tracked Makefile keeps to.
 lint:
 	$(PYTHON) ../../tools/maketools/scripts/run.py lint-makefiles
 
