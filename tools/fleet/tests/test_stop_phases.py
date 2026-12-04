@@ -1,0 +1,311 @@
+"""A build stopped at its budget still reports its phases (MCPs board task ea0b4bdf).
+
+Every case executes the lines :func:`fleet.core.run_summary.sh_stop_phases_lines`
+renders under ``sh`` against a transcript, as the unit's stopping script does
+(:func:`fleet.core.lane_budget.stopping_script`), and reads what they printed
+back through the verdict's own readers. The expected seconds are read off the
+transcript's phase lines or worked from their instants here, never taken from
+what the lines printed.
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import random
+import re
+import signal
+import subprocess
+import time
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from fleet.core import verdict
+from fleet.core.check_result import encode_check_result
+from fleet.core.phase_markers import sh_phase_lines
+from fleet.core.run_summary import (
+    RUN_SUMMARY_MARKER,
+    STOP_PHASES_MARKER,
+    UNREAD,
+    PhaseSeconds,
+    phase_seconds,
+    read_run_summary,
+    sh_stop_phases_lines,
+)
+
+#: How the phase lines spell an instant.
+STAMP = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def _epoch(stamp: str) -> int:
+    """A phase line's instant in whole seconds since the epoch, read by Python."""
+    return int(datetime.strptime(stamp, STAMP).replace(tzinfo=UTC).timestamp())
+
+
+def _stop(log: pathlib.Path, stopped: int) -> str:
+    """Run the stop lines over a transcript and return the line they appended.
+
+    Args:
+        log: The transcript, appended to.
+        stopped: The stop's instant in whole seconds since the epoch.
+
+    Returns:
+        The transcript's last line.
+    """
+    lines = sh_stop_phases_lines(log=log.as_posix(), stopped="stopped_at")
+    script = "\n".join(["set -eu", f"stopped_at={stopped}", *lines]) + "\n"
+    ran = subprocess.run(
+        ["sh", "-c", script], capture_output=True, text=True, check=False, timeout=30
+    )
+    assert ran.returncode == 0, ran.stderr
+    return log.read_text(encoding="utf-8").splitlines()[-1]
+
+
+#: Fleet job 3ebeb953's phase lines and the lines around its stop, verbatim
+#: from lenovold:/home/corvis/fleet/stage/logs/MCPs-wiki-check-mcp-lenovold-1796368242.log
+#: (lines 2-8, 146-148, 173-183 and 218), with the build's own output between
+#: them cut. Its lane began at 07:10:49Z and was charged 301 s, so the stop
+#: began at 07:15:50Z: install 5 s, workspace-build 201 s and test-database
+#: 10 s by their ended lines, and check 07:14:25Z to 07:15:50Z, 85 s, while
+#: the locked check's own setup, test and lint ran inside it.
+COLD_STOP_TRANSCRIPT = """\
+fleet-phase install started 2026-12-04T07:10:49Z
+fleet-prepare: install restored from the stored install
+fleet-phase install ended 2026-12-04T07:10:54Z after 5 s, exit 0
+fleet-phase workspace-build started 2026-12-04T07:10:54Z
+fleet-prepare: Built 12 consumed workspace(s) in 7 bounded waves, 193.4s elapsed
+fleet-phase workspace-build ended 2026-12-04T07:14:15Z after 201 s, exit 0
+fleet-phase test-database started 2026-12-04T07:14:15Z
+fleet-phase test-database ended 2026-12-04T07:14:25Z after 10 s, exit 0
+fleet-phase check started 2026-12-04T07:14:25Z
+fleet-phase setup started 2026-12-04T07:14:25Z
+fleet-phase setup ended 2026-12-04T07:14:27Z after 2 s, exit 0
+fleet-phase test started 2026-12-04T07:14:27Z
+fleet-phase lint started 2026-12-04T07:14:27Z
+ ✓ tests/checks-runner.test.ts (7 tests) 472ms
+CHECK STOPPED AT ITS BUDGET: fleet-MCPs-wiki-check-mcp-lenovold-1796368242 was still running \
+when its 300s budget was spent, so it fails and every process it started is being stopped.
+"""
+
+#: What :data:`COLD_STOP_TRANSCRIPT` spent, as its docstring works it out.
+COLD_STOP_PHASES = "install:5s,workspace-build:201s,test-database:10s,check:85s"
+
+
+def test_fleet_job_3ebeb953_reports_its_cold_build_and_its_suite_up_to_the_stop(
+    tmp_path: pathlib.Path,
+) -> None:
+    log = tmp_path / "result.txt.log"
+    log.write_text(COLD_STOP_TRANSCRIPT, encoding="utf-8")
+
+    line = _stop(log, _epoch("2026-12-04T07:15:50Z"))
+
+    assert line == f"{STOP_PHASES_MARKER}: {COLD_STOP_PHASES}"
+    tail = log.read_text(encoding="utf-8")
+    assert read_run_summary(tail) == {
+        "generation": UNREAD,
+        "began": UNREAD,
+        "phases": COLD_STOP_PHASES,
+    }
+    assert phase_seconds(read_run_summary(tail)) == [
+        PhaseSeconds(phase="install", seconds=5),
+        PhaseSeconds(phase="workspace-build", seconds=201),
+        PhaseSeconds(phase="test-database", seconds=10),
+        PhaseSeconds(phase="check", seconds=85),
+    ]
+
+
+def test_the_verdict_line_and_the_typed_result_carry_a_stopped_run_s_phases(
+    tmp_path: pathlib.Path,
+) -> None:
+    log = tmp_path / "result.txt.log"
+    log.write_text(COLD_STOP_TRANSCRIPT, encoding="utf-8")
+    _stop(log, _epoch("2026-12-04T07:15:50Z"))
+    tail = log.read_text(encoding="utf-8")
+    retained = "/home/corvis/fleet/stage/logs/MCPs-wiki-check-mcp-lenovold-1796368242.log"
+
+    judged = verdict.judge(
+        job_id="3ebeb953-eac8-421c-aaf0-3d1676b59804",
+        project="MCPs/wiki-check-mcp",
+        sha="39ac547088000a105dc1c197300a13c0586b6372",
+        node="lenovold",
+        exit_code=3,
+        tail=tail,
+        ended_unix=_epoch("2026-12-04T07:15:51Z"),
+        log_path=retained,
+        results_path=retained.replace(".log", ".results"),
+        run_id="MCPs-wiki-check-mcp-lenovold-1796368242",
+        workers=2,
+    )
+    result = encode_check_result(
+        tail=tail,
+        run_id="MCPs-wiki-check-mcp-lenovold-1796368242",
+        node="lenovold",
+        started_unix=_epoch("2026-12-04T07:10:49Z"),
+        ended_unix=_epoch("2026-12-04T07:15:51Z"),
+        results_path=retained.replace(".log", ".results"),
+        transcript_path=retained,
+    )
+
+    assert f" generation=unread began=unread phases={COLD_STOP_PHASES} " in (
+        verdict.render_verdict(judged)
+    )
+    assert result["phases"] == [
+        {"phase": "install", "seconds": 5},
+        {"phase": "workspace-build", "seconds": 201},
+        {"phase": "test-database", "seconds": 10},
+        {"phase": "check", "seconds": 85},
+    ]
+
+
+def _wait_for(log: pathlib.Path, text: str) -> None:
+    """Return once the transcript holds ``text``, failing after 20 s."""
+    deadline = time.monotonic() + 20
+    while not (log.exists() and text in log.read_text(encoding="utf-8")):
+        assert time.monotonic() < deadline, f"the build never wrote {text!r}"
+        time.sleep(0.05)
+
+
+def test_a_lane_stopped_inside_its_check_counts_each_lane_phase_once(
+    tmp_path: pathlib.Path,
+) -> None:
+    """A real build runs install and test-database, then a check whose own
+    setup ended and whose test and lint are still running inside it."""
+    log = tmp_path / "result.txt.log"
+    path = log.as_posix()
+    lint = tmp_path / "lint.sh"
+    lint.write_text(
+        "\n".join(["set -eu", *sh_phase_lines(phase="lint", command="sleep 60", log=path)]) + "\n",
+        encoding="utf-8",
+    )
+    check = tmp_path / "check.sh"
+    check.write_text(
+        "\n".join(
+            [
+                "set -eu",
+                *sh_phase_lines(phase="setup", command="true", log=path),
+                *sh_phase_lines(phase="test", command=f"sh '{lint}'", log=path),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    build = [
+        "set -eu",
+        *sh_phase_lines(phase="install", command="true", log=path),
+        *sh_phase_lines(phase="test-database", command="true", log=path),
+        *sh_phase_lines(phase="check", command=f"sh '{check}'", log=path),
+    ]
+    running = subprocess.Popen(["sh", "-c", "\n".join(build) + "\n"], start_new_session=True)
+    try:
+        _wait_for(log, "fleet-phase lint started")
+        stopped = int(time.time())
+        line = _stop(log, stopped)
+    finally:
+        os.killpg(running.pid, signal.SIGKILL)
+        running.wait(timeout=10)
+
+    transcript = log.read_text(encoding="utf-8")
+    ended = {
+        f"{line.group(1)}": f"{line.group(2)}"
+        for line in re.finditer(r"^fleet-phase (\S+) ended \S+ after (\d+) s", transcript, re.M)
+    }
+    check_began = [
+        f"{line.group(1)}"
+        for line in re.finditer(r"^fleet-phase check started (\S+)$", transcript, re.M)
+    ]
+    assert len(check_began) == 1
+    assert line == (
+        f"{STOP_PHASES_MARKER}: install:{ended['install']}s,"
+        f"test-database:{ended['test-database']}s,"
+        f"check:{stopped - _epoch(check_began[0])}s"
+    )
+    assert RUN_SUMMARY_MARKER not in transcript
+
+
+def test_a_phase_named_like_its_lane_inside_it_does_not_end_the_lane(
+    tmp_path: pathlib.Path,
+) -> None:
+    log = tmp_path / "result.txt.log"
+    log.write_text(
+        "fleet-phase check started 2026-12-04T07:00:00Z\n"
+        "fleet-phase check started 2026-12-04T07:00:01Z\n"
+        "fleet-phase check ended 2026-12-04T07:00:02Z after 1 s, exit 0\n",
+        encoding="utf-8",
+    )
+
+    assert _stop(log, _epoch("2026-12-04T07:00:10Z")) == f"{STOP_PHASES_MARKER}: check:10s"
+
+
+@pytest.mark.parametrize(
+    ("transcript", "stopped"),
+    [
+        pytest.param("make: *** [Makefile:17: check] Terminated\n", "07:00:10", id="no-phase"),
+        pytest.param(
+            "fleet-phase install ended 2026-12-04T07:00:05Z after 5 s, exit 0\n",
+            "07:00:10",
+            id="ended-unopened",
+        ),
+        pytest.param("fleet-phase install started yesterday\n", "07:00:10", id="stamp"),
+        pytest.param(
+            "fleet-phase install started 2026-12-04T07:00:00Z\n"
+            "fleet-phase install ended 2026-12-04T07:00:05Z\n",
+            "07:00:10",
+            id="no-seconds",
+        ),
+        pytest.param(
+            "fleet-phase install started 2026-12-04T07:00:00Z\n"
+            "fleet-phase install ended 2026-12-04T07:00:05Z after 5.2 s, exit 0\n",
+            "07:00:10",
+            id="fractional-seconds",
+        ),
+        pytest.param(
+            "fleet-phase check started 2026-12-04T07:00:20Z\n", "07:00:10", id="stop-before-start"
+        ),
+    ],
+)
+def test_phase_lines_that_do_not_pair_up_read_unread_never_none_or_zero(
+    tmp_path: pathlib.Path, transcript: str, stopped: str
+) -> None:
+    log = tmp_path / "result.txt.log"
+    log.write_text(transcript, encoding="utf-8")
+
+    assert _stop(log, _epoch(f"2026-12-04T{stopped}Z")) == f"{STOP_PHASES_MARKER}: {UNREAD}"
+    summary = read_run_summary(log.read_text(encoding="utf-8"))
+    assert summary["phases"] == UNREAD
+    assert phase_seconds(summary) == []
+
+
+def test_the_running_phase_s_seconds_are_its_instant_s_distance_to_the_stop(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The ``awk`` turns a phase line's UTC instant into epoch seconds by
+    the day count; Python's calendar is the reference, over the leap days,
+    century and year ends named here and 60 instants drawn from 1970 to 2100."""
+    named = [
+        datetime(1970, 1, 1, tzinfo=UTC),
+        datetime(2000, 2, 29, 23, 59, 59, tzinfo=UTC),
+        datetime(2000, 3, 1, tzinfo=UTC),
+        datetime(2024, 12, 31, 23, 59, 59, tzinfo=UTC),
+        datetime(2100, 2, 28, 12, 0, 0, tzinfo=UTC),
+        datetime(2100, 3, 1, 0, 0, 1, tzinfo=UTC),
+    ]
+    draw = random.Random(0xEA0B4BDF)
+    span = int(datetime(2100, 12, 31, tzinfo=UTC).timestamp())
+    drawn = [datetime.fromtimestamp(draw.randrange(span), tz=UTC) for _ in range(60)]
+    for index, began in enumerate(named + drawn):
+        elapsed = draw.randrange(0, 400)
+        log = tmp_path / f"result-{index}.txt.log"
+        log.write_text(f"fleet-phase check started {began.strftime(STAMP)}\n", encoding="utf-8")
+        stopped = began + timedelta(seconds=elapsed)
+
+        assert _stop(log, int(stopped.timestamp())) == f"{STOP_PHASES_MARKER}: check:{elapsed}s"
+
+
+def test_a_build_that_printed_its_summary_is_read_from_it_and_the_last_stop_line_wins() -> None:
+    summary = f"{RUN_SUMMARY_MARKER}: generation=1793525277 began=no phases=deps:7s,check:214s\n"
+    stops = f"{STOP_PHASES_MARKER}: install:3s\n{STOP_PHASES_MARKER}: install:5s,check:9s\n"
+
+    assert read_run_summary(stops + summary)["phases"] == "deps:7s,check:214s"
+    assert read_run_summary(summary + stops)["generation"] == "1793525277"
+    assert read_run_summary(stops)["phases"] == "install:5s,check:9s"

@@ -16,6 +16,7 @@ from maketools.check_budget import BUDGET_SECONDS, charged_seconds, exceeds_budg
 from maketools.check_deadline import deadline_line
 
 from fleet.core import names
+from fleet.core.run_summary import sh_stop_phases_lines
 
 #: The collector's final frame, separate from the recipe's inner verdict.
 MARKER: Final = "FLEET_LANE_BUDGET"
@@ -39,14 +40,24 @@ def timeout_path(target: str) -> str:
 
 
 def stopping_script(*, target: str, unit: str, prologue: str) -> str:
-    """Capture native elapsed microseconds and print a timeout before killing work."""
+    """Capture native elapsed microseconds and print a timeout before killing work.
+
+    A unit stopped at its deadline also prints the phases its build spent,
+    read off the transcript after the receipts are written, so a failure to
+    read them never costs the receipts, and charged up to the instant the
+    stop began (:func:`fleet.core.run_summary.sh_stop_phases_lines`, MCPs
+    board task ea0b4bdf).
+    """
     quoted_unit = shlex.quote(unit)
     receipt = shlex.quote(receipt_path(target))
     timeout = shlex.quote(timeout_path(target))
     log = shlex.quote(names.log_path(target))
     notice = shlex.quote(deadline_line(unit))
+    read_phases = sh_stop_phases_lines(log=names.log_path(target), stopped="stopped_at")
+    stop_phases = "".join(f"  {line}\n" for line in read_phases)
     return (
         f"{prologue}"
+        'stopped_at="$(date -u +%s)"\n'
         'if [ "${SERVICE_RESULT:-}" = timeout ]; then\n'
         f"  printf '%s\\n' {notice} >> {log}\n"
         f"  printf '%s\\n' timeout > {timeout}\n"
@@ -58,6 +69,9 @@ def stopping_script(*, target: str, unit: str, prologue: str) -> str:
         f"printf '%s %s\\n' \"$((ended - began))\" '{BUDGET_SECONDS}' > {receipt}\n"
         f'if [ "$((ended - began))" -gt {BUDGET_SECONDS * 1_000_000} ]; then\n'
         f"  printf '%s\\n' over-budget > {timeout}\n"
+        "fi\n"
+        'if [ "${SERVICE_RESULT:-}" = timeout ]; then\n'
+        f"{stop_phases}"
         "fi\n"
     )
 
