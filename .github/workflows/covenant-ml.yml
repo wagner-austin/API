@@ -14,7 +14,7 @@ name: covenant-ml
 # Rust changes no poetry.lock hash, and a lock-only key would greenlight a
 # suite against a binary no longer in the tree.
 #
-# `shell: bash` for the reason navprobe pins it: GitHub runs pwsh steps with
+# `shell: bash` because GitHub runs pwsh steps with
 # a single trailing `exit $LASTEXITCODE`, which propagates only the LAST
 # command's status.
 

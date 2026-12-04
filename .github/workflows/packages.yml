@@ -5,12 +5,13 @@ name: packages
 # Every package under clients/, services/, libs/ and tools/ carries a `check`
 # target and a scripts/guard.py -- all forty-three, with no exceptions. Until
 # 2026-09-04, exactly two of those targets were executed by CI:
-# services/turkic-api and clients/NavProbe. libs/platform_core appeared in
+# services/turkic-api and a probe client (both since archived). libs/platform_core appeared in
 # turkic-api's path filter, but only as a TRIGGER for turkic-api's suite; its
 # own 875 tests ran nowhere, and neither did tools/hpc3's 1381 nor the 6938
 # of a game client since archived.
 #
-# That is the incident recorded in navprobe.yml's own header, unresolved:
+# That is the incident the probe client's own workflow header recorded
+# (at tag archive/2026-12-02-api-second-wave), unresolved:
 # "The lesson had been encoded for one service rather than as a habit, so the
 # next project without a workflow repeated it." Encoding it as a habit is what
 # this file is. A package joins CI by HAVING A GATE, not by someone
@@ -28,11 +29,6 @@ name: packages
 # locally rather than debugged through pushes.
 #
 # WHAT THIS DOES NOT COVER, deliberately:
-#   * clients/NavProbe keeps its own workflow, on ubuntu-latest since its
-#     Win32 power-throttling opt-out was removed (board task 0433e335). It is
-#     excluded by the selector's caller below, not by a rule inside the
-#     selector. services/turkic-api kept its own workflow too until the
-#     operator had it archived on 2026-11-01 (MCPs board task a276f973).
 #   * libs/covenant_ml keeps its own workflow on ubuntu-latest. Its encrypted
 #     WRDS/HPC3 evaluator requires Linux private-storage semantics; the entire
 #     suite, including those security cases, runs in covenant-ml.yml.
@@ -44,18 +40,6 @@ name: packages
 #     `[project.optional-dependencies]`, not a poetry group. Forcing it through
 #     this matrix would be pretending it is something it is not; it needs its
 #     own workflow, which is filed rather than guessed at here.
-#   * clients/OrderedKernels needs a GPU, and says so itself: "every Python
-#     line in this package executes for real on a GPU". Its conftest skips
-#     the whole suite when `torch.cuda.is_available()` is False, so on a CPU
-#     runner it does not fail -- it runs nothing, and then fails the 100%
-#     gate with a coverage figure measuring an empty run. It ALSO cannot
-#     typecheck here: it deliberately declares no first-party path
-#     dependencies (platform-ml pulls shap 0.50.0, which pins llvmlite to a
-#     beta PyPI has deleted), and its Makefile builds and `--no-deps`
-#     installs four sibling wheels on every lint. Replicating that here
-#     would put a per-package build recipe in a generic matrix, and it would
-#     still leave the suite skipping. This one wants a GPU runner, which is
-#     a decision about infrastructure rather than a line of YAML.
 #   * A first run of this is expected to find red packages. That is the point
 #     and not a regression: a suite nothing has ever executed is not known to
 #     pass, it is only unobserved. Anything it finds was already broken.
@@ -67,9 +51,9 @@ name: packages
 # execute), libs/covenant_nn and services/handwriting-ai were meeting a 100%
 # gate with a graphics card rather than with tests, and libs/instrument_io
 # asked whether a Windows .exe EXISTED when it meant whether this machine
-# could run it. Of the rest, libs/platform_kaggle needs a Kaggle credential
-# in CI -- `import kaggle` authenticates at import and calls exit(1), so two
-# lines cannot execute without one -- and services/Art-Trainer's install
+# could run it. Of the rest, a Kaggle client library (archived 2026-12-04)
+# needed a Kaggle credential in CI -- `import kaggle` authenticates at
+# import and calls exit(1) -- and services/Art-Trainer's install
 # timed out pulling multi-gigabyte CUDA wheels, which is install weight
 # rather than a defect.
 
@@ -155,7 +139,7 @@ jobs:
           # leaves them out by name, since each runs host cases against what
           # a hosted runner lacks (board tasks 465689f5, 46934cd6, 715b9ec5).
           selected="$(python scripts/ci_select_packages.py < changed.txt \
-            | python -c "import json,sys; own={'clients/NavProbe','libs/cleargbm_rs','clients/OrderedKernels','libs/covenant_ml'}; \
+            | python -c "import json,sys; own={'libs/cleargbm_rs','libs/covenant_ml'}; \
                          print(json.dumps([p for p in json.load(sys.stdin) if p not in own]))")"
           echo "selected: $selected"
           echo "packages=$selected" >> "$GITHUB_OUTPUT"
@@ -346,8 +330,9 @@ jobs:
       # touched. The carrier set is COMPUTED by the discover job (the
       # selector's --torch-carriers mode walks the same pyproject manifests
       # the selection graph reads), so it cannot rot the way the two-name
-      # hand list it replaces already had: the computation found grandma-api
-      # and code-style-eval carrying torch that no one had listed. The
+      # hand list it replaces already had: the computation found a speech
+      # service (archived 2026-12-04) and code-style-eval carrying torch
+      # that no one had listed. The
       # quoted-name contains() is exact because package names are unique and
       # the output is a JSON array of quoted strings. Self-hosted carriers
       # lose nothing (the workspace persists between jobs); hosted carriers
@@ -376,16 +361,6 @@ jobs:
       - name: Install dependencies
         if: ${{ hashFiles(format('{0}/pyproject.toml', matrix.package)) != '' }}
         run: poetry sync --no-cache --with dev
-
-      # grandma-api only: ffmpeg for the real-conversion audio tests. The
-      # package's converter shells out to the real binary by design (no
-      # mocks), and the hosted ubuntu image does not carry it -- measured
-      # 2026-09-08 as FileNotFoundError: 'ffmpeg' in the one test that
-      # converts real bytes. That same red also caught the production
-      # Dockerfile missing ffmpeg, which is the test doing its job.
-      - name: Install ffmpeg
-        if: matrix.package == 'services/grandma-api'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
       # tools/fleet only: unprivileged user namespaces for the egress gate's
       # host case (MCPs board task e70cdf05), which runs the capacity probe
@@ -423,14 +398,6 @@ jobs:
             fail=1
           fi
           exit "$fail"
-
-      # grandma-api only: its `make test` runs the web frontend's unit suite
-      # through `make -C web test` (npm run test:unit), which needs the
-      # frontend's node_modules. The lockfile install is what the frontend's
-      # own build does; nothing else in the matrix touches npm.
-      - name: Install the web frontend's dependencies
-        if: matrix.package == 'services/grandma-api'
-        run: npm ci --prefix web
 
       # ONE STEP, THE SAME GATE AS LOCALLY. Until 2026-09-20 this job spelled
       # the four steps of `make check` itself -- guard, ruff, mypy, pytest --
