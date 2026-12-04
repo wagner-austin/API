@@ -12,6 +12,8 @@ command against a real process.
 from __future__ import annotations
 
 import pathlib
+import threading
+from collections.abc import Sequence
 from typing import Final
 
 import pytest
@@ -31,6 +33,7 @@ from tests._agent_cli import (
 )
 from tests._hub_tick import UNROLLED_TICK, unrolled_calls
 from tests._queue_fakes import FakeQueue, queue_job
+from tests._thread_fakes import WAIT_SECONDS
 from tests.conftest import FakeRun, failed, ok
 
 RELEASE_ID: Final = "5d0e6b1c2a3f4e5d6c7b8a9f0e1d2c3b"
@@ -122,38 +125,54 @@ def inspect_row(**overrides: JSONValue) -> JSONObject:
     return queue_job(**fields)
 
 
+#: The queue's answer to a claim that finds its lane empty.
+NOTHING_CLAIMED: Final = dump_json_str({"claimed": None})
+
+#: An inspect tick's calls before its inspections run (MCPs board task
+#: afbb3df1): the give-back's list, the claim that took the job, and the
+#: claim that found the lane empty, since an inspect tick claims every
+#: inspection queued before it runs any.
+INSPECT_CLAIMED: Final = (*HELD_THEN_CLAIMED, "dispatch_claim")
+
+
 def ran_queue(closed: str) -> FakeQueue:
-    """The queue's three answers for an inspection that ran.
+    """The queue's answers for an inspect tick whose one inspection ran.
 
     Args:
         closed: The status it closes with.
 
     Returns:
-        The claim, the start report and the closing report.
+        The give-back's list, the claim, the claim finding the lane empty,
+        the start report and the closing report.
     """
     return FakeQueue(
         [
             NOTHING_HELD,
             dump_json_str({"claimed": inspect_row()}),
+            NOTHING_CLAIMED,
             dump_json_str({"job": inspect_row(status="running", node=HUB_HOST)}),
             dump_json_str({"job": inspect_row(status=closed, node=HUB_HOST)}),
         ]
     )
 
 
-def refused_queue(**claimed: JSONValue) -> FakeQueue:
-    """The queue's two answers for an inspection refused before it ran.
+def refused_queue(*, drained: bool, **claimed: JSONValue) -> FakeQueue:
+    """The queue's answers for an inspection refused before it ran.
 
     Args:
+        drained: Whether the tick claims again after it, as an inspect tick
+            does; a hub tick claims one job.
         **claimed: Fields to vary on the claimed row.
 
     Returns:
-        The claim and the refusal report.
+        The give-back's list, the claim, the claim finding the lane empty
+        when ``drained``, and the refusal report.
     """
     return FakeQueue(
         [
             NOTHING_HELD,
             dump_json_str({"claimed": inspect_row(**claimed)}),
+            *([NOTHING_CLAIMED] if drained else []),
             dump_json_str({"job": inspect_row(status="refused")}),
         ]
     )
@@ -189,11 +208,12 @@ class TestTheInspectLane:
         argv = placed_argv(DispatchLane.INSPECT, config_path, repo, paths)
         assert agent.main(argv) == 0
 
-        assert endpoint.tools == [*HELD_THEN_CLAIMED, "dispatch_report", "dispatch_report"]
+        assert endpoint.tools == [*INSPECT_CLAIMED, "dispatch_report", "dispatch_report"]
         assert endpoint.arguments[0]["claimedBy"] == f"fleet-inspect-{HUB_HOST}"
         # Every inspection, whatever machine it names: the machine is the target.
         assert endpoint.arguments[1]["lane"] == "inspect"
         assert "node" not in endpoint.arguments[1]
+        assert endpoint.arguments[2] == endpoint.arguments[1]
         # The release's own verifier, then its own CLI, and no hub pass after.
         assert runner.calls == [
             sealed_release.verify_argv(release, "fleet-audit"),
@@ -213,7 +233,7 @@ class TestTheInspectLane:
             "--probe",
             "services",
         )
-        started = endpoint.arguments[2]
+        started = endpoint.arguments[3]
         assert (started["action"], started["node"], started["runId"]) == (
             "start",
             HUB_HOST,
@@ -222,7 +242,7 @@ class TestTheInspectLane:
         # Exactly these keys, so no status rides along and the claim it is
         # about is named (MCPs board task 6f26aeb5).
         assert started["claimGeneration"] == 1
-        assert endpoint.arguments[3] == {
+        assert endpoint.arguments[4] == {
             "action": "inspected",
             "jobId": started["jobId"],
             "claimGeneration": 1,
@@ -245,7 +265,7 @@ class TestTheInspectLane:
 
         assert agent.main(placed_argv(DispatchLane.INSPECT, config_path, repo, paths)) == 0
 
-        closed = endpoint.arguments[3]
+        closed = endpoint.arguments[4]
         assert (closed["action"], closed["status"]) == ("close", "refused")
         assert "exitCode" not in closed
         assert closed["detail"] == (
@@ -268,7 +288,7 @@ class TestTheInspectLane:
 
         assert agent.main(placed_argv(DispatchLane.INSPECT, config_path, repo, paths)) == 0
 
-        closed = endpoint.arguments[3]
+        closed = endpoint.arguments[4]
         assert (closed["action"], closed["status"], closed["exitCode"]) == ("close", "failed", 1)
 
     def test_a_job_naming_no_machine_is_refused_before_the_release_is_read(
@@ -276,13 +296,13 @@ class TestTheInspectLane:
     ) -> None:
         runner = FakeRun([])
         _test_hooks.run = runner
-        endpoint = refused_queue(requestedNode=None)
+        endpoint = refused_queue(drained=True, requestedNode=None)
         _test_hooks.http_post = endpoint
 
         assert agent.main(inspect_argv(config_path, repo, tmp_path)) == 0
 
         assert runner.calls == []
-        refused = endpoint.arguments[2]
+        refused = endpoint.arguments[3]
         assert refused["status"] == "refused"
         assert str(refused["detail"]).startswith(f"{fleet_inspect.JOB_MALFORMED_CODE}: ")
 
@@ -291,14 +311,14 @@ class TestTheInspectLane:
     ) -> None:
         runner = FakeRun([failed(1, "SEAL BROKEN\n")])
         _test_hooks.run = runner
-        endpoint = refused_queue()
+        endpoint = refused_queue(drained=True)
         _test_hooks.http_post = endpoint
 
         assert agent.main(inspect_argv(config_path, repo, tmp_path)) == 0
 
         assert len(runner.calls) == 1
-        assert endpoint.tools == [*HELD_THEN_CLAIMED, "dispatch_report"]
-        assert endpoint.arguments[2]["status"] == "refused"
+        assert endpoint.tools == [*INSPECT_CLAIMED, "dispatch_report"]
+        assert endpoint.arguments[3]["status"] == "refused"
 
     def test_a_hub_runner_that_claims_an_inspection_refuses_it_naming_the_flags(
         self, config_path: pathlib.Path, repo: pathlib.Path
@@ -308,7 +328,7 @@ class TestTheInspectLane:
         than guess one."""
         runner = FakeRun([*UNROLLED_TICK])
         _test_hooks.run = runner
-        endpoint = refused_queue()
+        endpoint = refused_queue(drained=False)
         _test_hooks.http_post = endpoint
 
         assert agent.main(agent_argv(config_path, repo)) == 0
@@ -382,3 +402,140 @@ class TestTheInspectCommandLine:
             agent.main(placed_argv(DispatchLane.INSPECT, config_path, repo, paths))
 
         assert endpoint.tools == []
+
+
+class InspectionsAtOnce:
+    """A command seam whose inspections answer only once all of them have started.
+
+    Satisfies :class:`~fleet.core._test_hooks.RunProtocol`. The release's
+    verifier answers at once; each inspection then waits at a barrier of
+    every inspection the case queued, so they answer only when they run at
+    the same time, and a tick running them one after another breaks the
+    barrier after :data:`tests._thread_fakes.WAIT_SECONDS` instead.
+
+    Attributes:
+        inspected: The probe each inspection was asked, in the order they
+            reached the barrier.
+    """
+
+    inspected: list[str]
+
+    def __init__(self, release: pathlib.Path, inspections: int) -> None:
+        """Hold the release's verifier and a barrier of every inspection.
+
+        Args:
+            release: The planted release's checkout.
+            inspections: How many inspections the case queued.
+        """
+        self._verify = sealed_release.verify_argv(release, "fleet-audit")
+        self._release = release
+        self._barrier = threading.Barrier(inspections, timeout=WAIT_SECONDS)
+        self._lock = threading.Lock()
+        self.inspected = []
+
+    def __call__(
+        self,
+        argv: Sequence[str],
+        *,
+        timeout_seconds: int,
+        stdin_bytes: bytes | None = None,
+        unset_env: Sequence[str] = (),
+        set_env: Sequence[tuple[str, str]] = (),
+    ) -> _test_hooks.CommandResult:
+        """Answer the verifier at once and an inspection once all have started.
+
+        Args:
+            argv: The command.
+            timeout_seconds: Its deadline, unread.
+            stdin_bytes: Unread.
+            unset_env: Unread.
+            set_env: Unread.
+
+        Returns:
+            The verifier's seal line, or the inspection's one JSON line.
+
+        Raises:
+            threading.BrokenBarrierError: When the other inspections did not
+                start within the wait.
+        """
+        if tuple(argv) == self._verify:
+            return verify_reply(self._release)
+        with self._lock:
+            self.inspected.append(argv[-1])
+        self._barrier.wait()
+        return ok(f"{ANSWER}\n")
+
+
+class TestAnInspectTickDrainsItsLane:
+    """MCPs board task afbb3df1: an inspection is a read-only probe, so an
+    inspect tick claims every one queued, up to its bound, before it runs any,
+    and runs them at once."""
+
+    def test_the_inspections_queued_are_all_claimed_and_run_at_once(
+        self, config_path: pathlib.Path, repo: pathlib.Path, tmp_path: pathlib.Path
+    ) -> None:
+        paths = place(tmp_path)
+        jobs = {
+            "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa": "services",
+            "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb": "os",
+        }
+        runner = InspectionsAtOnce(paths[agent_lanes.INSPECT_RELEASE_FLAG], len(jobs))
+        _test_hooks.run = runner
+        # The real pool: the barrier holds only when the inspections run together.
+        _test_hooks.executor = _test_hooks._default_executor
+        endpoint = FakeQueue(
+            [
+                NOTHING_HELD,
+                *(
+                    dump_json_str({"claimed": inspect_row(id=job, project=f"probes/{probe}")})
+                    for job, probe in jobs.items()
+                ),
+                NOTHING_CLAIMED,
+                *(dump_json_str({"job": inspect_row(status="running")}) for _ in jobs),
+                *(dump_json_str({"job": inspect_row(status="passed")}) for _ in jobs),
+            ]
+        )
+        _test_hooks.http_post = endpoint
+
+        assert agent.main(placed_argv(DispatchLane.INSPECT, config_path, repo, paths)) == 0
+
+        # Every claim before any run, then every start before any answer:
+        # both waited at the barrier together.
+        assert endpoint.tools == [
+            "dispatch_list",
+            *(["dispatch_claim"] * (len(jobs) + 1)),
+            *(["dispatch_report"] * (2 * len(jobs))),
+        ]
+        started = endpoint.arguments[len(jobs) + 2 : 2 * len(jobs) + 2]
+        answered = endpoint.arguments[2 * len(jobs) + 2 :]
+        assert {str(each["action"]) for each in started} == {"start"}
+        assert {str(each["action"]) for each in answered} == {"inspected"}
+        assert {str(each["jobId"]) for each in started} == set(jobs)
+        assert {str(each["jobId"]) for each in answered} == set(jobs)
+        assert sorted(runner.inspected) == sorted(jobs.values())
+
+    def test_a_tick_claims_no_more_than_its_bound(
+        self, config_path: pathlib.Path, repo: pathlib.Path, tmp_path: pathlib.Path
+    ) -> None:
+        bound = agent.INSPECT_TICK_CLAIMS
+        runner = FakeRun([])
+        _test_hooks.run = runner
+        # Each names no machine, so each is refused before anything runs.
+        unplaced = dump_json_str({"claimed": inspect_row(requestedNode=None)})
+        endpoint = FakeQueue(
+            [
+                NOTHING_HELD,
+                *([unplaced] * bound),
+                *(dump_json_str({"job": inspect_row(status="refused")}) for _ in range(bound)),
+            ]
+        )
+        _test_hooks.http_post = endpoint
+
+        assert agent.main(inspect_argv(config_path, repo, tmp_path)) == 0
+
+        assert endpoint.tools == [
+            "dispatch_list",
+            *(["dispatch_claim"] * bound),
+            *(["dispatch_report"] * bound),
+        ]
+        assert runner.calls == []
