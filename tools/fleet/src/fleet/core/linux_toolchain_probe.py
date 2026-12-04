@@ -20,7 +20,6 @@ from fleet.contracts.tagged_tools import (
     CHROME_LINUX_PATH,
     HOOKS_CHECK_ARGUMENTS,
     HOOKS_CHECK_PROGRAM,
-    HOOKS_ROUTE_FILE,
     NIXOS_TEST_PROGRAM,
 )
 from fleet.core.linux_stack_probe import STACK_PROBE_BODY
@@ -89,11 +88,12 @@ from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 #: expose the NVIDIA control device. CPU images add no GPU requirement.
 #:
 #: THE ``hooks`` LINE is the MCPs claude-hooks check's environment (MCPs
-#: board task ec895824): the route file under the account's home and one
-#: ``python3 -c`` of :data:`fleet.contracts.tagged_tools.HOOKS_CHECK_PROGRAM`
-#: finding every pin of ``HOOKS_CHECK_PACKAGES`` installed at its version
-#: (MCPs board task 09a34e03), one ``if`` condition for the ``set -e`` reason
-#: above.
+#: board task ec895824): one ``python3 -c`` of
+#: :data:`fleet.contracts.tagged_tools.HOOKS_CHECK_PROGRAM` finding every pin
+#: of ``HOOKS_CHECK_PACKAGES`` installed at its version (MCPs board task
+#: 09a34e03), the ``if`` condition for the ``set -e`` reason above, answering
+#: the interpreter's version. No route file: the check's live cases run on a
+#: disposable board since MCPs board task fd0a92fe.
 #:
 #: ``report``'s THIRD ARGUMENT is what a tool is asked its version with,
 #: ``--version`` unless given: ``pdftotext`` is asked ``-v``, which
@@ -220,9 +220,8 @@ TOOLCHAIN_PROBE_BODY = (
     "else\n"
     "  printf 'testdb=no=\\n'\n"
     "fi\n"
-    f'if [ -f "$HOME/{"/".join(HOOKS_ROUTE_FILE)}" ] &&'
-    f' python3 -c "{HOOKS_CHECK_PROGRAM}" {HOOKS_CHECK_ARGUMENTS} > /dev/null 2>&1; then\n'
-    f"  printf 'hooks=yes=%s\\n' \"$HOME/{'/'.join(HOOKS_ROUTE_FILE)}\"\n"
+    f'if python3 -c "{HOOKS_CHECK_PROGRAM}" {HOOKS_CHECK_ARGUMENTS} > /dev/null 2>&1; then\n'
+    "  printf 'hooks=yes=%s\\n' \"$(python3 --version 2>&1 | head -n 1)\"\n"
     "else\n"
     "  printf 'hooks=no=\\n'\n"
     "fi\n"
