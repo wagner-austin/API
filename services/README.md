@@ -9,16 +9,16 @@ fleet runs on every push that touches it.
 | Service | Port | Purpose | Shared libraries |
 |---------|------|---------|------------------|
 | [covenant-radar-api](./covenant-radar-api/) | 8007 | Multi-domain risk prediction with pluggable ML backends, Optuna optimization and Kafka streaming | platform_core, platform_workers, covenant_domain, covenant_ml, covenant_nn, covenant_persistence, cleargbm_rs |
-| [github-stats-api](./github-stats-api/) | 8009 | GitHub stats SVG card generation | platform_core, platform_codebase, platform_kaggle |
-| [grandma-api](./grandma-api/) | 8008 | Multi-language audio-to-English translation | platform_core, platform_stt, platform_langid, platform_translate |
 | [Model-Trainer](./Model-Trainer/) | 8005 | Language model and tokenizer training, evaluation and inference | platform_core, platform_ml, platform_workers |
-| [opportunity-radar-api](./opportunity-radar-api/) | 8010 | Hackathon and competition discovery | platform_core, platform_calendar, platform_codebase, platform_devpost, platform_kaggle |
-| [transcript-api](./transcript-api/) | 8003 | YouTube captions and speech-to-text | platform_core, platform_stt, platform_workers |
 
 The ports are the host ports the root `docker-compose.yml` header maps. The
 root `Makefile` starts each service with its own target (`up-covenant`,
-`up-github-stats`, `up-grandma`, `up-trainer`, `up-opportunity`,
-`up-transcript`), each of which runs `make infra` first.
+`up-trainer`), each of which runs `make infra` first.
+
+The GitHub stats, speech translation, opportunity discovery and transcript
+services were archived on 2026-12-04 with the libraries only they used, as
+API's second wave (MCPs board task e990a28b); they live on at the tag
+`archive/2026-12-02-api-second-wave`.
 
 Model-Trainer keeps its corpora and stored model artifacts on the filesystem:
 a corpus is staged under `/data/corpus` by its SHA-256 and a finished run is
