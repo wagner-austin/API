@@ -37,7 +37,6 @@ from tests._registry import idle_state, shipped_document, shipped_workspace
 FORMERLY_WINDOWS = (
     "chat",
     "chat/execution",
-    "clients/NavProbe",
     "corvis-stick",
     "tree-bot",
 )
@@ -52,7 +51,6 @@ LINUX_PROJECTS = (
     "libs/covenant_nn",
     "metabolomics-dashboard",
     "services/Model-Trainer",
-    "services/grandma-api",
 )
 
 #: Every project the grant case reads, both groups above.

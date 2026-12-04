@@ -68,15 +68,15 @@ board task 61983278): the five MCPs packages with browser suites run them
 in a namespace of their own nested in rootlesskit's, and the tag means the
 node declares the rootlesskit version its probe reads only when a check's
 unit made both. All five are :mod:`fleet.contracts.capability`.
-``ffmpeg`` because API ``services/grandma-api``'s check converts real audio
-files through it, and it used to be a tool every build required, so a node
+``ffmpeg`` because MCPs ``media-review-mcp``'s check measures real clips with
+ffmpeg and ffprobe. It used to be a tool every build required, so a node
 without it claimed nothing at all: pendragon logged ``NODE_TOOL_MISSING`` for
 ffmpeg on every tick of 2026-10-02 until 02:48Z while tag-free jobs waited
 (MCPs board task 939ec5c7). It is the one tag no declaration carries: a
 runner adds it when this tick's toolchain probe found the executable
 (:func:`tool_tags`), so installing ffmpeg makes the node eligible on its next
-tick, and a node without it takes every other job. MCPs ``media-review-mcp``'s
-check measures real clips with ffmpeg and ffprobe; the registry pinned it to
+tick, and a node without it takes every other job. The registry pinned
+media-review-mcp to
 lavender by name on 2026-11-02 (MCPs board task c33e4c11), and when lavender
 hung after a reboot on 2026-11-19 no node could claim it while seven others
 carried ffmpeg, so it requires this tag instead (MCPs board task a717fd3d).

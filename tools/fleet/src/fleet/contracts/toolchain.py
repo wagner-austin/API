@@ -89,8 +89,8 @@ PINNED_POETRY: Final = "2.4.2"
 #: provisioning, never from a dispatch.
 #:
 #: ``ffmpeg`` is NOT on this list, although it was from 2026-10-01 (MCPs board
-#: task 512e7bf8) to 2026-10-02: only grandma-api's check uses it, and as a
-#: tool every build required it idled a whole node for one project, which is
+#: task 512e7bf8) to 2026-10-02: one project's check uses it, and as a
+#: tool every build required it idled a whole node for that project, which is
 #: how pendragon claimed nothing on every tick of 2026-10-02 until 02:48Z
 #: while tag-free jobs waited (MCPs board task 939ec5c7). It is a tag now:
 #: :data:`fleet.contracts.tagged_tools.TAGGED_TOOLS`.

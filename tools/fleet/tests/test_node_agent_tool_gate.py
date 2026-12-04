@@ -4,11 +4,14 @@ pendragon claimed nothing on every tick of 2026-10-02 until 02:48Z, logging
 ``NODE_TOOL_MISSING: ... ffmpeg -- grandma-api's check converts real audio
 files through ffmpeg``, while tools/fleet, libs/platform_core and
 tools/maketools waited in the queue with no tag between them and that node.
-This replays that tick: pendragon and those four projects exactly as the real
-registry declares them, a toolchain answer with every build tool and no
-ffmpeg, and room for a run. One pass of the runner must ask the queue for
-every project but grandma-api, with tags that keep grandma-api's job away
-from it, and must say which tool it lacks without closing the node.
+This replays that tick: pendragon and those four projects, the three waiting
+ones exactly as the real registry declares them, a toolchain answer with
+every build tool and no ffmpeg, and room for a run. One pass of the runner
+must ask the queue for every project but grandma-api, with tags that keep
+grandma-api's job away from it, and must say which tool it lacks without
+closing the node. grandma-api left the registry with API's second wave (MCPs
+board task e990a28b), so its row is written out as the tag
+archive/2026-12-02-api-second-wave holds it.
 """
 
 from __future__ import annotations
@@ -36,6 +39,25 @@ __all__ = ["_credentials_in_env"]
 #: in the name order a claim lists the projects it fits.
 GRANDMA = "services/grandma-api"
 WAITING = ("libs/platform_core", "tools/fleet", "tools/maketools")
+
+
+def grandma_api_row() -> JSONObject:
+    """grandma-api's registry row, as archive/2026-12-02-api-second-wave holds it.
+
+    Written out because the project left the shipped registry (MCPs board
+    task e990a28b); its source is dropped as the fixture drops every row's.
+
+    Returns:
+        The row: 1.1 GB a worker, four workers, ten minutes, and the one tag
+        ``ffmpeg``.
+    """
+    return {
+        "worker_ram_gb": 1.1,
+        "minimum_workers": 4,
+        "expected_minutes": 10,
+        "required_tags": ["ffmpeg"],
+        "source": None,
+    }
 
 #: pendragon with room for a run: 9.0 GB free of its 11.7 against its 1.5 GB
 #: owner reservation.
@@ -83,7 +105,8 @@ def _pendragon_config(config_path: pathlib.Path) -> pathlib.Path:
     document["machines"] = {"pendragon": pendragon_2026_10_02()}
     projects = document["projects"]
     assert isinstance(projects, dict)
-    for name in (GRANDMA, *WAITING):
+    projects[GRANDMA] = grandma_api_row()
+    for name in WAITING:
         project = encode_project_config(real["projects"][name])
         project["source"] = None
         projects[name] = project

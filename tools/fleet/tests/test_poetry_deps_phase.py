@@ -16,13 +16,11 @@ A project's install steps run at the export root before ``make check``,
 with the generation's ``POETRY_CACHE_DIR`` and in-project virtualenvs
 already exported (``fleet.core.dialect.build_script``), and each is timed
 as its own phase. So every package whose lock pulls a heavy wheel (an
-``nvidia-*`` library, ``torch`` or ``triton``, hundreds of MB each, or JAX's
-``jaxlib`` and Warp's ``warp-lang``, MCPs board task 108f2a18) runs its
-recipe's own sync there first, in the phase ``deps``, the way grandma-api's
-``npm ci`` already runs before the clock. The recipe's sync then finds the
-venv warm, and the budget keeps measuring lint and the suite. The packages
-are found from their locks, so one registered later is held to the same
-rule without being named here.
+``nvidia-*`` library, ``torch`` or ``triton``, hundreds of MB each) runs its
+recipe's own sync there first, in the phase ``deps``. The recipe's sync then
+finds the venv warm, and the budget keeps measuring lint and the suite. The
+packages are found from their locks, so one registered later is held to the
+same rule without being named here.
 
 NO ``poetry lock`` RUNS BEFORE THE CLOCK (MCPs board task 972ea464). A
 recipe verifies its committed lock with ``run.py lock-check`` and never
@@ -61,14 +59,12 @@ MCPS: Final[str] = "https://github.com/wagner-austin/MCPs.git"
 REPO_ROOT: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parents[3]
 
 #: A lock entry for a wheel too large to fetch inside the clock: a CUDA one
-#: (an ``nvidia-*`` library, ``torch`` or ``triton``), or one of the CPU
-#: wheels JAX and Warp ship. clients/NavProbe's first check in serendipity's
-#: generation begun 2026-11-29 (fleet job fb6c1b72, MCPs board task 108f2a18)
-#: fetched jaxlib 0.10.2 (85448560 bytes) and warp-lang 1.16.0 (163074225
-#: bytes) after its clock started and was stopped at 301 s with no test
-#: failed; the warm re-run f60ffcd1 took 81 s.
+#: (an ``nvidia-*`` library, ``torch`` or ``triton``). JAX's ``jaxlib`` and
+#: Warp's ``warp-lang`` were here for clients/NavProbe (MCPs board task
+#: 108f2a18), the one API package that pulled them, and left with it (MCPs
+#: board task e990a28b).
 HEAVY_WHEEL: Final[re.Pattern[str]] = re.compile(
-    r'^name = "(?:nvidia-[a-z0-9-]+|torch|triton|jaxlib|warp-lang)"$', re.MULTILINE
+    r'^name = "(?:nvidia-[a-z0-9-]+|torch|triton)"$', re.MULTILINE
 )
 
 #: How a recipe line that runs poetry opens.
@@ -80,15 +76,11 @@ RECIPE_VERBS: Final[frozenset[str]] = frozenset({"sync"})
 #: The packages measured overrunning, or found by hand on 2026-11-01, which the scan must find.
 MEASURED: Final[frozenset[str]] = frozenset(
     {
-        "clients/NavProbe",
-        "clients/OrderedKernels",
         "libs/covenant_ml",
         "libs/covenant_nn",
-        "libs/platform_langid",
         "libs/platform_ml",
         "services/Model-Trainer",
         "services/covenant-radar-api",
-        "services/grandma-api",
         "tools/code-style-eval",
     }
 )
@@ -173,12 +165,6 @@ def test_no_registered_project_resolves_its_lock_before_the_clock() -> None:
         if step["argv"][:1] == ("poetry",) and "lock" in step["argv"]
     )
     assert resolving == []
-
-
-def test_grandma_api_still_installs_its_web_dependencies_after_them() -> None:
-    assert API_INSTALLS["services/grandma-api"][-1] == InstallStep(
-        phase="install", argv=("npm", "ci", "--prefix", "services/grandma-api/web")
-    )
 
 
 #: The install an MCPs CUDA package's own setup runs once its lock is checked,

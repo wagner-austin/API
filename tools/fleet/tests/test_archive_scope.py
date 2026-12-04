@@ -410,25 +410,29 @@ class TestTheStagedTreeItself:
     """
 
     def test_the_tree_holds_every_package_s_manifest_and_guard_shim(self) -> None:
-        """``libs/monorepo_guards`` asserts at least thirty-seven package roots
+        """``libs/monorepo_guards`` asserts at least twenty-four package roots
         and no unshimmed package, over the whole monorepo. If a scope ever
         stops carrying the shape, that package fails on a node and this says
         why. The floor was forty until data-bank-api was archived on
-        2026-11-01 (MCPs board task a9566810), and thirty-nine until the game
+        2026-11-01 (MCPs board task a9566810), thirty-nine until the game
         bots clients/TankpitBot and clients/RustedWarfareBot were archived on
-        2026-12-02 (MCPs board task 6eca3783, test claim 70944ee8)."""
+        2026-12-02 (MCPs board task 6eca3783, test claim 70944ee8), and
+        thirty-seven until API's second wave took thirteen packages out on
+        2026-12-04 (MCPs board task e990a28b)."""
         manifests = list(REPO_ROOT.glob("*/*/pyproject.toml"))
         shims = list(REPO_ROOT.glob("*/*/scripts/guard.py"))
 
-        assert len(manifests) >= 37
-        assert len(shims) >= 37
+        assert len(manifests) >= 24
+        assert len(shims) >= 24
 
     def test_the_tree_holds_the_workflows_that_package_parses(self) -> None:
         # Six until tankpitbot.yml left with clients/TankpitBot on 2026-12-02
-        # (MCPs board task 6eca3783, test claim 180bffef).
+        # (MCPs board task 6eca3783, test claim 180bffef), and five until
+        # navprobe.yml and grandma-pages.yml left with their packages on
+        # 2026-12-04 (MCPs board task e990a28b).
         workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml"))
 
-        assert len(workflows) >= 5
+        assert len(workflows) >= 3
 
     def test_the_tree_holds_the_build_files_every_makefile_reaches_for(self) -> None:
         """Neither is a poetry path dependency, and every project's Makefile
@@ -469,17 +473,19 @@ class TestTheArchiveItKeeps:
     def test_it_keeps_every_package_s_manifest_and_guard_shim(self, names: frozenset[str]) -> None:
         """WHY THIS IS NOT AN INCLUDE LIST, asserted rather than explained.
 
-        ``libs/monorepo_guards`` asserts at least thirty-seven package roots and
+        ``libs/monorepo_guards`` asserts at least twenty-four package roots and
         no unshimmed package, over the whole monorepo. Its dispatched check sees
         exactly this tar, so if the scope ever stops carrying the shape, that
         package fails on a node and the reason is here. Thirty-nine until the
-        game bots were archived on 2026-12-02 (MCPs board task 6eca3783).
+        game bots were archived on 2026-12-02 (MCPs board task 6eca3783), and
+        thirty-seven until API's second wave on 2026-12-04 (MCPs board task
+        e990a28b).
         """
         manifests = [n for n in names if n.endswith("/pyproject.toml")]
         shims = [n for n in names if n.endswith("/scripts/guard.py")]
 
-        assert len(manifests) >= 37
-        assert len(shims) >= 37
+        assert len(manifests) >= 24
+        assert len(shims) >= 24
 
     def test_it_keeps_the_workflows_that_package_parses(self, names: frozenset[str]) -> None:
         workflows = [
@@ -487,8 +493,9 @@ class TestTheArchiveItKeeps:
         ]
 
         # More than five until tankpitbot.yml left with clients/TankpitBot on
-        # 2026-12-02 (MCPs board task 6eca3783).
-        assert len(workflows) >= 5
+        # 2026-12-02 (MCPs board task 6eca3783), and five until navprobe.yml
+        # and grandma-pages.yml left on 2026-12-04 (MCPs board task e990a28b).
+        assert len(workflows) >= 3
 
     def test_it_keeps_the_build_files_every_makefile_reaches_for(
         self, names: frozenset[str]
