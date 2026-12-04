@@ -161,11 +161,13 @@ def test_the_deploy_cases_run_isolated_on_a_rootless_daemon() -> None:
     the only platform that tag is carried on. Each service's images are
     built first, one install step each outside the timed check, so the
     check's own builds read a warm cache and the verdict's phases= names
-    every build's seconds (MCPs board task eb6586e4).
+    every build's seconds (MCPs board task eb6586e4). Since API's second wave
+    (MCPs board task e990a28b, test claim 94129067) the one case is the
+    fixture service tools/maketools-execution holds.
     """
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, "tools/maketools-execution")
-    services = ("github-stats-api", "grandma-api", "opportunity-radar-api", "transcript-api")
+    services = ("deploy-fixture",)
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.DOCKER)
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/API.git",

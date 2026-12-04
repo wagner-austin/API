@@ -1,6 +1,6 @@
 {
   "worker_ram_gb": 1.0,
-  "minimum_workers": 4,
+  "minimum_workers": 1,
   "expected_minutes": 60,
   "required_tags": [
     "linux",
@@ -11,39 +11,12 @@
     "path": "tools/maketools-execution",
     "install": [
       {
-        "phase": "image-github-stats-api",
+        "phase": "image-deploy-fixture",
         "argv": [
           "make",
           "-C",
           "tools/maketools-execution",
-          "image-github-stats-api"
-        ]
-      },
-      {
-        "phase": "image-grandma-api",
-        "argv": [
-          "make",
-          "-C",
-          "tools/maketools-execution",
-          "image-grandma-api"
-        ]
-      },
-      {
-        "phase": "image-opportunity-radar-api",
-        "argv": [
-          "make",
-          "-C",
-          "tools/maketools-execution",
-          "image-opportunity-radar-api"
-        ]
-      },
-      {
-        "phase": "image-transcript-api",
-        "argv": [
-          "make",
-          "-C",
-          "tools/maketools-execution",
-          "image-transcript-api"
+          "image-deploy-fixture"
         ]
       }
     ],
