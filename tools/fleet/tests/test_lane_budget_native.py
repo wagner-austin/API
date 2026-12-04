@@ -125,7 +125,8 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         transcript = Path(log).read_text(encoding="utf-8")
         summary = read_run_summary(transcript)
         phases = phase_seconds(summary)
-        installed = re.findall(r"^fleet-phase install ended \S+ after (\d+) s", transcript, re.M)
+        install_ended = re.compile(r"^fleet-phase install ended \S+ after (\d+) s", re.M)
+        installed = [f"{line.group(1)}" for line in install_ended.finditer(transcript)]
         assert (summary["generation"], summary["began"]) == (UNREAD, UNREAD)
         assert [entry["phase"] for entry in phases] == ["install", "check"]
         assert [phases[0]["seconds"]] == [int(seconds) for seconds in installed]
