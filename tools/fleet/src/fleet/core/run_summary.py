@@ -96,12 +96,12 @@ STORE_MARKER: Final = "fleet-store"
 #: resolved, ``<store>:<outcome>`` comma-joined in the order printed, or
 #: :data:`UNREAD` when it holds none. A line is matched anywhere on its
 #: transcript line, as a suite's reporter may prefix what a child printed.
+#: One line of ``awk``, so the summary stays one line of the build's script.
 STORES_AWK: Final = (
-    f"match($0, /{STORE_MARKER} [a-z][a-z-]* (restored|seeded|built) key [0-9a-f]+/) == 0"
-    " { next }\n"
-    '{ split(substr($0, RSTART, RLENGTH), field, " ") }\n'
-    '{ stores = stores sep field[2] ":" field[3]; sep = "," }\n'
-    f'END {{ print (stores == "" ? "{UNREAD}" : stores) }}\n'
+    f"match($0, /{STORE_MARKER} [a-z][a-z-]* (restored|seeded|built) key [0-9a-f]+/) "
+    '{ split(substr($0, RSTART, RLENGTH), field, " "); '
+    'stores = stores sep field[2] ":" field[3]; sep = "," } '
+    f'END {{ print (stores == "" ? "{UNREAD}" : stores) }}'
 )
 
 #: The opening token of the line a stopped build's stores are printed on.
