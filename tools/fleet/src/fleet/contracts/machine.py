@@ -49,6 +49,8 @@ THIS PACKAGE DECODES WHAT IT READS. The identity fields only MCPs reads
 by MCPs board task 3fcfe081, and ``tailnetIp``, ``reachKey``, ``bootMac``,
 ``netbootWifi``, ``secureBoot``,
 ``installDisk``, ``disabledUntil``, ``tunnel``, ``guest``, ``duties``, ``standby``,
+``operatorClaude``, whether the operator keeps his own Claude Code and
+subscription login on the machine (MCPs board task 17f5d424),
 ``ciWorkersPerRunner``, ``boot``, ``notes``) are decoded by MCPs
 ``fleet-mcp``'s registry decoder, which every fleet audit runs over this
 directory; deciding their shapes twice, in two languages, would be the
