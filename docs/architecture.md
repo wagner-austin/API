@@ -5,21 +5,20 @@
 The API platform is a Python monorepo using FastAPI for HTTP services, RQ (Redis Queue) for background job processing, and Redis for both job queuing and pub/sub messaging.
 
 ```
-                         +------------------+
-                         |   Discord Bot    |
-                         +--------+---------+
-                                  |
-                    +-------------+-------------+
-                    |                           |
-              +-----v-----+               +-----v-----+
-              |  Redis    |               |  Services |
-              | (pub/sub) |               | (FastAPI) |
-              +-----+-----+               +-----+-----+
-                    |                           |
-              +-----v-----+               +-----v-----+
-              | RQ Workers|               | data-bank |
               +-----------+               +-----------+
+              |  Redis    |<------------->|  Services |
+              | (pub/sub) |               | (FastAPI) |
+              +-----+-----+               +-----------+
+                    |
+              +-----v-----+
+              | RQ Workers|
+              +-----------+
 ```
+
+Two services remain, Model-Trainer and covenant-radar-api. The packages
+archived on 2026-11-01 live on at the tag `archive/api-packages-2026-11-01`,
+and API's second wave, archived on 2026-12-04 (MCPs board task e990a28b), at
+the tag `archive/2026-12-02-api-second-wave`.
 
 ---
 
@@ -27,46 +26,22 @@ The API platform is a Python monorepo using FastAPI for HTTP services, RQ (Redis
 
 ```
 API/
-├── libs/                          # Shared libraries (22 packages)
+├── libs/                          # Shared libraries
 │   ├── cleargbm/                  # Pure-Python gradient boosting (ClearGBM)
 │   ├── cleargbm_rs/               # Rust core for ClearGBM (PyO3 bindings)
 │   ├── covenant_domain/           # Loan covenant domain models & rule engine
 │   ├── covenant_ml/               # Pluggable ML framework for covenants & climate
 │   ├── covenant_nn/               # PyTorch neural network backends (MLP, LSTM)
 │   ├── covenant_persistence/      # PostgreSQL repositories for covenant data
-│   ├── instrument_io/             # IO for analytical chemistry data formats
 │   ├── monorepo_guards/           # Guard rules for monorepo integrity
-│   ├── platform_calendar/         # Google Calendar API for deadline tracking
-│   ├── platform_codebase/         # Codebase capability detection & profiling
 │   ├── platform_core/             # Typed event schemas & platform utilities
-│   ├── platform_devpost/          # Devpost hackathon discovery & matching
-│   ├── platform_discord/          # Discord integration helpers
-│   ├── platform_email/            # Email integration (Outlook Graph API, Gmail)
-│   ├── platform_kaggle/           # Kaggle competition discovery & matching
-│   ├── platform_langid/           # Spoken language ID via Meta MMS-LID
 │   ├── platform_ml/               # ML artifact handling (manifests, storage)
-│   ├── platform_music/            # Music analytics library
-│   ├── platform_stt/              # Speech-to-text (Whisper, chunking, merging)
-│   ├── platform_translate/        # Text translation (Anthropic, OpenAI backends)
-│   ├── platform_workers/          # Workers tooling (Redis helpers, RQ harness)
-│   └── procart/                   # Procedural art core (neon visuals, HDR)
-├── services/                      # API microservices (13 services)
-│   ├── Art-Trainer/               # Image generation model training (LoRA)
+│   └── platform_workers/          # Workers tooling (Redis helpers, RQ harness)
+├── services/                      # API microservices
 │   ├── covenant-radar-api/        # Loan covenant monitoring & ML prediction
-│   ├── data-bank-api/             # Central file storage for artifacts
-│   ├── github-stats-api/          # GitHub stats SVG card generation
-│   ├── grandma-api/               # Multi-language audio-to-English translation
-│   ├── handwriting-ai/            # MNIST digit recognition (ResNet-18)
-│   ├── Model-Trainer/             # LLM training & tokenizer service
-│   ├── music-wrapped-api/         # Music analytics API
-│   ├── opportunity-radar-api/     # Hackathon & competition discovery
-│   ├── procart-api/               # Procedural art rendering orchestration
-│   ├── qr-api/                    # QR code generation
-│   ├── transcript-api/            # Video captions & speech-to-text
-│   └── turkic-api/                # Turkic language processing
-├── clients/                       # Client applications
-│   ├── NavProbe/                  # Reproducibility instrument for simulated navigation
-│   └── OrderedKernels/            # Fixed-order GEMM kernels
+│   └── Model-Trainer/             # LLM training & tokenizer service
+├── clients/                       # Client applications (every one archived)
+├── tools/                         # The fleet, maketools, hpc3 and the repo tools
 └── docs/                          # Monorepo documentation
 ```
 
@@ -101,15 +76,14 @@ platform-core = { path = "../../libs/platform_core", develop = true }
 **Key Components:**
 | Module | Description |
 |--------|-------------|
-| `events/` | Typed event schemas (job events, training metrics, data-bank events) |
-| `errors/` | Typed error codes and HTTP status mappers |
-| `clients/data_bank.py` | `DataBankClient` for inter-service file exchange |
-| `logging/` | JSON formatter, structured logging fields |
+| `job_events.py` | Typed job event schemas (progress, completion, failure) |
+| `errors.py`, `error_codes*.py` | Typed error codes and HTTP status mappers |
+| `logging.py` | JSON formatter, structured logging fields |
 | `config/` | Environment-based configuration management |
 | `http/` | HTTP client utilities and retry logic |
 | `validators/` | Common validation functions |
 
-**Used by:** All services, DiscordBot
+**Used by:** All services
 
 ---
 
@@ -120,7 +94,7 @@ platform-core = { path = "../../libs/platform_core", develop = true }
 **Key Components:**
 | Module | Description |
 |--------|-------------|
-| `artifact_store.py` | Upload/download model tarballs via data-bank-api |
+| `tarball.py` | Pack and unpack model artifact tarballs |
 | `manifest.py` | `ModelManifestV2` schema with versioning |
 | `wandb_publisher.py` | Weights & Biases integration for experiment tracking |
 | `wandb_types.py` | W&B-specific type definitions |
@@ -134,7 +108,7 @@ model-artifact.tar.xz
 └── vocab.json        # Tokenizer vocabulary (if applicable)
 ```
 
-**Used by:** Model-Trainer, handwriting-ai
+**Used by:** Model-Trainer
 
 ---
 
@@ -157,68 +131,7 @@ model-artifact.tar.xz
 3. **Heartbeat** - Worker periodically updates job status in Redis
 4. **Complete** - Worker marks job done, publishes completion event
 
-**Used by:** Model-Trainer, DiscordBot (for job status polling)
-
----
-
-### platform_discord
-
-**Purpose:** Discord integration helpers for the bot client.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `embeds/` | Rich embed builders for Discord messages |
-| `subscribers/` | Redis pub/sub event handlers |
-| `commands/` | Slash command registration helpers |
-
-**Used by:** DiscordBot
-
----
-
-### platform_music
-
-**Purpose:** Music streaming service adapters and analytics.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `adapters/` | Spotify, Apple Music, YouTube Music, Last.fm API clients |
-| `models.py` | TypedDict-based track/album/artist types |
-| `aggregation.py` | Listening statistics computation |
-| `redis_cache.py` | Caching layer for API responses |
-
-**Design Philosophy:** TypedDict and Protocol-only (no classes with mutable state).
-
-**Used by:** music-wrapped-api
-
----
-
-### instrument_io
-
-**Purpose:** Scientific instrument data format readers and document writers.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `readers/` | Agilent, Thermo, Waters, mzML, Excel, PDF, DOCX, PPTX readers |
-| `writers/` | ExcelWriter, WordWriter, PDFWriter for document generation |
-| `types/` | TypedDicts for all data structures (spectra, chromatograms, documents) |
-| `_protocols/` | Protocol definitions for openpyxl, python-docx, reportlab |
-
-**Supported Formats:**
-|    Format   | Read | Write | Library |
-|-------------|:----:|:-----:|---------|
-| Agilent .D  |   ✓  |       | rainbow-api |
-| Thermo .raw |   ✓  |       | ThermoRawFileParser |
-| Waters .raw |   ✓  |       | rainbow-api |
-| mzML/mzXML  |   ✓  |       | pyteomics |
-| Excel       |   ✓  |   ✓   | openpyxl, polars |
-| Word        |   ✓  |   ✓   | python-docx |
-| PDF         |   ✓  |   ✓   | pdfplumber, reportlab |
-| PowerPoint  |   ✓  |       | python-pptx |
-
-**Used by:** Standalone library (not currently used by services)
+**Used by:** Model-Trainer, covenant-radar-api
 
 ---
 
@@ -359,182 +272,6 @@ model-artifact.tar.xz
 
 ---
 
-### platform_email
-
-**Purpose:** Email integration with OAuth 2.0 authentication for Outlook Graph API and Gmail.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `outlook/` | Microsoft Graph API client for sending and reading emails |
-| `gmail/` | Gmail API client with OAuth 2.0 |
-| `cli.py` | CLI for sending emails and managing OAuth tokens |
-| `testing.py` | Production hook validation and test fakes |
-
-**Used by:** Services requiring email notifications
-
----
-
-### platform_stt
-
-**Purpose:** Reusable speech-to-text library (Whisper API, audio chunking, parallel transcription).
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `whisper_client.py` | OpenAI Whisper API client |
-| `chunker.py` | Silence-based audio splitting via ffmpeg |
-| `parallel.py` | Bounded-concurrency parallel transcription |
-| `merger.py` | Segment merging with time offset correction |
-| `langid.py` | FastText language detection |
-
-**Used by:** transcript-api, grandma-api
-
----
-
-### platform_langid
-
-**Purpose:** Spoken language identification from audio using Meta's MMS-LID model (`facebook/mms-lid-4017`).
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `detector.py` | `detect_spoken_language()` one-shot detection |
-| `config.py` | `DetectorConfig` (model_id, device, confidence_threshold) |
-| `types.py` | `SpokenLanguageResult` (ISO language code, confidence, model_id) |
-
-**Features:**
-- Returns ISO 639 language code with confidence score (0-1)
-- Returns `"und"` (undetermined) when confidence is below threshold
-- Audio resampled to 16000 Hz target sample rate
-- CUDA device support
-
-**Dependencies:** PyTorch, torchaudio, Transformers, soundfile, langcodes
-
-**Used by:** grandma-api
-
----
-
-### platform_translate
-
-**Purpose:** Text translation with pluggable backends.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `translator.py` | `translate_text()` one-shot, `create_translator()` persistent |
-| `config.py` | `TranslatorConfig` (backend, api_key, model) |
-| `backends/` | Anthropic Claude (default), OpenAI |
-
-**Features:**
-- Default backend: Anthropic Claude (`claude-3-haiku-20240307`)
-- Pluggable backend architecture for future DeepL / NLLB-200 support
-
-**Dependencies:** `anthropic`, `openai`
-
-**Used by:** grandma-api
-
----
-
-### platform_calendar
-
-**Purpose:** Google Calendar API integration for tracking competition deadlines with automatic reminders.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `client.py` | `CalendarClientProtocol` — list, get, create, update, delete events |
-| `auth.py` | OAuth 2.0 PKCE authentication with auto token refresh |
-| `tracking.py` | `TrackedCompetition` linked to calendar events |
-| `cli.py` | Rich CLI (list, tomorrow, week, calendars, create, delete) |
-
-**Features:**
-- Multi-account support via environment variable prefixes
-- Automatic reminders (1 day + 1 hour before deadline)
-- 24+ injectable hooks covering all external I/O
-
-**Dependencies:** `platform-core` (OAuth types, PKCE utilities)
-
-**Used by:** opportunity-radar-api
-
----
-
-### platform_codebase
-
-**Purpose:** Codebase capability detection and profiling for monorepos.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `scanner.py` | `scan_libs()`, `scan_services()` — local filesystem scanning |
-| `github.py` | `GitHubClient` — remote scanning for containerized deployments |
-| `types.py` | `LibInfo`, `ServiceInfo`, `CodebaseProfile`, `CodebaseCapability` |
-| `matching.py` | Strength levels (strong/moderate/basic), recommendation scoring |
-
-**Used by:** github-stats-api, opportunity-radar-api
-
----
-
-### platform_devpost
-
-**Purpose:** Devpost hackathon discovery with codebase capability matching.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `client.py` | `DevpostClient` — list and get hackathons from Devpost API |
-| `matching.py` | Score hackathons against `CodebaseProfile` |
-| `filters.py` | Interest filtering by themes, states, featured-only |
-
-**Dependencies:** `platform-core`, `platform-codebase`
-
-**Used by:** opportunity-radar-api
-
----
-
-### platform_kaggle
-
-**Purpose:** Kaggle competition discovery with codebase capability matching.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `client.py` | `KaggleClient` — list and get competitions via official `kaggle` library |
-| `matching.py` | Score competitions against `CodebaseProfile` |
-| `profile.py` | Auto-detect capabilities from pyproject.toml dependencies |
-| `pages.py` | `KagglePageFetcher` — fetch competition description, evaluation, timeline |
-
-**Dependencies:** `platform-core`, `platform-codebase`, `kaggle`
-
-**Used by:** github-stats-api, opportunity-radar-api
-
----
-
-### procart
-
-**Purpose:** Procedural art core library for generating looping neon visual scenes.
-
-**Key Components:**
-| Module | Description |
-|--------|-------------|
-| `scene.py` | `Scene` / `Layer` composition with camera and parallax |
-| `modules/` | Pluggable `VisualModule` registry (background, neon_orbs, recursive_rects, fractal_mandelbrot, spiral_flow) |
-| `hdr.py` | HDR linear RGBA render pipeline with exposure/gamma tone mapping |
-| `camera.py` | Camera paths registry with typed `CameraConfig` builder |
-| `schedule.py` | `ScheduleConfig` (constant | linear) for parameter evolution |
-| `ffmpeg.py` | `FfmpegRunner` Protocol for video encoding |
-
-**Features:**
-- Supersampling and deterministic seeds to prevent frame drift
-- `MathBackend` Protocol (NumPy default) — swappable math implementation
-- PNG output via Pillow
-
-**Dependencies:** NumPy, Pillow
-
-**Used by:** procart-api
-
----
-
 ## Dependency Graph
 
 ```
@@ -542,43 +279,30 @@ model-artifact.tar.xz
                     │  platform_core  │
                     └────────┬────────┘
                              │
-         ┌───────────────────┼───────────────────┐
-         │                   │                   │
-         v                   v                   v
-┌────────────────┐  ┌────────────────┐  ┌────────────────┐
-│platform_workers│  │  platform_ml   │  │platform_discord│
-└───────┬────────┘  └───────┬────────┘  └───────┬────────┘
-        │                   │                   │
-        │         ┌─────────┴─────────┐         │
-        │         │                   │         │
-        v         v                   v         v
-┌──────────────────────┐    ┌──────────────┐  ┌──────────┐
-│    Model-Trainer     │    │ handwriting  │  │ Discord  │
-│  (workers + ml)      │    │    -ai       │  │   Bot    │
-└──────────────────────┘    └──────────────┘  └──────────┘
+               ┌─────────────┴─────────────┐
+               │                           │
+               v                           v
+      ┌────────────────┐          ┌────────────────┐
+      │platform_workers│          │  platform_ml   │
+      └───────┬────────┘          └───────┬────────┘
+              │                           │
+              └─────────────┬─────────────┘
+                            v
+                 ┌──────────────────────┐
+                 │ Model-Trainer,       │
+                 │ covenant-radar-api   │
+                 └──────────────────────┘
 ```
 
 **Service → Library Dependencies:**
 
-| Service | core | workers | ml | discord | music | stt | langid | translate | codebase | calendar | devpost | kaggle | procart |
-|---------|:----:|:-------:|:--:|:-------:|:-----:|:---:|:------:|:---------:|:--------:|:--------:|:-------:|:------:|:-------:|
-| Model-Trainer | ✓ | ✓ | ✓ | | | | | | | | | | |
-| Art-Trainer | ✓ | ✓ | ✓ | | | | | | | | | | |
-| handwriting-ai | ✓ | | ✓ | | | | | | | | | | |
-| covenant-radar-api | ✓ | ✓ | ✓ | | | | | | | | | | |
-| data-bank-api | ✓ | ✓ | | | | | | | | | | | |
-| turkic-api | ✓ | ✓ | | | | | | | | | | | |
-| transcript-api | ✓ | ✓ | | | | | | | | | | | |
-| qr-api | ✓ | ✓ | | | | | | | | | | | |
-| music-wrapped-api | ✓ | | | | ✓ | | | | | | | | |
-| grandma-api | ✓ | | | | | ✓ | ✓ | ✓ | | | | | |
-| github-stats-api | ✓ | | | | | | | | ✓ | | | ✓ | |
-| opportunity-radar-api | ✓ | | | | | | | | ✓ | ✓ | ✓ | ✓ | |
-| procart-api | ✓ | | | | | | | | | | | | ✓ |
-| DiscordBot | ✓ | ✓ | | ✓ | | | | | | | | | |
+| Service | core | workers | ml |
+|---------|:----:|:-------:|:--:|
+| Model-Trainer | ✓ | ✓ | ✓ |
+| covenant-radar-api | ✓ | ✓ | ✓ |
 
-Every service and client additionally depends on `monorepo_guards` (not a
-column above) for lint-rule enforcement.
+Every service additionally depends on `monorepo_guards` (not a column above)
+for lint-rule enforcement.
 
 ---
 
@@ -688,96 +412,6 @@ src/model_trainer/
 
 ---
 
-### handwriting-ai
-
-**Purpose:** MNIST digit recognition with calibrated confidence scores.
-
-**Architecture:**
-- ResNet-18 based classifier
-- Temperature-scaled calibration for reliable confidence
-- Batch prediction support
-
-**ML Pipeline:**
-```
-Image → Preprocessing → ResNet-18 → Temperature Scaling → Calibrated Probabilities
-```
-
-**Dependencies:**
-- `torch`
-- `torchvision`
-- `platform-core`, `platform-ml`
-
----
-
-### data-bank-api
-
-**Purpose:** Content-addressed file storage with SHA256 hashing.
-
-**Storage Model:**
-```
-POST /files (multipart) → SHA256 hash → Filesystem
-                        ← { "hash": "abc123...", "size": 1234 }
-```
-
-**Features:**
-- Automatic deduplication (same content = same hash)
-- Atomic writes (no partial files)
-- File retrieval by content hash
-
-**Used by:** All services store artifacts through data-bank-api
-
----
-
-### turkic-api
-
-**Purpose:** Turkic language NLP (detection and IPA transliteration).
-
-**Supported Languages:**
-- Turkish, Kazakh, Uzbek, Kyrgyz, Russian, Azerbaijani, +3 more
-- Multiple scripts: Latin, Cyrillic, Arabic
-
-**Architecture:**
-- Rule-based IPA transliteration engine
-- Language detection via character frequency analysis
-
----
-
-### transcript-api
-
-**Purpose:** YouTube video transcription extraction.
-
-**Features:**
-- Auto-generated caption extraction
-- Multiple language support
-- Timestamp preservation
-
----
-
-### qr-api
-
-**Purpose:** QR code generation service.
-
-**Output Formats:** PNG, SVG
-
----
-
-### music-wrapped-api
-
-**Purpose:** Music listening analytics and yearly wrapped reports.
-
-**Streaming Services:**
-- Spotify
-- Apple Music
-- YouTube Music
-- Last.fm
-
-**Features:**
-- Listening history aggregation
-- Top artists/tracks/albums computation
-- Yearly "wrapped" report generation
-
----
-
 ### covenant-radar-api
 
 **Purpose:** Loan covenant monitoring and breach prediction with pluggable ML backends.
@@ -843,145 +477,14 @@ src/covenant_radar_api/
 
 ---
 
-### Art-Trainer
-
-**Purpose:** Image generation model training service (LoRAs for SD 1.5, SDXL, FLUX) with Kohya-ss backend.
-
-**Features:**
-- Multi-model support: SD 1.5, SDXL, FLUX LoRA training
-- Style, character, and concept training presets
-- Dataset upload + multi-backend auto-captioning (BLIP / Gemini / GPT-4o)
-- Durable job queue with progress tracking, cancellation, retry
-- ComfyUI automatic deployment of trained LoRAs
-- Data-bank API integration for artifact upload/download
-
-**Key Endpoints:**
-```
-POST /lora/train                 Enqueue LoRA training job
-GET  /lora/{job_id}              Get job status
-GET  /lora/{job_id}/progress     Get training progress
-POST /lora/{job_id}/cancel       Cancel job
-POST /dataset/upload             Upload images for training
-GET  /dataset/{dataset_id}       Get dataset info
-POST /dataset/{dataset_id}/caption  Caption images
-```
-
-**Dependencies:**
-- `torch` (CUDA), `transformers`, `diffusers`, `peft`, `safetensors`
-- `platform-core`, `platform-workers`, `platform-ml`
-
----
-
-### grandma-api
-
-**Purpose:** Multi-language audio-to-English translation API. Supports 57 input languages with automatic language detection.
-
-**Architecture:**
-- Python FastAPI backend + vanilla TypeScript browser frontend
-- Audio recording in browser, real-time translation to English
-
-**Features:**
-- Translates speech from 57 languages to English text
-- Automatic language detection (no language parameter needed)
-- Supports WebM, MP3, WAV, M4A, OGG audio formats
-- Token-based authentication (`API_TOKEN`)
-
-**Key Endpoints:**
-```
-POST /translate    Translate audio to English text
-```
-
-**Dependencies:**
-- `platform-core`, `platform-stt`, `platform-langid`, `platform-translate`
-
----
-
-### github-stats-api
-
-**Purpose:** GitHub statistics SVG card generation API (Python reimplementation of github-readme-stats).
-
-**Features:**
-- User stats cards and top languages cards as SVG
-- Capabilities card, hero card, skills/tech stack card
-- 10 themes: 5 basic + 5 premium animated (cyberpunk, synthwave, neon, aurora, radical)
-- Premium themes: gradient backgrounds, pulsing glow, twinkling sparkles (CSS animations)
-- Language card layouts: default, compact, donut, pie
-- Configurable caching (default 30 min TTL)
-
-**Key Endpoints:**
-```
-GET /api            Generate user stats SVG card
-GET /api/top-langs  Generate top languages SVG card
-```
-
-**Dependencies:**
-- `platform-core`, `platform-codebase`, `platform-kaggle`
-
----
-
-### opportunity-radar-api
-
-**Purpose:** Discover Kaggle competitions and Devpost hackathons matching the monorepo's codebase capabilities.
-
-**Features:**
-- Codebase scanning: detects ML backends, frameworks, technologies from pyproject.toml
-- Dual scanning modes: local filesystem or GitHub API (for containers)
-- Kaggle competition matching with scored recommendations
-- Devpost hackathon matching with theme/state/featured filtering
-- Recommendation levels: `strong_fit`, `good_fit`, `stretch`, `new_territory`
-
-**Key Endpoints:**
-```
-GET /codebase/profile          Get capability profile
-GET /codebase/libs             List monorepo libraries
-GET /codebase/services         List monorepo services
-GET /kaggle/competitions       Find matching competitions
-GET /kaggle/competitions/{ref} Get competition by ref
-GET /devpost/hackathons        Find matching hackathons
-GET /devpost/hackathons/{id}   Get hackathon by ID
-```
-
-**Dependencies:**
-- `platform-core`, `platform-codebase`, `platform-kaggle`, `platform-devpost`, `platform-calendar`
-
----
-
-### procart-api
-
-**Purpose:** Procedural art rendering orchestration via the `procart` library.
-
-**Features:**
-- Registry endpoints for discovering available visual modules, camera paths, and tone mappers
-- Frame preview rendering (single frame)
-- Full frame sequence rendering to disk
-- Video encoding via ffmpeg (injected runner)
-
-**Key Endpoints:**
-```
-GET  /registries/modules       List available visual modules
-GET  /registries/camera-paths  List camera path types
-GET  /registries/tone-mappers  List tone mapping types
-POST /render/preview           Render a single frame preview
-POST /render/frames            Render all frames to disk
-POST /render/video             Encode frames to video via ffmpeg
-```
-
-**Dependencies:**
-- `procart`, `platform-core`
-
----
-
 ## ML Capabilities Summary
 
 | Service | ML Type | Framework | Model Architecture |
 |---------|---------|-----------|-------------------|
 | Model-Trainer | Sequence modeling | PyTorch | GPT-2, Char-LSTM |
-| Art-Trainer | Image generation | PyTorch, Diffusers, Kohya-ss | SD 1.5, SDXL, FLUX LoRAs |
-| handwriting-ai | Image classification | PyTorch | ResNet-18 |
 | covenant-radar-api | Tabular classification | XGBoost, LightGBM, ClearGBM, LogReg, Random Forest | Tree-based + linear (covenant_ml) |
 | covenant-radar-api | Neural classification/regression | PyTorch | MLP, LSTM (covenant_nn) |
 | covenant-radar-api | Tabular regression | XGBoost, LightGBM | Tree-based regressors (covenant_ml) |
-| grandma-api | Speech-to-text | OpenAI Whisper, Meta MMS-LID | Language detection + translation |
 
 **Model-Trainer is NOT suitable for:**
 - Tree-based models (XGBoost, LightGBM, Random Forest)
@@ -1005,7 +508,7 @@ Long-running tasks use RQ workers:
 2. **FastAPI** enqueues job to Redis
 3. **RQ Worker** picks up and processes job
 4. **Worker** publishes progress/completion to Redis pub/sub
-5. **Subscribers** (Discord Bot, etc.) receive events
+5. **Subscribers** receive events
 
 ### Job Event Flow
 
@@ -1014,7 +517,7 @@ Client → POST /jobs/train → Redis Queue → RQ Worker
                                               ↓
                                          Processing
                                               ↓
-Discord Bot ← Redis Pub/Sub ← Job Events (progress, complete, error)
+Subscriber ← Redis Pub/Sub ← Job Events (progress, complete, error)
 ```
 
 ### Job Types (Model-Trainer)
@@ -1033,32 +536,24 @@ Discord Bot ← Redis Pub/Sub ← Job Events (progress, complete, error)
 
 Services communicate over `platform-network`:
 
-- **Internal**: Services reference each other by container name (e.g., `http://data-bank-api:8001`)
+- **Internal**: Services reference each other by container name (e.g., `http://model-trainer-api:8005`)
 - **External**: Host machine accesses via localhost ports
 
 ### Port Assignments
 
 | Service | Port | GPU Required |
 |---------|------|:------------:|
-| turkic-api | 8000 | |
-| data-bank-api | 8001 | |
-| qr-api | 8002 | |
-| transcript-api | 8003 | |
-| handwriting-ai | 8004 | |
 | Model-Trainer | 8005 | ✓ |
-| music-wrapped-api | 8006 | |
 | covenant-radar-api | 8007 | |
-| grandma-api | 8008 | |
-| github-stats-api | 8009 | |
-| opportunity-radar-api | 8010 | |
-| Art-Trainer | 8011 | ✓ |
-| procart-api | - | |
+
+The root `docker-compose.yml` header records which archived service held each
+other port.
 
 ---
 
 ## GPU Support
 
-Model-Trainer and Art-Trainer use NVIDIA GPU acceleration:
+Model-Trainer uses NVIDIA GPU acceleration:
 
 ```yaml
 deploy:
@@ -1151,7 +646,4 @@ make check  # Runs mypy + ruff + pytest --cov --cov-branch
 
 **For ML Services:**
 - If sequence/language modeling → extend Model-Trainer backends
-- If image generation → follow Art-Trainer pattern (Kohya-ss + diffusers)
-- If tabular/tree-based ML → create standalone service using `platform_workers` + `platform_ml`
-- If image classification → follow handwriting-ai pattern
-- If speech/audio → use `platform_stt` + `platform_langid` (follow grandma-api pattern)
+- If tabular/tree-based ML → create standalone service using `platform_workers` + `platform_ml` (follow covenant-radar-api)

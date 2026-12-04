@@ -104,7 +104,9 @@ Window changes compare within-cell gaps because they change the question set.
 
 <!-- reviewed: tools/hpc3/runs/*-cu128-*.json = 24 -->
 
-Code: [Ordered kernels](../clients/OrderedKernels/README.md).
+Code: the ordered kernels client, archived on 2026-12-04 at the tag
+`archive/2026-12-02-api-second-wave` (`clients/OrderedKernels/README.md`
+there); the HPC3 images build its wheel from the commit their specs pin.
 Runs: `ordered_kernels.cli.{attn_probe, gemm_probe, score, train_step}`.
 
 - [Determinism posture](../tools/hpc3/wiki/pages/determinism-posture.md)
