@@ -285,8 +285,7 @@ DEMO_DEPENDENCY = "libs/base"
 #: lavender, the node every demo dispatch lands on.
 DEMO_RUN_ID = f"libs-demo-lavender-{DEMO_NOW}"
 
-#: Every reading a probe prints, calm, on mains, reaching both indexes, with no display and an
-#: empty build store (board task e705f08c; MCPs d77b8c73, 3268afdf, e70cdf05, b4d5ca0f, 5d55c2e1).
+#: A calm probe's every line (e705f08c; MCPs d77b8c73, 3268afdf, e70cdf05, b4d5ca0f, 5d55c2e1).
 CALM = (
     "cpu_pressure_pct=0.00\nio_pressure_pct=0.00\ncheck_cpu_quota=max\non_battery=no\ngpu_count=0\n"
     + REACHED_LINES
