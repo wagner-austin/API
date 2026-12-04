@@ -754,18 +754,19 @@ board task 939ec5c7). A runner claims with what its node's toolchain probe
 answers this tick (`fleet.contracts.detection`): its platform, `gpu` when
 nvidia-smi lists a device, `testdb` when the `corvis-fleet-testdb` container
 exists, `rust`, `cxx`, `docker` and `stack` when each answers a version, and
-`ffmpeg` when the executable is found, and `hooks` when the build account
-carries `~/.claude/corvis-hooks.json` and its system interpreter imports
-ruff, mypy, pytest, xdist and pytest_cov in one `-c` (MCPs board task
-ec895824). `hooks` routes MCPs `packages/claude-hooks`, whose check runs on
-the system interpreter as Claude Code runs the hooks and whose live suites
-reach the board through that route file; measured 2026-10-02, sedona carried
-the file and pendragon and serendipity did not. The package is one project,
+`ffmpeg` when the executable is found, and `hooks` when the build account's
+system interpreter imports every pinned tool of the check in one `-c` (MCPs
+board task ec895824), answering that interpreter's version. `hooks` routes
+MCPs `packages/claude-hooks`, whose check runs on the system interpreter as
+Claude Code runs the hooks; its live cases run on a disposable board the
+`testdb` tag provides, so the tag no longer asks for the build account's
+`~/.claude/corvis-hooks.json` and a node runs the check whatever the roster
+places on it (MCPs board task fd0a92fe). The package is one project,
 `MCPs/packages/claude-hooks-linux`, since its Windows twin left the registry
 (MCPs board tasks c1832d51 and 5b040fdb); diphtheria is the node carrying
 the tag, its pins installed by MCPs `scripts/host/lib/hooks-tools.sh`. A node with pip but without
 the tools is offered `python -m pip install --user` at the versions the hub
-ran that check with; the route file only `install-hooks-node.py` writes.
+ran that check with.
 A `go` tag routed the fleet's one Go module from 2026-10-05 (MCPs board task
 1da15750) until that module was retired, when the tag, its probe line and
 the Go package on the runner hosts left with it (MCPs board tasks e4187d58
