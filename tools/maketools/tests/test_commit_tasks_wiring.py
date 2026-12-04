@@ -103,9 +103,12 @@ def test_every_hook_launches_python_by_the_one_choice_python_sh_makes_before_it(
 def test_published_maketools_runs_origin_main_reading_no_environment() -> None:
     text = (ROOT / ".githooks" / "published_maketools.py").read_text(encoding="utf-8")
     lines = [line.strip() for line in text.splitlines()]
-    assert lines.count(
-        '("git", f"--git-dir={git_dir}", "rev-parse", "--verify", "origin/main^{commit}"),'
-    ) == 1
+    assert (
+        lines.count(
+            '("git", f"--git-dir={git_dir}", "rev-parse", "--verify", "origin/main^{commit}"),'
+        )
+        == 1
+    )
     bootstrap_arguments = [
         '"git",',
         'f"--git-dir={git_dir}",',
