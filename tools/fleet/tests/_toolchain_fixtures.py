@@ -108,9 +108,8 @@ FFMPEG_REASON = (
 #: Why a project needs the ``hooks`` tag, as a tick's gap line quotes it (MCPs
 #: board task ec895824).
 HOOKS_REASON = (
-    "MCPs packages/claude-hooks's check runs on the system interpreter with its tools and "
-    "reaches the board through ~/.claude/corvis-hooks.json, which only install-hooks-node.py "
-    "writes, with the key the operator chose for the node"
+    "MCPs packages/claude-hooks's check runs on the system interpreter with its tools, "
+    "its live cases on a disposable board the testdb tag provides"
 )
 
 #: The pip line a node with pip is offered for the hooks check's tools, at the

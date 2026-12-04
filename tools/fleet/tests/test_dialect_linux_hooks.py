@@ -1,11 +1,13 @@
 """The toolchain probe's ``hooks`` line (MCPs board tasks ec895824 and 09a34e03).
 
 The ``hooks`` tag routes MCPs ``packages/claude-hooks``'s check, which runs
-on the system interpreter and whose live suites read the build account's
-``~/.claude/corvis-hooks.json``. So the line answers the route file only when
-the file exists AND one ``python3 -c`` of
+on the system interpreter. So the line answers that interpreter's version
+when one ``python3 -c`` of
 :data:`fleet.contracts.tagged_tools.HOOKS_CHECK_PROGRAM` finds every pin of
-``HOOKS_CHECK_PACKAGES`` installed at its version. The line is RUN under
+``HOOKS_CHECK_PACKAGES`` installed at its version. It no longer asks for the
+build account's ``~/.claude/corvis-hooks.json``: the check's live cases reach
+a disposable board since MCPs board task fd0a92fe, so the tag owes nothing
+to what the roster places on the node. The line is RUN under
 ``sh`` with a ``python3`` ahead on PATH that records its arguments and exits
 as told, and a ``HOME`` the case lays out; the program itself is run on this
 interpreter against the distributions it really has.
@@ -129,32 +131,26 @@ def test_the_program_answers_0_only_when_every_distribution_is_at_its_version() 
 
 @pytest.mark.host_linux
 class TestTheHooksLineUnderSh:
-    def test_a_home_without_the_route_file_answers_no_and_never_asks(
+    def test_the_pinned_tools_answer_the_interpreter_in_a_home_holding_no_route_file(
         self, tmp_path: pathlib.Path
     ) -> None:
-        """pendragon's and serendipity's state, 2026-10-02."""
+        """lacrymal's state after 2026-12-04, when the roster placed no Claude Code there.
+
+        The check's live cases reach a disposable board since MCPs board task
+        fd0a92fe, so a home with no ``~/.claude`` at all runs it.
+        """
         home = tmp_path / "home"
         home.mkdir()
 
-        assert _hooks_line(tmp_path, home, 0) == "no="
-        assert _check_calls(tmp_path) == 0
-
-    def test_a_route_file_without_the_pinned_tools_answers_no(self, tmp_path: pathlib.Path) -> None:
-        """sedona's state, 2026-10-02: the file, and no ruff or mypy."""
-        home = tmp_path / "home"
-        (home / ".claude").mkdir(parents=True)
-        (home / ".claude" / "corvis-hooks.json").write_text("{}", encoding="utf-8")
-
-        assert _hooks_line(tmp_path, home, 1) == "no="
+        assert _hooks_line(tmp_path, home, 0) == "yes=Python 3.11.15"
         assert _check_calls(tmp_path) == 1
 
-    def test_the_route_file_and_the_pinned_tools_answer_the_file(
+    def test_an_interpreter_without_the_pinned_tools_answers_no(
         self, tmp_path: pathlib.Path
     ) -> None:
+        """sedona's state, 2026-10-02: no ruff or mypy."""
         home = tmp_path / "home"
-        (home / ".claude").mkdir(parents=True)
-        route = home / ".claude" / "corvis-hooks.json"
-        route.write_text("{}", encoding="utf-8")
+        home.mkdir()
 
-        assert _hooks_line(tmp_path, home, 0) == f"yes={route.as_posix()}"
+        assert _hooks_line(tmp_path, home, 1) == "no="
         assert _check_calls(tmp_path) == 1
