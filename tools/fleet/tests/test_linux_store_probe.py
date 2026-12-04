@@ -17,6 +17,7 @@ import time
 from fleet.contracts.build_store import INVENTORY_NAME, StoreReading
 from fleet.core import probe
 from fleet.core.dialect import CAPACITY_PROBE_SCRIPT, PROLOGUE, SH_INVOCATION
+from fleet.core.linux_capacity_probe import CAPACITY_PROBE_BODY
 from fleet.core.linux_store_probe import (
     INVENTORY_FIELD,
     OBSERVED_FIELD,
@@ -58,7 +59,8 @@ def _run(stage: pathlib.Path, inventory: str | None) -> dict[str, str]:
 
 
 def test_the_probe_runs_the_store_lines_last() -> None:
-    assert CAPACITY_PROBE_SCRIPT.endswith(STORE_PROBE_PART)
+    assert CAPACITY_PROBE_SCRIPT.startswith(PROLOGUE + CAPACITY_PROBE_BODY)
+    assert CAPACITY_PROBE_BODY.endswith(STORE_PROBE_PART)
     assert STORE_PROBE_PART.startswith(STORE_LINE)
     assert STORE_LINE == 'store="$(dirname "$0")/cache/fleet-prepare.inventory.json"\n'
 
