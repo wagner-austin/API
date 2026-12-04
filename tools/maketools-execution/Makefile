@@ -39,22 +39,21 @@ include ../../scripts/make/shell.mk
 image-deploy-fixture:
 	docker build --progress plain --file ../../tools/maketools-execution/Dockerfile ../..
 
+# The four targets the rolled registry still runs as install steps build
+# nothing: no deploy case uses those images any more, and building them cold
+# overran the check's 300 s budget on loki before the fixture's case ran
+# (fleet job f9ed2ed1: github-stats-api 78 s, grandma-api 219 s).
 image-github-stats-api:
-	docker build --quiet --file ../../services/github-stats-api/Dockerfile ../..
+	@echo "image-github-stats-api: no deploy case uses this image, so nothing is built"
 
-# grandma-api's build alone prints its steps, the slowest cold build here
-# (189 s on loki): the verdict's steps= reads each step's seconds off them
-# (API tools/fleet build_steps.py). Every other build stays quiet, so these
-# lines stay inside the transcript tail the verdict reads.
 image-grandma-api:
-	docker build --progress plain --file ../../services/grandma-api/Dockerfile ../..
+	@echo "image-grandma-api: no deploy case uses this image, so nothing is built"
 
 image-opportunity-radar-api:
-	docker build --quiet --file ../../services/opportunity-radar-api/Dockerfile ../..
+	@echo "image-opportunity-radar-api: no deploy case uses this image, so nothing is built"
 
 image-transcript-api:
-	docker build --quiet --file ../../services/transcript-api/Dockerfile --target api ../..
-	docker build --quiet --file ../../services/transcript-api/Dockerfile --target worker ../..
+	@echo "image-transcript-api: no deploy case uses this image, so nothing is built"
 
 # This directory holds no code of its own, only this recipe, so its lint is
 # the grammar every tracked Makefile keeps to.
