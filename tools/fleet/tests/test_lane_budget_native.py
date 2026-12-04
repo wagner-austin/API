@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 import subprocess
 import time
 from pathlib import Path
@@ -12,11 +13,21 @@ import pytest
 
 from fleet.contracts.check_unit import CHECK_UNIT_HELPER
 from fleet.core import names
-from fleet.core.dialect import PROLOGUE
+from fleet.core.dialect import PROLOGUE, SH_INVOCATION
 from fleet.core.lane_budget import receipt_path, stopping_script, timeout_path
 from fleet.core.linux_unit_end import unit_end_script
 from fleet.core.phase_markers import sh_phase_lines
-from fleet.core.run_summary import UNREAD, phase_seconds, read_run_summary
+from fleet.core.run_registry import log_tail_script
+from fleet.core.run_summary import STOP_PHASES_MARKER, UNREAD, phase_seconds, read_run_summary
+from fleet.core.verdict import LOG_TAIL_LINES
+
+#: Fleet job 0bd525e6's store lines, verbatim from lines 7 and 39 of
+#: pendragon:/home/corvis/fleet/stage/logs/MCPs-execution-deploy-pendragon-1796425498.log,
+#: the stopped build whose stop step lost them (MCPs board task 61dd2bd4).
+STORE_LINES = (
+    "fleet-prepare: fleet-store install built key 75c2a2b68766\n"
+    "fleet-prepare: fleet-store build seeded key 164fc4f9d937"
+)
 
 
 # The ordinary fleet suite runs as the fleet account. The host_linux lane
@@ -50,6 +61,7 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
             [
                 "set -eu",
                 *sh_phase_lines(phase="install", command="sleep 0.1", log=log),
+                *([f"printf '%s\\n' {shlex.quote(STORE_LINES)} >> '{log}'"] if timeout else []),
                 *(["trap '' TERM"] if timeout else []),
                 *sh_phase_lines(
                     phase="check", command=f"sh '{suite}'" if timeout else "sleep 0.1", log=log
@@ -119,11 +131,27 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         assert (tmp_path / names.RESULT_NAME).stat().st_mtime - Path(
             timeout_path(target)
         ).stat().st_mtime >= 0.8
+        # The stop ran inside the unit's stop grace, which a loaded node can
+        # spend before a transcript is read (fleet job 0bd525e6, MCPs board
+        # task 61dd2bd4), so it wrote no stop line into the transcript.
+        assert STOP_PHASES_MARKER not in Path(log).read_text(encoding="utf-8")
         # Its phases are read off its own phase lines: install by its ended
         # line, and check, still running, up to the stop; together they are
         # the lane the manager charged, to the whole second either rounds to.
-        transcript = Path(log).read_text(encoding="utf-8")
+        # The settle's tail read prints them, after the unit is gone.
+        tail_script = tmp_path / "tail.sh"
+        tail_script.write_text(log_tail_script(target, LOG_TAIL_LINES), encoding="utf-8")
+        read = subprocess.run(
+            [*SH_INVOCATION, str(tail_script)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        assert read.returncode == 0, read.stderr
+        transcript = read.stdout
         summary = read_run_summary(transcript)
+        assert summary["stores"] == "install:built,build:seeded"
         phases = phase_seconds(summary)
         install_ended = re.compile(r"^fleet-phase install ended \S+ after (\d+) s", re.M)
         installed = [f"{line.group(1)}" for line in install_ended.finditer(transcript)]

@@ -1,9 +1,10 @@
 """A build stopped at its budget still reports its phases (MCPs board task ea0b4bdf).
 
-Every case executes the lines :func:`fleet.core.run_summary.sh_stop_phases_lines`
-renders under ``sh`` against a transcript, as the unit's stopping script does
-(:func:`fleet.core.lane_budget.stopping_script`), and reads what they printed
-back through the verdict's own readers. The expected seconds are read off the
+Every case records a stop's instant where the unit's stopping script does
+(:func:`fleet.core.lane_budget.stopped_path`), executes the settle's own tail
+read (:func:`fleet.core.run_registry.log_tail_script`) under ``sh`` against
+the transcript, and reads what it printed back through the verdict's own
+readers (MCPs board task 61dd2bd4). The expected seconds are read off the
 transcript's phase lines or worked from their instants here, never taken from
 what the lines printed.
 """
@@ -21,8 +22,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from fleet.core import verdict
+from fleet.core import run_registry, verdict
 from fleet.core.check_result import encode_check_result
+from fleet.core.dialect import SH_INVOCATION
+from fleet.core.lane_budget import stopped_path
 from fleet.core.phase_markers import sh_phase_lines
 from fleet.core.run_summary import (
     RUN_SUMMARY_MARKER,
@@ -32,7 +35,7 @@ from fleet.core.run_summary import (
     PhaseSeconds,
     phase_seconds,
     read_run_summary,
-    sh_stop_phases_lines,
+    sh_run_summary_line,
 )
 
 #: How the phase lines spell an instant.
@@ -44,23 +47,32 @@ def _epoch(stamp: str) -> int:
     return int(datetime.strptime(stamp, STAMP).replace(tzinfo=UTC).timestamp())
 
 
-def _stop(log: pathlib.Path, stopped: int) -> str:
-    """Run the stop lines over a transcript and return the line they appended.
+def _read(log: pathlib.Path, stopped: int) -> str:
+    """Record a stop beside a transcript and run the settle's tail read over it.
 
     Args:
-        log: The transcript, appended to.
+        log: The transcript, ``<target>/result.txt.log``, never written.
         stopped: The stop's instant in whole seconds since the epoch.
 
     Returns:
-        The transcript's last line.
+        What the tail read printed, the tail the verdict judges.
     """
-    lines = sh_stop_phases_lines(log=log.as_posix(), stopped="stopped_at")
-    script = "\n".join(["set -eu", f"stopped_at={stopped}", *lines]) + "\n"
+    target = log.parent.as_posix()
+    pathlib.Path(stopped_path(target)).write_text(f"{stopped}\n", encoding="utf-8")
+    script = log.parent / "tail.sh"
+    script.write_text(
+        run_registry.log_tail_script(target, verdict.LOG_TAIL_LINES), encoding="utf-8"
+    )
     ran = subprocess.run(
-        ["sh", "-c", script], capture_output=True, text=True, check=False, timeout=30
+        [*SH_INVOCATION, script.as_posix()], capture_output=True, text=True, check=False, timeout=30
     )
     assert ran.returncode == 0, ran.stderr
-    return log.read_text(encoding="utf-8").splitlines()[-1]
+    return ran.stdout
+
+
+def _stop(log: pathlib.Path, stopped: int) -> str:
+    """Run the tail read over a stopped build's transcript and return its last line."""
+    return _read(log, stopped).splitlines()[-1]
 
 
 #: Fleet job 3ebeb953's phase lines and the lines around its stop, verbatim
@@ -102,7 +114,7 @@ def test_fleet_job_3ebeb953_reports_its_cold_build_and_its_suite_up_to_the_stop(
     line = _stop(log, _epoch("2026-12-04T07:15:50Z"))
 
     assert line == f"{STOP_PHASES_MARKER}: {COLD_STOP_PHASES}"
-    tail = log.read_text(encoding="utf-8")
+    tail = _read(log, _epoch("2026-12-04T07:15:50Z"))
     assert read_run_summary(tail) == {
         "generation": UNREAD,
         "began": UNREAD,
@@ -137,9 +149,8 @@ def test_a_stopped_build_names_the_stores_it_resolved_cold_beside_its_phases(
         encoding="utf-8",
     )
 
-    _stop(log, _epoch("2026-12-03T23:02:39Z"))
+    tail = _read(log, _epoch("2026-12-03T23:02:39Z"))
 
-    tail = log.read_text(encoding="utf-8")
     assert tail.splitlines()[-2] == (
         f"{STOP_STORES_MARKER}: install:built,build:built,images:built"
     )
@@ -156,8 +167,7 @@ def test_the_verdict_line_and_the_typed_result_carry_a_stopped_run_s_phases(
 ) -> None:
     log = tmp_path / "result.txt.log"
     log.write_text(COLD_STOP_TRANSCRIPT, encoding="utf-8")
-    _stop(log, _epoch("2026-12-04T07:15:50Z"))
-    tail = log.read_text(encoding="utf-8")
+    tail = _read(log, _epoch("2026-12-04T07:15:50Z"))
     retained = "/home/corvis/fleet/stage/logs/MCPs-wiki-check-mcp-lenovold-1796368242.log"
 
     judged = verdict.judge(
@@ -307,7 +317,7 @@ def test_phase_lines_that_do_not_pair_up_read_unread_never_none_or_zero(
     log.write_text(transcript, encoding="utf-8")
 
     assert _stop(log, _epoch(f"2026-12-04T{stopped}Z")) == f"{STOP_PHASES_MARKER}: {UNREAD}"
-    summary = read_run_summary(log.read_text(encoding="utf-8"))
+    summary = read_run_summary(_read(log, _epoch(f"2026-12-04T{stopped}Z")))
     assert summary["phases"] == UNREAD
     assert phase_seconds(summary) == []
 
@@ -331,7 +341,9 @@ def test_the_running_phase_s_seconds_are_its_instant_s_distance_to_the_stop(
     drawn = [datetime.fromtimestamp(draw.randrange(span), tz=UTC) for _ in range(60)]
     for index, began in enumerate(named + drawn):
         elapsed = draw.randrange(0, 400)
-        log = tmp_path / f"result-{index}.txt.log"
+        run = tmp_path / f"run-{index}"
+        run.mkdir()
+        log = run / "result.txt.log"
         log.write_text(f"fleet-phase check started {began.strftime(STAMP)}\n", encoding="utf-8")
         stopped = began + timedelta(seconds=elapsed)
 
@@ -348,3 +360,109 @@ def test_a_build_that_printed_its_summary_is_read_from_it_and_the_last_stop_line
     assert read_run_summary(stops + summary)["phases"] == "deps:7s,check:214s"
     assert read_run_summary(summary + stops)["generation"] == "1793525277"
     assert read_run_summary(stops)["phases"] == "install:5s,check:9s"
+
+
+#: Fleet job 0bd525e6's phase and store lines and its stop notice, verbatim
+#: from pendragon:/home/corvis/fleet/stage/logs/MCPs-execution-deploy-pendragon-1796425498.log
+#: (lines 2, 4, 6, 7, 36, 38, 39, 219, 220, 226-229 and 268), with the
+#: build's own output between them cut. Its unit reached its runtime limit at
+#: 2026-12-04T23:10:02Z (pendragon's journal, 'Service reached runtime time
+#: limit. Stopping.' at 15:10:02-08:00): rehearsal-images 3 s, install 90 s
+#: and workspace-build 54 s by their ended lines, and check 23:07:49Z to
+#: 23:10:02Z, 133 s. Its install was built for a key the node had not stored
+#: and its workspace build was seeded; its image prebuild never resolved.
+STOPPED_0BD525E6 = """\
+fleet-phase rehearsal-images started 2026-12-04T23:05:22Z
+fleet-phase rehearsal-images ended 2026-12-04T23:05:25Z after 3 s, exit 0
+fleet-phase install started 2026-12-04T23:05:25Z
+fleet-prepare: fleet-store install built key 75c2a2b68766
+fleet-phase install ended 2026-12-04T23:06:55Z after 90 s, exit 0
+fleet-phase workspace-build started 2026-12-04T23:06:55Z
+fleet-prepare: fleet-store build seeded key 164fc4f9d937
+fleet-phase workspace-build ended 2026-12-04T23:07:49Z after 54 s, exit 0
+fleet-phase check started 2026-12-04T23:07:49Z
+fleet-phase setup started 2026-12-04T23:07:50Z
+fleet-phase setup ended 2026-12-04T23:07:51Z after 1 s, exit 0
+fleet-phase test started 2026-12-04T23:07:51Z
+fleet-phase lint started 2026-12-04T23:07:51Z
+CHECK STOPPED AT ITS BUDGET: fleet-MCPs-execution-deploy-pendragon-1796425498 was still running \
+when its 300s budget was spent, so it fails and every process it started is being stopped.
+"""
+
+
+def test_fleet_job_0bd525e6_stopped_at_its_budget_reads_its_stores_and_phases(
+    tmp_path: pathlib.Path,
+) -> None:
+    log = tmp_path / "result.txt.log"
+    log.write_text(STOPPED_0BD525E6, encoding="utf-8")
+
+    tail = _read(log, _epoch("2026-12-04T23:10:02Z"))
+
+    assert tail.splitlines()[-2:] == [
+        f"{STOP_STORES_MARKER}: install:built,build:seeded",
+        f"{STOP_PHASES_MARKER}: rehearsal-images:3s,install:90s,workspace-build:54s,check:133s",
+    ]
+    assert read_run_summary(tail) == {
+        "generation": UNREAD,
+        "began": UNREAD,
+        "phases": "rehearsal-images:3s,install:90s,workspace-build:54s,check:133s",
+        "stores": "install:built,build:seeded",
+    }
+    assert log.read_text(encoding="utf-8") == STOPPED_0BD525E6
+
+
+#: Fleet job 22768a98's three store lines, verbatim from
+#: pendragon:/home/corvis/fleet/stage/logs/MCPs-execution-deploy-pendragon-1796424562.log
+#: (lines 7, 39 and 379), a cold execution-deploy that finished within its
+#: budget: the install built, the workspace build seeded and the rehearsal
+#: images built, in that order.
+STORES_22768A98 = """\
+fleet-prepare: fleet-store install built key 1adf5d7db7b8
+fleet-prepare: fleet-store build seeded key 68ed01bcc786
+execution-prebuild: fleet-store images built key 6ad8655f77f0
+"""
+
+#: The summary line the same build printed last (line 1162 of that transcript).
+SUMMARY_22768A98 = (
+    "FLEET_RUN: generation=1796173172 began=no phases=rehearsal-images:1s,install:29s,"
+    "workspace-build:67s,check:113s stores=install:built,build:seeded,images:built"
+)
+
+
+def test_fleet_job_22768a98_finished_prints_and_reads_its_stores_on_its_summary(
+    tmp_path: pathlib.Path,
+) -> None:
+    log = tmp_path / "result.txt.log"
+    log.write_text(STORES_22768A98, encoding="utf-8")
+    build = "\n".join(
+        [
+            "set -eu",
+            "generation=1796173172",
+            "generation_began=no",
+            "phases=rehearsal-images:1s,install:29s,workspace-build:67s,check:113s",
+            sh_run_summary_line(log.as_posix()),
+        ]
+    )
+    built = subprocess.run(
+        [*SH_INVOCATION, "-c", build], capture_output=True, text=True, check=False, timeout=30
+    )
+    assert built.returncode == 0, built.stderr
+    assert log.read_text(encoding="utf-8") == f"{STORES_22768A98}{SUMMARY_22768A98}\n"
+    tail = (tmp_path / "tail.sh").as_posix()
+    pathlib.Path(tail).write_text(
+        run_registry.log_tail_script(tmp_path.as_posix(), verdict.LOG_TAIL_LINES),
+        encoding="utf-8",
+    )
+
+    read = subprocess.run(
+        [*SH_INVOCATION, tail], capture_output=True, text=True, check=False, timeout=30
+    )
+
+    assert read.returncode == 0, read.stderr
+    assert STOP_STORES_MARKER not in read.stdout
+    assert read_run_summary(read.stdout) == {
+        "generation": "1796173172",
+        "began": "no",
+        "phases": "rehearsal-images:1s,install:29s,workspace-build:67s,check:113s",
+        "stores": "install:built,build:seeded,images:built",
+    }
