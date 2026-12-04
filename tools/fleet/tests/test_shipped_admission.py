@@ -125,7 +125,7 @@ from platform_core.errors import FleetErrorCode
 from fleet.contracts.budget import NodeBudget, admissible_workers
 from fleet.contracts.machine import MachineRole
 from fleet.contracts.node import LiveLoad
-from fleet.contracts.tags import NodeTag, missing_tags, node_tags
+from fleet.contracts.tags import TOOL_TAG, NodeTag, missing_tags, node_tags
 from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_workspace
 
@@ -247,8 +247,14 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
     workspace = shipped_workspace()
     project = workspace["projects"][project_name]
     lenovold = workspace["nodes"]["lenovold"]
+    # The tool tags the suite requires, carried by every node here as its
+    # toolchain probe answers them: no declaration holds a tool tag, and
+    # MCPs/packages/claude-hooks-linux's hooks was found on lenovold once
+    # the tag stopped asking for a route file (fleet job 7f08690b ran
+    # there), so the refusal read is the width, not a missing tag.
+    found = frozenset(TOOL_TAG.values()) & frozenset(project["required_tags"])
 
-    assert assess(lenovold, idle_state(lenovold), project, node_tags(lenovold)) == {
+    assert assess(lenovold, idle_state(lenovold), project, node_tags(lenovold) | found) == {
         "workers": 0,
         "code": FleetErrorCode.NODE_MEMORY_EXHAUSTED,
         "reason": (
@@ -265,7 +271,8 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
     # carries one check at once, grants every worker its 6 cores hold (MCPs
     # board task b96f9da1), at the cores each worker is charged.
     serendipity = workspace["nodes"]["serendipity"]
-    assert assess(serendipity, idle_state(serendipity), project, node_tags(serendipity)) == {
+    serendipity_tags = node_tags(serendipity) | found
+    assert assess(serendipity, idle_state(serendipity), project, serendipity_tags) == {
         "workers": granted,
         "code": None,
         "reason": "",
@@ -283,8 +290,8 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
         for name, node in workspace["nodes"].items()
         if name != "lenovold"
         and node["enabled"]
-        and not missing_tags(node_tags(node), project["required_tags"])
-        for verdict in (assess(node, idle_state(node), project, node_tags(node)),)
+        and not missing_tags(node_tags(node) | found, project["required_tags"])
+        for verdict in (assess(node, idle_state(node), project, node_tags(node) | found),)
         if verdict["code"] is not None
     }
     assert refused == dict.fromkeys(unpinned, FleetErrorCode.NODE_NOT_PINNED)
