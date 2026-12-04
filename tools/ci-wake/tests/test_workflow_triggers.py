@@ -79,11 +79,12 @@ class TestTheWorkflowsThatExist:
         # The whole set, named: a workflow added or restored without this
         # list changing fails here. tankpitbot.yml left with the game bots'
         # archive on 2026-12-02 (MCPs board task 6eca3783); its code is kept
-        # at the tag archive/2026-12-02-game-bots.
+        # at the tag archive/2026-12-02-game-bots. The probe client's and the
+        # speech service's pages workflows left with API's second wave
+        # (MCPs board task e990a28b); both are kept at the tag
+        # archive/2026-12-02-api-second-wave.
         assert sorted(workflows) == [
             "covenant-ml.yml",
-            "grandma-pages.yml",
-            "navprobe.yml",
             "packages.yml",
             "runner-reaper-proof.yml",
         ]
@@ -92,11 +93,7 @@ class TestTheWorkflowsThatExist:
         transport_filtered = PushTrigger(
             branches=None, branches_ignore=("pushed-tests/**",), tags=("**",), tags_ignore=None
         )
-        for name in (
-            "packages.yml",
-            "covenant-ml.yml",
-            "navprobe.yml",
-        ):
+        for name in ("packages.yml", "covenant-ml.yml"):
             assert workflows[name].push == transport_filtered
         for ref in (MAIN, "refs/heads/feature/x", DX_MOD, "refs/tags/pushed-tests/v1"):
             assert admits(transport_filtered, ref)
