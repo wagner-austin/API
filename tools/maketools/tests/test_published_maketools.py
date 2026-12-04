@@ -82,6 +82,7 @@ def _layout(parent: Path, *, published: bool) -> Path:
         encoding="utf-8",
     )
     (launcher.parent / "export.py").write_text("# Required seed companion.\n", encoding="utf-8")
+    shutil.copyfile(SCRIPT, launcher.parent / "consumer.py")
     _git(parent / "MCPs", "add", ".")
     _git(parent / "MCPs", "commit", "--quiet", "--message", "the published launcher")
     if published:

@@ -103,25 +103,34 @@ def test_every_hook_launches_python_by_the_one_choice_python_sh_makes_before_it(
 def test_published_maketools_runs_origin_main_reading_no_environment() -> None:
     text = (ROOT / ".githooks" / "published_maketools.py").read_text(encoding="utf-8")
     lines = [line.strip() for line in text.splitlines()]
-    # One argument per line, as MCPs board task 51723beb wrote it for chat's
-    # line limit (chat 89520c8); the whole list, in order.
-    archive_arguments = [
-        '"git",',
-        "f\"--git-dir={MCPS / '.git'}\",",
-        '"archive",',
-        '"--format=zip",',
-        '"origin/main",',
-        '"packages/maketools",',
-    ]
-    start = lines.index(archive_arguments[0])
-    assert lines[start : start + len(archive_arguments)] == archive_arguments
-    # A zip, unpacked by zipfile, which confines member paths on every
-    # Python 3.11; tarfile needs a filter only 3.11.4 has (board task b61e9fdb).
-    assert lines.count("with zipfile.ZipFile(io.BytesIO(archived.stdout)) as archive:") == 1
-    assert "tarfile" not in text
     assert (
-        lines.count("[sys.executable, str(Path(extract) / LAUNCHER), *arguments], check=False") == 1
+        '("git", f"--git-dir={git_dir}", "rev-parse", "--verify", "origin/main^{commit}"),' in lines
     )
+    bootstrap_arguments = [
+        '"git",',
+        'f"--git-dir={git_dir}",',
+        '"show",',
+        'f"{revision}:packages/maketools/scripts/{name}",',
+    ]
+    start = lines.index('f"{revision}:packages/maketools/scripts/{name}",') - 3
+    assert lines[start : start + len(bootstrap_arguments)] == bootstrap_arguments
+    assert 'for name in ("published.py", "export.py"):' in lines
+    # Extraction belongs to the pinned shared bootstrap; this consumer
+    # cannot introduce its own extraction or environment-dependent path.
+    assert "tarfile" not in text
+    assert "extractall" not in text
+    launch = [
+        "sys.executable,",
+        '"-I",',
+        '"-B",',
+        '"-S",',
+        'str(seed / "published.py"),',
+        "git_dir,",
+        "revision,",
+        "*arguments,",
+    ]
+    start = lines.index("sys.executable,")
+    assert lines[start : start + len(launch)] == launch
     # Nothing a caller sets can change which command runs or skip it.
     assert [word for word in ("environ", "getenv", "argv[0]") if word in text] == []
 
