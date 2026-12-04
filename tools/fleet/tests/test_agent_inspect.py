@@ -567,7 +567,7 @@ class TestAnInspectTickDrainsItsLane:
         _test_hooks.http_post = endpoint
 
         with pytest.raises(AppError) as raised:
-            agent.main(inspect_argv(config_path, repo, tmp_path))
+            agent.main(placed_argv(DispatchLane.INSPECT, config_path, repo, paths))
 
         assert refused in str(raised.value)
         assert endpoint.tools == [*INSPECT_CLAIMED, "dispatch_claim", *(["dispatch_report"] * 3)]
