@@ -1,4 +1,4 @@
-"""Reading structured reports in ``.check-results`` and writing summaries (MCPs board task dc4da9cc).
+"""Reading structured reports in ``.check-results`` and writing summaries (task dc4da9cc).
 
 Implements the same JUnit XML, mypy JSON, ``failures.json`` and ``totals.json``
 contracts as MCPs ``packages/maketools/src/maketools/check_reports.py`` using

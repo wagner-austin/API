@@ -107,7 +107,11 @@ def command_mypy_results(arguments: Sequence[str]) -> int:
     Returns:
         mypy's exit status.
     """
-    return run_mypy_results(arguments, working_directory=Path.cwd(), environment=_test_hooks.environ())
+    return run_mypy_results(
+        arguments,
+        working_directory=Path.cwd(),
+        environment=_test_hooks.environ(),
+    )
 
 
 __all__ = ["JSON_OUTPUT", "USAGE", "command_mypy_results", "run_mypy_results"]

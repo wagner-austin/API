@@ -254,6 +254,17 @@ def remove_run_files(runs: Path, token: str) -> int:
     return removed
 
 
+def _report_arguments(
+    project: Path, repo_root: Path | None, environment: dict[str, str]
+) -> list[str]:
+    """Build pytest JUnit XML arguments when ``CHECK_RESULTS_DIRECTORY`` is set."""
+    results = optional_results_directory(environment)
+    if results is None:
+        return []
+    prefix = "" if repo_root is None else report_prefix(project, repo_root)
+    return pytest_report_arguments(results, prefix)
+
+
 def run_tests(
     project: Path,
     pytest_arguments: Sequence[str],
@@ -313,11 +324,7 @@ def run_tests(
         environment["HOME"] = str(home)
     if hub_offline:
         environment[HUB_OFFLINE[0]] = HUB_OFFLINE[1]
-    results = optional_results_directory(environment)
-    report_args: list[str] = []
-    if results is not None:
-        prefix = "" if repo_root is None else report_prefix(project, repo_root)
-        report_args = pytest_report_arguments(results, prefix)
+    report_args = _report_arguments(project, repo_root, environment)
     parallel = () if serial else PARALLEL_ARGV
     argv = [
         *leading,

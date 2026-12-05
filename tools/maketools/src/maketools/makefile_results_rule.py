@@ -1,4 +1,4 @@
-"""The rule that every Makefile running mypy runs it behind ``$(MYPY_RESULTS)`` (MCPs board task dc4da9cc).
+"""Rule that every Makefile running mypy uses ``$(MYPY_RESULTS)`` (MCPs board task dc4da9cc).
 
 Without ``$(MYPY_RESULTS)``, a package's lint runs mypy without writing
 ``<prefix>.mypy.json`` into ``.check-results``, leaving mypy failures out of

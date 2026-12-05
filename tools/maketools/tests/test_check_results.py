@@ -53,7 +53,7 @@ def test_open_results_uses_remove_tree_hook_when_existing(world: World, tmp_path
 def test_optional_results_directory_handles_missing_valid_and_blank() -> None:
     assert optional_results_directory({}) is None
     assert optional_results_directory({RESULTS_ENVIRONMENT_KEY: "/tmp/out"}) == Path("/tmp/out")
-    with pytest.raises(AppError, match="MAKETOOLS_CHECK_RESULTS_UNSET|empty value"):
+    with pytest.raises(AppError, match=r"MAKETOOLS_CHECK_RESULTS_UNSET|empty value"):
         optional_results_directory({RESULTS_ENVIRONMENT_KEY: "   "})
 
 

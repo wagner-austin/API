@@ -44,7 +44,9 @@ SAMPLE_JUNIT = (
 )
 
 
-def _record(*, severity: MypySeverity = MypySeverity.ERROR, code: str | None = "arg-type") -> MypyRecord:
+def _record(
+    *, severity: MypySeverity = MypySeverity.ERROR, code: str | None = "arg-type"
+) -> MypyRecord:
     return MypyRecord(
         file="src/mod.py",
         line=10,
