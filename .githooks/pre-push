@@ -160,7 +160,11 @@ done <<EOF
 $PUSH_INPUT
 EOF
 # Each update is one word: git refuses whitespace in a ref name.
-"$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-wiki-pins "$REPO" $PIN_UPDATES < /dev/null
+# Advisory-only since operator streamlining ruling 2026-12-04 (MCPs f5827a80,
+# API board task bca1e178): print stale wiki pins without blocking pushes.
+if ! "$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-wiki-pins "$REPO" $PIN_UPDATES < /dev/null; then
+    echo "=== pre-push: push-wiki-pins reported stale wiki pins (advisory only; continuing push) ==="
+fi
 
 # PUBLISHED TIPS ALREADY PASSED THEIR PUBLICATION CHECKS (board task dd40bba5).
 # Reuse MCPs' push-published policy, including its fail-closed status contract.
