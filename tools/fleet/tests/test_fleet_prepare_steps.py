@@ -107,8 +107,10 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # task 9b3c338a). 77 since the operator retired brief-generator,
     # coloring-book, irvine-parcel, login-probe, recap-generator, the SMS
     # gateway and voice-call (MCPs board task ed6b7418; test_retired_projects
-    # names each).
-    assert len(prepared) == 77
+    # names each). 78 while MCPs/public-data-mcp registers alongside
+    # scholarly-mcp and mediawiki-mcp before their retirement (MCPs board
+    # task 3721bb21).
+    assert len(prepared) == 78
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(
