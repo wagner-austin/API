@@ -49,7 +49,7 @@ python-lint:
 	$(MAKETOOLS) venv-exec python -m scripts.guard
 	$(MAKETOOLS) venv-exec ruff check . --fix
 	$(MAKETOOLS) venv-exec ruff format .
-	$(MAKETOOLS) venv-exec mypy tests scripts
+	$(MYPY_RESULTS) $(MAKETOOLS) venv-exec mypy tests scripts
 
 # Python tests with coverage, through the shared launcher on the uv venv's
 # interpreter; the per-run COVERAGE_FILE under runs/ and its scoped cleanup
