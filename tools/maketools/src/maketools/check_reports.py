@@ -8,7 +8,7 @@ contracts as MCPs ``packages/maketools/src/maketools/check_reports.py`` using
 from __future__ import annotations
 
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Iterable
+from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Final, NamedTuple, TypedDict
@@ -130,7 +130,7 @@ def under(project: str, path: str) -> str:
     return path if project == "" else f"{project}/{path}"
 
 
-def failed_cases(cases: Iterable[Case]) -> tuple[Case, ...]:
+def failed_cases(cases: Sequence[Case]) -> tuple[Case, ...]:
     """The cases whose outcome is :attr:`Outcome.FAILED`, in order.
 
     Args:
