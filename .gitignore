@@ -31,6 +31,10 @@ htmlcov/
 # (MCPs board task ae522e15).
 /.check-locks/
 
+# Structured check reports written into each package by tools/maketools during
+# make check and retained beside fleet transcripts (MCPs board task dc4da9cc).
+**/.check-results/
+
 # Virtual environments
 env/
 venv/
