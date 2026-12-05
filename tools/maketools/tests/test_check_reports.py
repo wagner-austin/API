@@ -33,7 +33,7 @@ SAMPLE_JUNIT = (
     b'<testsuites><testsuite name="pytest" tests="5">'
     b'<testcase classname="tests.test_a" file="tests/test_a.py" name="test_pass"/>'
     b'<testcase classname="tests.test_a.TestBox" file="tests/test_a.py" name="test_fail">'
-    b'<failure message="boom line 1\nline 2">body</failure></testcase>'
+    b'<failure message="boom line 1&#10;line 2">body</failure></testcase>'
     b'<testcase classname="tests.test_a" file="tests/test_a.py" name="test_err">'
     b"<error>\n  error body line\n</error></testcase>"
     b'<testcase classname="tests.test_a" file="tests/test_a.py" name="test_skip">'

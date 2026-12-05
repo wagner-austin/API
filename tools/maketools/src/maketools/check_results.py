@@ -68,7 +68,7 @@ def open_results(path: Path) -> None:
     """
     if path.exists():
         _test_hooks.remove_tree(path)
-    path.mkdir(parents=True)
+    path.mkdir(parents=True, exist_ok=True)
 
 
 def results_assignment(path: Path) -> str:
