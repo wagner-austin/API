@@ -66,21 +66,16 @@ def test_commit_msg_asks_before_the_commit_exists_reading_the_repository_and_its
     assert _variables_read(lines) == ["HOOK_PYTHON", "REPO"]
 
 
-def test_commit_msg_then_judges_the_staged_python_tests_against_the_claims_it_names() -> None:
-    # MCPs board tasks 031b2072 and 34d120aa: after the task question, the
-    # claims the message names are read off the board and mcp-shared-py's
-    # test-weakening guard judges the staged Python test files against them,
-    # both as MCPs' origin/main carries them, with nothing around either call
-    # that lets a commit through (set -eu ends the hook on a refusal).
+def test_commit_msg_runs_commit_message_tasks_without_retired_weakening_gate() -> None:
+    # Operator streamlining ruling 2026-12-04 (MCPs f5827a80, API bca1e178):
+    # test-claims and py-guard weakening were retired; commit-msg enforces
+    # commit-message-tasks alone.
     launch = '"$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py"'
-    claims = '"$(git rev-parse --git-dir)/COMMIT_TEST_CLAIMS"'
     assert [line for line in _executable(".githooks/commit-msg") if line.strip()] == [
         "set -eu",
         'REPO="$(git rev-parse --show-toplevel)"',
         '. "$REPO/.githooks/python.sh"',
         f'{launch} commit-message-tasks "$REPO/../MCPs" "$1"',
-        f'{launch} test-claims "$REPO/../MCPs" "$1" > {claims}',
-        f'{launch} py-guard "$REPO/../MCPs" origin/main weakening "$REPO" API {claims}',
     ]
 
 
@@ -166,18 +161,17 @@ def test_pre_push_asks_first_over_each_range_and_reads_only_what_git_hands_it() 
     assert text.index("exit 0\nfi\n\n# Read git") < start
 
 
-def test_pre_push_asks_push_wiki_pins_over_every_line_before_any_remote_check() -> None:
-    """MCPs board tasks 242cc1af and e4889f5c: a push that leaves a wiki pin
-    stale is refused here as in every mirrored repository, the gate run as
-    MCPs' origin/main carries it, with nothing around the call that skips it
-    or absorbs its refusal (set -eu ends the hook on it)."""
+def test_pre_push_asks_push_wiki_pins_advisory_before_any_remote_check() -> None:
+    """Operator streamlining ruling 2026-12-04 (MCPs f5827a80, API bca1e178):
+    push-wiki-pins runs over every pushed ref as an advisory warning without
+    blocking the push."""
     text = (ROOT / ".githooks" / "pre-push").read_text(encoding="utf-8")
     start = text.index("# NO PUSH LEAVES A WIKI PIN STALE")
     end = text.index("# PUBLISHED TIPS", start)
     stanza = [line for line in text[start:end].split("\n") if not line.lstrip().startswith("#")]
     call = (
-        '"$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-wiki-pins "$REPO" '
-        "$PIN_UPDATES < /dev/null"
+        'if ! "$HOOK_PYTHON" "$REPO/.githooks/published_maketools.py" push-wiki-pins "$REPO" '
+        "$PIN_UPDATES < /dev/null; then"
     )
     assert call in stanza
     assert '    PIN_UPDATES="$PIN_UPDATES $pin_local_sha:$pin_remote_sha:$pin_remote_ref"' in stanza
