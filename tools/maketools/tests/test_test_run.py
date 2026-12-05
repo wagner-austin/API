@@ -266,7 +266,7 @@ def test_run_tests_writes_junit_xml_when_results_directory_is_set(
     package = repo / "tools" / "fleet"
     package.mkdir(parents=True)
     results = package / ".check-results"
-    world.env = {"PATH": "/bin", RESULTS_ENVIRONMENT_KEY: str(results)}
+    world.environment = {"PATH": "/bin", RESULTS_ENVIRONMENT_KEY: str(results)}
     assert run_tests(package, ["-k", "one"], sweep=False, repo_root=repo) == 0
     argv = world.inheriting_calls[0]["argv"]
     assert argv[-5:] == (
