@@ -68,9 +68,11 @@ SCORING_DISTRIBUTIONS: tuple[str, ...] = ("ruff", "mypy", "platform-core")
 #: recording a narrower instrument than the one that ran. That is the intent.
 #: An absence that a reader must infer is the failure mode being designed out.
 #:
-#: tensorflow is NOT here and is not installed: one import site in the whole
-#: corpus against a ~600 MB dependency with no clean Windows/py3.11 wheel. It
-#: stays an unresolved import, reported as one.
+#: tensorflow is NOT here and is not installed. Its Linux py3.11 wheel installs
+#: and imports cleanly (2.22.0 on the fleet node loki, 2026-12-05, MCPs board
+#: task 1df8217f), but at 20 more distributions and about 2.3 GB, and no file
+#: of the recorded runs imports it, so it would move the instrument for
+#: nothing. It stays an unresolved import, reported as one.
 CORPUS_DISTRIBUTIONS: tuple[str, ...] = (
     "aiohttp",
     "discord.py",

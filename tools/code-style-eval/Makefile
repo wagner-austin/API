@@ -20,9 +20,11 @@ lint:
 # coverage writes one SQLite file at a fixed path, and two overlapping runs
 # corrupt it, which surfaces as a spurious failure on a run whose tests all
 # passed; several sessions work this repo at once, so overlap is normal. It
-# adds a pre-run sweep and, on Windows, a kill-on-close job object so a run
-# that dies cannot strand its xdist workers; its module header carries the
-# 2026-08-19 incident that motivated both.
+# adds a pre-run sweep of the xdist workers an earlier run stranded
+# (maketools.reap, whose module header carries the 2026-08-19 incident that
+# motivated it), and check-budget, which runs this recipe, stops every
+# process the run started when it reaches its budget
+# (maketools.process_tree_stop).
 test:
 	$(PYTHON) ../../tools/maketools/scripts/run.py lock-check
 	poetry sync --no-cache --with dev

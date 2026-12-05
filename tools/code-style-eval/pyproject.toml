@@ -36,9 +36,13 @@ pytest-xdist = "^3.8.0"
 # is not comparable to one scored without it, which is why the group's members
 # are recorded in the run record's packages axis (see core/provenance.py).
 #
-# tensorflow is deliberately absent: one import site in the whole corpus,
-# ~600 MB, and no Windows/py3.11 wheel that installs cleanly. It stays an
-# unresolved import and is reported as one.
+# tensorflow is deliberately absent. Its Linux py3.11 wheel installs and
+# imports beside this group (tensorflow 2.22.0, measured on the fleet node
+# loki on 2026-12-05 for MCPs board task 1df8217f), but it adds 20
+# distributions and about 2.3 GB installed, and no file of the six recorded
+# runs under runs/ imports it, so adding it would change the instrument for
+# no import any scored run makes. It stays an unresolved import and is
+# reported as one.
 [tool.poetry.group.corpus]
 optional = true
 
