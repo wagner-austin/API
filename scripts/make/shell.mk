@@ -19,6 +19,14 @@ SHELL := /bin/sh
 .SHELLFLAGS := -eu -c
 PYTHON := python3
 
+# Repository root and maketools launcher, resolved once from this prologue so
+# every package Makefile shares the structured report variables below
+# (MCPs board task dc4da9cc, lifted from MCPs scripts/make/shell.mk).
+MAKETOOLS_ROOT := $(dir $(lastword $(MAKEFILE_LIST)))../..
+MAKETOOLS_RUN := $(MAKETOOLS_ROOT)/tools/maketools/scripts/run.py
+CHECK_RESULTS_PREFIX = $(if $(filter $(abspath $(MAKETOOLS_ROOT)),$(CURDIR)),,$(subst /,+,$(patsubst $(abspath $(MAKETOOLS_ROOT))/%,%,$(CURDIR))))
+MYPY_RESULTS = $(PYTHON) $(MAKETOOLS_RUN) mypy-results --prefix=$(CHECK_RESULTS_PREFIX)
+
 # check-fleet: this package's HEAD checked on a fleet node, the verdict
 # waited for and printed (MCPs board task 4412816f). A session host runs no
 # make check, and API had no way to put one of its own packages on the
