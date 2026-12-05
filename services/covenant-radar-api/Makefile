@@ -35,7 +35,7 @@ _lint-guard:
 	$(MAKETOOLS) guard
 
 _lint-mypy:
-	poetry run mypy src tests scripts
+	$(MYPY_RESULTS) poetry run mypy src tests scripts
 
 # Test running lives in the shared launcher, tools/maketools (the ``test``
 # command); see any sibling package's Makefile for what it adds over the
