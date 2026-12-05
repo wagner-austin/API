@@ -18,9 +18,9 @@ source_paths:
   - libs/platform_core/src/platform_core/clustering.py
 source_git_blobs:
   "tools/code-style-eval/src/code_style_eval/core/checks.py": 425fe00e5793f7ded70c3e89eb7325b1b983a6cb
-  "tools/code-style-eval/src/code_style_eval/core/provenance.py": 2ae8f760d7e83ea5e8a37c8d81939219dbe6e202
+  "tools/code-style-eval/src/code_style_eval/core/provenance.py": 0a8175306a8fd3f81e29545116d021278feed783
   "tools/code-style-eval/src/code_style_eval/cli/evaluate.py": 7ee61da22b34a03c91377041ec92772af0679237
-  "tools/code-style-eval/pyproject.toml": 110037c5f0646c8fb6f44ae30ea2112767bffb30
+  "tools/code-style-eval/pyproject.toml": 3c34191579baf69be8a89e119db1d9516754ca81
   "tools/code-style-eval/src/code_style_eval/core/scoring.py": 9b1db6975f058fa38977baac3897cc0c14a49619
   "libs/platform_core/src/platform_core/power_distributions.py": 34420ac8a768198e03a96de0f9d175eac9b15f41
   "libs/platform_core/src/platform_core/minimum_detectable_effect.py": b3039c16d0b41636c975a78a8363a56644143d22
@@ -153,7 +153,7 @@ The reason is that `mypy` reports the **first** error in a file. The unresolved 
 
 Because installing them changes the instrument, `CORPUS_DISTRIBUTIONS` records every member in the run record's packages axis[^10]. A generated file importing `numpy` is a typing failure when `numpy` is absent and a passing file when it is present, with no change to the model's output; two runs scored against different resolvable sets must not be able to claim the same fingerprint. A record naming 3 distributions was scored without the group; one naming 19 was scored with it[^10].
 
-`tensorflow` is deliberately excluded -- one import site in the whole corpus against a roughly 600 MB dependency with no clean Windows/py3.11 wheel. It stays an unresolved import and is reported as one[^8].
+`tensorflow` is deliberately excluded. Its Linux py3.11 wheel installs and imports beside the group (2.22.0, measured on the fleet node loki on 2026-12-05), but it adds 20 distributions and about 2.3 GB installed, and no file of the six recorded runs imports it, so adding it would change the instrument for no import any scored run makes. It stays an unresolved import and is reported as one[^8].
 
 ## The power calculation
 
