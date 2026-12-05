@@ -59,16 +59,6 @@
         "directory": "corvis-stick"
       },
       {
-        "remote": "https://github.com/wagner-austin/fiesta.git",
-        "ref": "main",
-        "directory": "fiesta"
-      },
-      {
-        "remote": "https://github.com/wagner-austin/offline-ai.git",
-        "ref": "main",
-        "directory": "offline-ai"
-      },
-      {
         "remote": "https://github.com/wagner-austin/chat.git",
         "ref": "main",
         "directory": "chat"
