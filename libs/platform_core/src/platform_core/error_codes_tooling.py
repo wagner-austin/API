@@ -474,6 +474,22 @@ class MaketoolsErrorCode(ErrorCodeBase):
     # a commit of both files.
     LOCK_STALE = "MAKETOOLS_LOCK_STALE"
 
+    # ``CHECK_RESULTS_DIRECTORY`` was set to an empty or blank string, so the
+    # runner has no valid directory to write its structured report into
+    # (MCPs board task dc4da9cc).
+    CHECK_RESULTS_UNSET = "MAKETOOLS_CHECK_RESULTS_UNSET"
+
+    # A report inside ``.check-results`` broke its own contract (an absolute
+    # path in JUnit XML, or a non-record line in a mypy JSON report), so the
+    # summary writer refused rather than reporting a false clean run
+    # (MCPs board task dc4da9cc).
+    CHECK_REPORT = "MAKETOOLS_CHECK_REPORT"
+
+    # ``mypy --output json`` wrote a non-JSON prose line (a usage error or
+    # crash), so ``mypy-results`` printed it and wrote no report
+    # (MCPs board task dc4da9cc).
+    MYPY_OUTPUT = "MAKETOOLS_MYPY_OUTPUT"
+
 
 class MutationErrorCode(ErrorCodeBase):
     """What the mutation step of ``tools/maketools`` refuses (MCPs board task e52e5148).
