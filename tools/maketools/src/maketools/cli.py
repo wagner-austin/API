@@ -28,6 +28,8 @@ from maketools.makefile_budget_rule import lint_budgets
 from maketools.makefile_grammar import lint_grammar, render_violation
 from maketools.makefile_poetry_cache_rule import lint_poetry_caches
 from maketools.makefile_poetry_lock_rule import lint_poetry_locks
+from maketools.makefile_results_rule import lint_results
+from maketools.mypy_results import command_mypy_results
 from maketools.poetry_lock import check_lock, write_lock
 from maketools.reap import DEFAULT_OLDER_THAN_MINUTES, sweep_stale
 from maketools.test_command import command_test
@@ -164,6 +166,7 @@ def command_lint_makefiles(arguments: Sequence[str]) -> int:
         *lint_budgets(repo_root),
         *lint_poetry_caches(repo_root),
         *lint_poetry_locks(repo_root),
+        *lint_results(repo_root),
     ]
     for violation in violations:
         _test_hooks.write_error(render_violation(violation, repo_root))
@@ -484,6 +487,7 @@ COMMANDS: Final[Mapping[str, Callable[[Sequence[str]], int]]] = {
     "venv-check": command_venv_check,
     "lock-check": command_lock_check,
     "lock": command_lock,
+    "mypy-results": command_mypy_results,
     "guard": command_guard,
     "test": command_test,
     "reap-stale": command_reap_stale,

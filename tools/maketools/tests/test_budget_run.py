@@ -17,6 +17,13 @@ from platform_core.errors import AppError
 from maketools.bounded_spans import MUTATION_SPAN, SPANS_ENVIRONMENT_KEY, span_line
 from maketools.budget_run import run_check_budget
 from maketools.check_budget import OVER_BUDGET_EXIT_CODE, UNBUDGETED_TARGET, WHOLE_CHECK_SPLIT
+from maketools.check_results import (
+    FAILURES_FILE_NAME,
+    RESULTS_ENVIRONMENT_KEY,
+    TOTALS_FILE_NAME,
+    results_assignment,
+    results_directory,
+)
 from maketools.child_reaper import reaped_argv
 from maketools.cli import dispatch, repository_root
 from maketools.workspace import FANOUT_WALL_SECONDS
@@ -84,11 +91,16 @@ def test_a_check_within_the_budget_passes_and_says_how_much_it_used(
 ) -> None:
     assert run_check_budget(tmp_path, "libs/covenant_ml") == 0
     spans_file = tmp_path.resolve() / "runs" / ".check-spans-deadbeef"
+    results = results_directory(tmp_path.resolve())
     assert timed.inheriting_calls == [
         InheritingCall(
-            argv=reaped_argv(("make", UNBUDGETED_TARGET)),
+            argv=reaped_argv(("make", UNBUDGETED_TARGET, results_assignment(results))),
             cwd=tmp_path,
-            env={"PATH": "/bin", SPANS_ENVIRONMENT_KEY: str(spans_file)},
+            env={
+                "PATH": "/bin",
+                SPANS_ENVIRONMENT_KEY: str(spans_file),
+                RESULTS_ENVIRONMENT_KEY: str(results),
+            },
             new_session=False,
             timeout_seconds=FANOUT_WALL_SECONDS,
         )
@@ -204,3 +216,29 @@ def test_a_real_make_records_a_span_into_the_file_it_was_handed(
     printed = capsys.readouterr().out
     assert f"; {MUTATION_SPAN} 0s of its own 900s bound (not counted)).\n" in printed
     assert list((tmp_path / "runs").iterdir()) == []
+
+
+def test_a_real_make_writes_reports_and_budget_summarizes_them(tmp_path: Path) -> None:
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<testsuite><testcase file="tests/test_x.py" name="test_ok"/>'
+        '<testcase file="tests/test_x.py" name="test_bad">'
+        '<failure message="nope"/></testcase></testsuite>'
+    )
+    (tmp_path / "write_report.py").write_text(
+        "import os, pathlib\n"
+        f"pathlib.Path(os.environ['{RESULTS_ENVIRONMENT_KEY}'], 'tools+fleet.pytest.junit.xml')"
+        f".write_text({xml!r}, encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "Makefile").write_text(
+        f"{UNBUDGETED_TARGET}:\n\tpython3 write_report.py\n", encoding="utf-8"
+    )
+    assert run_check_budget(tmp_path, "tools/fleet") == 0
+    results = results_directory(tmp_path.resolve())
+    assert (results / FAILURES_FILE_NAME).read_text(encoding="utf-8").strip() == (
+        '["tools/fleet/tests/test_x.py::test_bad"]'
+    )
+    assert (results / TOTALS_FILE_NAME).read_text(encoding="utf-8").strip() == (
+        '{"passed":1,"failed":1,"skipped":0}'
+    )

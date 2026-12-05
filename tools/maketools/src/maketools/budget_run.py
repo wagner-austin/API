@@ -39,6 +39,13 @@ from maketools.check_budget import (
     verdict_lines,
 )
 from maketools.check_deadline import ArmTimerProtocol, CheckDeadline, cleanup_lines
+from maketools.check_reports import write_summaries
+from maketools.check_results import (
+    RESULTS_ENVIRONMENT_KEY,
+    open_results,
+    results_assignment,
+    results_directory,
+)
 from maketools.child_reaper import reaped_argv
 from maketools.process_tree_stop import TreeStop
 from maketools.workspace import FANOUT_WALL_SECONDS
@@ -68,11 +75,15 @@ def run_check_budget(package_directory: Path, package: str) -> int:
         :data:`maketools.check_budget.OVER_BUDGET_EXIT_CODE` when it passed
         past the budget or a span passed its own bound.
     """
-    runs = package_directory.resolve() / "runs"
+    resolved_package = package_directory.resolve()
+    runs = resolved_package / "runs"
     runs.mkdir(exist_ok=True)
+    results = results_directory(resolved_package)
+    open_results(results)
     spans_file = runs / (SPANS_PREFIX + _test_hooks.token())
     environment = _test_hooks.environ()
     environment[SPANS_ENVIRONMENT_KEY] = str(spans_file)
+    environment[RESULTS_ENVIRONMENT_KEY] = str(results)
     started = _test_hooks.now()
     deadline = CheckDeadline(
         BUDGET_SECONDS,
@@ -86,7 +97,7 @@ def run_check_budget(package_directory: Path, package: str) -> int:
     )
     try:
         exit_code = _test_hooks.run_inheriting(
-            reaped_argv(["make", UNBUDGETED_TARGET]),
+            reaped_argv(["make", UNBUDGETED_TARGET, results_assignment(results)]),
             cwd=package_directory,
             env=environment,
             new_session=False,
@@ -95,6 +106,7 @@ def run_check_budget(package_directory: Path, package: str) -> int:
         spans = read_spans(spans_file)
     finally:
         stop = deadline.settle()
+        write_summaries(results)
         if spans_file.is_file():
             _test_hooks.remove_file(spans_file)
     whole = timedelta(seconds=_test_hooks.now() - started)

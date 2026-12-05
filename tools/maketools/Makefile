@@ -12,7 +12,7 @@ lint:
 	$(PYTHON) scripts/run.py guard
 	poetry run ruff check . --fix
 	poetry run ruff format .
-	poetry run mypy src tests scripts
+	$(MYPY_RESULTS) poetry run mypy src tests scripts
 	$(PYTHON) scripts/run.py lint-makefiles
 	$(PYTHON) scripts/run.py lift-check
 

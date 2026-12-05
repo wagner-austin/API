@@ -8,6 +8,7 @@ import pytest
 from platform_core.errors import AppError
 
 from maketools.bounded_spans import SPANS_ENVIRONMENT_KEY
+from maketools.check_results import RESULTS_ENVIRONMENT_KEY
 from maketools.commands import CommandResult
 from maketools.test_run import (
     HUB_OFFLINE,
@@ -256,3 +257,24 @@ def test_a_refusal_of_the_step_propagates_after_the_runs_files_are_removed(
     assert world.captured == []
     assert world.removed_files == [runs / ".coverage-deadbeef"]
     assert world.answering_calls[0]["argv"][0] == "git"
+
+
+def test_run_tests_writes_junit_xml_when_results_directory_is_set(
+    world: World, tmp_path: Path
+) -> None:
+    repo = tmp_path / "repo"
+    package = repo / "tools" / "fleet"
+    package.mkdir(parents=True)
+    results = package / ".check-results"
+    world.env = {"PATH": "/bin", RESULTS_ENVIRONMENT_KEY: str(results)}
+    assert run_tests(package, ["-k", "one"], sweep=False, repo_root=repo) == 0
+    argv = world.inheriting_calls[0]["argv"]
+    assert argv[-5:] == (
+        "-o",
+        "junit_family=xunit1",
+        f"--junitxml={results / 'tools+fleet.pytest.junit.xml'}",
+        "-k",
+        "one",
+    )
+    assert run_tests(package, [], sweep=False, repo_root=None) == 0
+    assert f"--junitxml={results / '.pytest.junit.xml'}" in world.inheriting_calls[1]["argv"]

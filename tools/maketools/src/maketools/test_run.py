@@ -85,6 +85,11 @@ from platform_core.error_codes_tooling import MaketoolsErrorCode
 from platform_core.errors import AppError
 
 from maketools import _test_hooks, reap
+from maketools.check_results import (
+    optional_results_directory,
+    pytest_report_arguments,
+    report_prefix,
+)
 from maketools.mutation.launch import mutate_after_suite
 from maketools.venvs import venv_executable
 
@@ -259,6 +264,7 @@ def run_tests(
     own_home: bool = False,
     hub_offline: bool = False,
     mutation: bool = False,
+    repo_root: Path | None = None,
 ) -> int:
     """Run the project's suite under the launcher's protections.
 
@@ -274,6 +280,8 @@ def run_tests(
             above).
         mutation: Mutation test the commit's added src lines after a
             passing suite (item 8 above).
+        repo_root: Repository root used to name the JUnit XML report when
+            ``CHECK_RESULTS_DIRECTORY`` is set.
 
     Returns:
         pytest's exit status, 1 when it passed but left a file under its own
@@ -305,6 +313,11 @@ def run_tests(
         environment["HOME"] = str(home)
     if hub_offline:
         environment[HUB_OFFLINE[0]] = HUB_OFFLINE[1]
+    results = optional_results_directory(environment)
+    report_args: list[str] = []
+    if results is not None:
+        prefix = "" if repo_root is None else report_prefix(project, repo_root)
+        report_args = pytest_report_arguments(results, prefix)
     parallel = () if serial else PARALLEL_ARGV
     argv = [
         *leading,
@@ -312,6 +325,7 @@ def run_tests(
         "-v",
         *coverage_arguments(project),
         *([TEST_CONTEXTS] if mutation else []),
+        *report_args,
         *pytest_arguments,
     ]
     try:

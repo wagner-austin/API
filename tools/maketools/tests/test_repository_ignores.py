@@ -60,3 +60,20 @@ def test_without_its_line_the_stamp_is_listed(tmp_path: Path) -> None:
         f"?? {LOCK_DIRECTORY}/{STAMP}",
         "?? .gitignore",
     ]
+
+
+def test_the_root_gitignore_hides_package_check_results(tmp_path: Path) -> None:
+    rules = (repository_root() / ".gitignore").read_text(encoding="utf-8")
+    subprocess.run(("git", "init", "-q"), cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text(rules, encoding="utf-8", newline="\n")
+    results = tmp_path / "tools" / "fleet" / ".check-results"
+    results.mkdir(parents=True)
+    (results / "failures.json").write_text("[]\n", encoding="utf-8")
+    status = subprocess.run(
+        ("git", "status", "--porcelain", "--untracked-files=all"),
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert status.stdout.splitlines() == ["?? .gitignore"]

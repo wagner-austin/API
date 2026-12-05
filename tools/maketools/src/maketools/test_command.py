@@ -95,6 +95,7 @@ def command_test(arguments: Sequence[str]) -> int:
         own_home=OWN_HOME_FLAG in given,
         hub_offline=HUB_OFFLINE_FLAG in given,
         mutation=MUTATION_FLAG in given,
+        repo_root=Path(__file__).resolve().parents[4],
     )
 
 

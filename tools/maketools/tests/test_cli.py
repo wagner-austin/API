@@ -44,6 +44,7 @@ def test_every_command_is_registered() -> None:
         "lint-makefiles",
         "lock",
         "lock-check",
+        "mypy-results",
         "native-wheel",
         "poetry-build",
         "reap-stale",
@@ -265,12 +266,12 @@ def test_lint_makefiles_reports_the_count_and_the_violations(world: World) -> No
     bad.parent.mkdir(parents=True, exist_ok=True)
     # The appended line lands in check's recipe after the banner, so it
     # breaks the grammar (a pipe) AND the banner rule (a command after the
-    # banner); the prologue at the wrong depth is the third, and the old
-    # check shape, with prerequisites and no budget call, is the last four.
+    # banner); the prologue at the wrong depth is the third, the old check
+    # shape is four more, and the unwrapped mypy line is the eighth.
     bad.write_text(PORTABLE + "\tcmd | tail\n", encoding="utf-8")
     world.tracked = [bad.relative_to(root)]
     assert dispatch(["lint-makefiles"]) == 1
-    assert world.errors[-1] == "lint-makefiles: 7 violation(s) in 1 tracked Makefile(s)"
+    assert world.errors[-1] == "lint-makefiles: 8 violation(s) in 1 tracked Makefile(s)"
     assert world.errors[0].endswith(
         "Makefile:1: first line must be the shell prologue: "
         "include ../../../../scripts/make/shell.mk"
