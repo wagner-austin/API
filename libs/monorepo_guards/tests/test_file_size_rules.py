@@ -4,14 +4,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from monorepo_guards.file_size_rules import LINE_CEILING, SOFT_TARGET, FileSizeRule
+from monorepo_guards.file_size_rules import (
+    LINE_CEILING,
+    SOFT_TARGET,
+    TEST_LINE_CEILING,
+    FileSizeRule,
+)
 
 
-def _write_file_with_lines(tmp_path: Path, name: str, line_count: int) -> Path:
+def _write_file_with_lines(
+    tmp_path: Path, name: str, line_count: int, *, folder: str = "src"
+) -> Path:
     """Write a Python file containing exactly line_count lines."""
-    src_dir = tmp_path / "src"
-    src_dir.mkdir(parents=True, exist_ok=True)
-    path = src_dir / name
+    target_dir = tmp_path / folder
+    target_dir.mkdir(parents=True, exist_ok=True)
+    path = target_dir / name
     path.write_text("x = 1\n" * line_count, encoding="utf-8")
     return path
 
@@ -21,6 +28,7 @@ class TestFileSizeRuleThreshold:
 
     def test_constants_pin_the_documented_band(self) -> None:
         assert LINE_CEILING == 600
+        assert TEST_LINE_CEILING == 1000
         assert SOFT_TARGET == 400
 
     def test_file_at_ceiling_passes(self, tmp_path: Path) -> None:
@@ -70,6 +78,30 @@ class TestFileSizeRuleThreshold:
 
         assert len(violations) == 1
         assert violations[0].line_no == LINE_CEILING + 1
+
+    def test_test_file_up_to_test_ceiling_passes(self, tmp_path: Path) -> None:
+        path = _write_file_with_lines(
+            tmp_path, "test_large.py", TEST_LINE_CEILING, folder="tests"
+        )
+
+        violations = FileSizeRule().run([path])
+
+        assert violations == []
+
+    def test_test_file_over_test_ceiling_fails(self, tmp_path: Path) -> None:
+        path = _write_file_with_lines(
+            tmp_path, "test_huge.py", TEST_LINE_CEILING + 1, folder="tests"
+        )
+
+        violations = FileSizeRule().run([path])
+
+        assert len(violations) == 1
+        assert violations[0].file == path
+        assert violations[0].kind == "file-over-ceiling"
+        assert violations[0].line_no == TEST_LINE_CEILING + 1
+        assert f"{TEST_LINE_CEILING + 1} lines, over the {TEST_LINE_CEILING}-line ceiling" in (
+            violations[0].line
+        )
 
 
 class TestFileSizeRuleReporting:
