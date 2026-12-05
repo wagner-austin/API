@@ -329,6 +329,7 @@ develop = true
 
 [package.dependencies]
 board-watch = {path = "../board-watch", develop = true}
+maketools = {path = "../maketools", develop = true}
 monorepo-guards = {path = "../../libs/monorepo_guards", develop = true}
 platform-core = {path = "../../libs/platform_core", develop = true}
 typing-extensions = "^4.12.2"
@@ -589,6 +590,23 @@ files = [
     {file = "librt-0.16.0-cp39-cp39-win_amd64.whl", hash = "sha256:5750a105b42a416f930edc59054927a406effb2550cd5bab92ad7a5842ed5d05"},
     {file = "librt-0.16.0.tar.gz", hash = "sha256:ac38d6d8d66bf3d744148dbbc0b8e193e195a51e364ed55e224631f5721891fc"},
 ]
+
+[[package]]
+name = "maketools"
+version = "0.1.0"
+description = "What every Makefile recipe in this monorepo calls instead of a shell: the test launcher, the guard bootstrap, the venv check and the Makefile grammar guard, standard library only, run by path with the system interpreter"
+optional = false
+python-versions = "^3.11"
+groups = ["main"]
+files = []
+develop = true
+
+[package.dependencies]
+platform-core = {path = "../../libs/platform_core", develop = true}
+
+[package.source]
+type = "directory"
+url = "../maketools"
 
 [[package]]
 name = "markdown-it-py"
