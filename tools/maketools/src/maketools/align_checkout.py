@@ -72,6 +72,10 @@ from maketools import _test_hooks
 #: The remote a main checkout aligns to.
 REMOTE: Final[str] = "origin"
 
+#: The git options keeping automatic gc and maintenance off during align's
+#: fetch into a node checkout (board task c233405b).
+NO_AUTO_MAINTENANCE: Final[tuple[str, ...]] = ("-c", "gc.auto=0", "-c", "maintenance.auto=false")
+
 #: The question that names the remote's default branch, as ``origin/<name>``:
 #: git records it at clone, and ``git remote set-head origin --auto`` again.
 DEFAULT_BRANCH_ARGV: Final[tuple[str, ...]] = (
@@ -408,7 +412,7 @@ def align_checkout(repo_root: Path, commit: str, drop: Sequence[str]) -> AlignRe
         AppError: ``MAKETOOLS_ALIGN`` for every refusal the module docstring
             names.
     """
-    _capture(["git", "fetch", REMOTE], repo_root, f"git fetch {REMOTE}")
+    _capture(["git", *NO_AUTO_MAINTENANCE, "fetch", REMOTE], repo_root, f"git fetch {REMOTE}")
     branch = default_branch(repo_root)
     target = _capture_word(
         ["git", "rev-parse", "--verify", f"{commit}^{{commit}}"], repo_root, f"resolving {commit}"
@@ -463,6 +467,7 @@ def render_report(report: AlignReport) -> list[str]:
 
 __all__ = [
     "DEFAULT_BRANCH_ARGV",
+    "NO_AUTO_MAINTENANCE",
     "REMOTE",
     "UNTRACKED",
     "AlignReport",

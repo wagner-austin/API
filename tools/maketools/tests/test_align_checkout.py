@@ -11,6 +11,7 @@ from platform_core.errors import AppError
 
 from maketools.align_checkout import (
     DEFAULT_BRANCH_ARGV,
+    NO_AUTO_MAINTENANCE,
     AlignReport,
     LocalCommit,
     PathReading,
@@ -77,7 +78,7 @@ def script_until_head(
 ) -> None:
     """Script the questions every align asks before it reads local commits."""
     answers: dict[tuple[str, ...], CommandResult] = {
-        ("git", "fetch", "origin"): ok(""),
+        ("git", *NO_AUTO_MAINTENANCE, "fetch", "origin"): ok(""),
         DEFAULT_BRANCH_ARGV: ok("origin/main\n"),
         ("git", "rev-parse", "--verify", f"{TARGET}^{{commit}}"): ok(TARGET),
         ("git", "merge-base", "--is-ancestor", TARGET, "origin/main"): ok(""),
@@ -128,7 +129,9 @@ def script_move(world: MovingWorld, *, reads_back: str = TARGET) -> None:
 
 
 def test_a_failed_fetch_is_refused_with_its_stderr(world: MovingWorld) -> None:
-    world.capturing_answers[("git", "fetch", "origin")] = failed(128, "could not resolve host")
+    world.capturing_answers[("git", *NO_AUTO_MAINTENANCE, "fetch", "origin")] = failed(
+        128, "could not resolve host"
+    )
     with pytest.raises(AppError, match=r"git fetch origin failed \(exit 128\): could not resolve"):
         align_checkout(ROOT, TARGET, [])
 

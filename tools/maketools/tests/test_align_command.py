@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from platform_core.errors import AppError
 
-from maketools.align_checkout import DEFAULT_BRANCH_ARGV
+from maketools.align_checkout import DEFAULT_BRANCH_ARGV, NO_AUTO_MAINTENANCE
 from maketools.align_command import AlignArguments, parse_align_arguments
 from maketools.cli import dispatch
 from tests.conftest import World, ok
@@ -61,7 +61,7 @@ def test_the_registry_runs_the_align_on_its_default_branch_and_prints_its_report
     """The branch is the checkout's own (slime's master); which checkout is
     moved is test_align_peer_real's, since only real git can show it."""
     for argv, answer in (
-        (("git", "fetch", "origin"), ok("")),
+        (("git", *NO_AUTO_MAINTENANCE, "fetch", "origin"), ok("")),
         (DEFAULT_BRANCH_ARGV, ok("origin/master\n")),
         (("git", "rev-parse", "--verify", f"{TARGET}^{{commit}}"), ok(TARGET)),
         (("git", "merge-base", "--is-ancestor", TARGET, "origin/master"), ok("")),
@@ -72,4 +72,7 @@ def test_the_registry_runs_the_align_on_its_default_branch_and_prints_its_report
         world.capturing_answers[argv] = answer
     assert dispatch(["align", "--repo", "../slime", "--commit", TARGET, "--drop"]) == 0
     assert world.lines == [f"align: already at {TARGET[:12]}; nothing moved"]
-    assert world.captured[:2] == [("git", "fetch", "origin"), DEFAULT_BRANCH_ARGV]
+    assert world.captured[:2] == [
+        ("git", *NO_AUTO_MAINTENANCE, "fetch", "origin"),
+        DEFAULT_BRANCH_ARGV,
+    ]

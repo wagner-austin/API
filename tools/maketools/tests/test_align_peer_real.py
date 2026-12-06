@@ -10,6 +10,7 @@ checkout moved is the one named, never the one the command runs in.
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -136,3 +137,53 @@ def test_a_commit_the_default_branch_does_not_carry_is_refused_and_nothing_moves
         dispatch(["align", "--repo", str(peer), "--commit", side, "--drop"])
 
     assert git(peer, "rev-parse", "HEAD") == first
+
+
+def _seed_eager_loose_objects(repo: Path) -> list[str]:
+    """Commit three sampled blobs on a side branch and enable eager inline auto-maintenance."""
+    git(repo, "checkout", "-q", "-b", "seed")
+    blobs: list[str] = []
+    serial = 0
+    while len(blobs) < 3:
+        payload = f"align-blob-{serial}\n".encode()
+        digest = hashlib.sha1(
+            b"blob %d\x00" % len(payload) + payload, usedforsecurity=False
+        ).hexdigest()
+        if digest.startswith("17"):
+            (repo / f"seed-{len(blobs)}.txt").write_bytes(payload)
+            blobs.append(digest)
+        serial += 1
+    git(repo, "-c", "gc.auto=0", "-c", "maintenance.auto=false", "add", ".")
+    git(repo, "-c", "gc.auto=0", "-c", "maintenance.auto=false", "commit", "-q", "-m", "seed")
+    git(repo, "checkout", "-q", "main")
+    git(repo, "config", "gc.auto", "1")
+    git(repo, "config", "gc.autoDetach", "false")
+    git(repo, "config", "maintenance.autoDetach", "false")
+    git(repo, "config", "maintenance.strategy", "gc")
+    return blobs
+
+
+def test_align_fetch_starts_no_automatic_maintenance(tmp_path: Path) -> None:
+    """Board task c233405b: aligning a node checkout must not trigger automatic repack."""
+    control_dir = tmp_path / "control"
+    control_dir.mkdir()
+    seed_c, peer_c, _first_c = origin_and_peer(control_dir, "main")
+    commit_file(seed_c, "b.txt", "two\n")
+    _seed_eager_loose_objects(peer_c)
+    packs_before_control = len(list((peer_c / ".git/objects/pack").glob("*.pack")))
+    git(peer_c, "fetch", "origin")
+    assert not (peer_c / ".git/objects/17").exists()
+    assert len(list((peer_c / ".git/objects/pack").glob("*.pack"))) > packs_before_control
+
+    guarded_dir = tmp_path / "guarded"
+    guarded_dir.mkdir()
+    seed_g, peer_g, _first_g = origin_and_peer(guarded_dir, "main")
+    second_g = commit_file(seed_g, "b.txt", "two\n")
+    guarded_blobs = _seed_eager_loose_objects(peer_g)
+    packs_before_guarded = len(list((peer_g / ".git/objects/pack").glob("*.pack")))
+
+    assert dispatch(["align", "--repo", str(peer_g), "--commit", second_g, "--drop"]) == 0
+    assert git(peer_g, "rev-parse", "HEAD") == second_g
+    for blob in guarded_blobs:
+        assert (peer_g / ".git/objects" / blob[:2] / blob[2:]).is_file()
+    assert len(list((peer_g / ".git/objects/pack").glob("*.pack"))) == packs_before_guarded
