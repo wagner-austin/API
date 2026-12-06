@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 
 from fleet.contracts.check_unit import CHECK_UNIT_HELPER
-from fleet.core import names
+from fleet.core import _test_hooks, names
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION
 from fleet.core.lane_budget import receipt_path, stopping_script, timeout_path
 from fleet.core.linux_unit_end import unit_end_script
@@ -30,12 +30,30 @@ STORE_LINES = (
 )
 
 
+def _require_check_unit_helper() -> None:
+    """Skip only on hosted GitHub CI runners, which do not carry the node helper.
+
+    Every fleet node running ``tools/fleet`` carries :data:`CHECK_UNIT_HELPER`,
+    so both cases run with the real helper there (and still fail loudly if the
+    helper goes missing on a fleet node, where ``GITHUB_ACTIONS`` is unset;
+    board task 99af04c7).
+    """
+    if Path(CHECK_UNIT_HELPER).is_file():
+        return
+    if _test_hooks.env("GITHUB_ACTIONS") == "true":
+        pytest.skip(
+            f"not applicable on GitHub hosted runner: {CHECK_UNIT_HELPER} is a fleet-node "
+            "helper; every fleet node's make check runs both cases with it"
+        )
+
+
 # The ordinary fleet suite runs as the fleet account. The host_linux lane
 # runs as execdocker, which deliberately cannot invoke this sudo helper.
 @pytest.mark.parametrize("timeout", [False, True])
 def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
     tmp_path: Path, timeout: bool
 ) -> None:
+    _require_check_unit_helper()
     unit = f"fleet-budget-{uuid4()}"
     stopping = tmp_path / "stopping.sh"
     ended = tmp_path / "ended.sh"
