@@ -23,7 +23,7 @@ source_git_blobs:
   "tools/fleet/tests/test_runner_placement_host.py": 04b55c10f12ad279b5d1ee39a9db6423fb98157d
   "tools/fleet/registry/machines/lavender.json": 4cbcc2fa06ae5762a19fb5d11aa393b1fea9d954
   "tools/fleet/registry/projects/tools/fleet-execution-runners.json": baeefbb12b207d6e5b71acd6fc7f60f8c6f99858
-  "tools/fleet/runners.json": ff41165a979b4725908c18f9a824f700b25b72f7
+  "tools/fleet/runners.json": bc461b5a33c00ca954611644387c8b15f67692af
 provenance:
   - "2026-11-01 lavender pin review: the registry now declares Rust 1.98.1 and appends its measurement to the existing notes. The cited reimage/WSL history remains verbatim; board task c6bc5d05-22f5-4462-a1f7-eb40de1f28f1."
   - "2026-11-02 lavender pin review: the machine file's dispatch gained models null as its last key; the cited lines are unchanged; board task b9235198-f688-4eb2-8068-71377481e1d9."
@@ -32,7 +32,8 @@ provenance:
   - "2026-11-21 lavender pin review: lavender.json gained an architecture line (x86_64) after platform, which moves its notes from line 25 to line 26; both quoted passages of the notes stand verbatim there, and no other claim of the page rests on the file; board task 3fcfe081-16fb-4dab-bfbd-5b02f80f236a."
   - "2026-12-03 runner pin review: runners.json's base dropped go from its nix packages with the retired Go module; lavender's seven installs still sit at lines 11-61, the one claim the page rests on the file for; board task e4187d58-e3aa-4cf2-ba4b-68428501fa61."
   - "2026-12-04 lavender pin review: lavender.json gained an operatorClaude false line after standby (MCPs 17f5d424), which moves its notes from line 26 to line 27; both quoted passages of the notes stand verbatim there, and no other claim of the page rests on the file."
-fact_checked: "2026-12-04"
+  - "2026-12-06 runner pin review: runners.json updated lavender's disk ceiling_gb to 250 and baseline_gb to 206; lavender's seven installs still sit at lines 11-61, the one claim this page rests on the file for; board task b7478eee-841a-46de-9a4c-5c5489cd350e."
+fact_checked: "2026-12-06"
 confidence: high
 hubs: [infrastructure]
 ---
