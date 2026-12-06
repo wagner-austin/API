@@ -227,18 +227,22 @@ def claim_pass(
     orphans.orphan_pass(credentials, identity, agent=agent, own=run)
     limit = INSPECT_TICK_CLAIMS if lane is DispatchLane.INSPECT else 1
     jobs: list[DispatchJob] = []
-    while len(jobs) < limit and (
-        job := queue.claim_next(
-            credentials,
-            lane=lane,
-            tags=(),
-            node=node,
-            projects=None,
-            widths=(),
-            lease_seconds=hub_jobs.PRESTART_LEASE_SECONDS,
-            identity=identity,
+    while (
+        len(jobs) < limit
+        and (
+            job := queue.claim_next(
+                credentials,
+                lane=lane,
+                tags=(),
+                node=node,
+                projects=None,
+                widths=(),
+                lease_seconds=hub_jobs.PRESTART_LEASE_SECONDS,
+                identity=identity,
+            )
         )
-    ) is not None:
+        is not None
+    ):
         _log.info("claimed %s", encode_job_line(job))
         jobs.append(job)
     if not jobs:

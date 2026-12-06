@@ -133,7 +133,7 @@ STOP_PHASES_AWK: Final = (
     " + substr(stamp, 12, 2) * 3600 + substr(stamp, 15, 2) * 60 + substr(stamp, 18, 2)\n"
     "}\n"
     f"match($0, /{PHASE_MARKER} [a-z][a-z0-9-]* (started|ended) /) == 0 {{ next }}\n"
-    "{ split(substr($0, RSTART), field, \" \") }\n"
+    '{ split(substr($0, RSTART), field, " ") }\n'
     "field[4] !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z$/"
     " { broken = 1; next }\n"
     'field[3] == "started" && lane == "" { lane = field[2]; began = field[4]; depth = 1; next }\n'

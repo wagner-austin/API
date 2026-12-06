@@ -225,7 +225,6 @@ def test_every_cuda_probe_declares_its_auditable_purpose(tmp_path: Path, both_gp
     runs = [shlex.split(line) for line in calls.splitlines() if line.startswith("run ")]
     assert len(runs) == (2 if both_gpu else 1)
     labels = [
-        [args[index + 1] for index, value in enumerate(args) if value == "--label"]
-        for args in runs
+        [args[index + 1] for index, value in enumerate(args) if value == "--label"] for args in runs
     ]
     assert labels == [["io.corvis.fleet.probe=stack-gpu"] for _run in runs]
