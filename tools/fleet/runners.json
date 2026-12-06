@@ -97,9 +97,9 @@
           "pipx"
         ],
         "disk": {
-          "ceiling_gb": 150,
-          "baseline_gb": 18,
-          "baseline_measured": "2026-10-20",
+          "ceiling_gb": 250,
+          "baseline_gb": 206,
+          "baseline_measured": "2026-12-06",
           "cache_path": "/home/gharunner/.cache",
           "cache_ceiling_gb": 60,
           "work_ceiling_gb": 15
