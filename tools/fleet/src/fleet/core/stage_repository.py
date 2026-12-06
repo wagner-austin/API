@@ -21,6 +21,12 @@ from typing_extensions import TypedDict
 #: ``git gc --auto`` an Ubuntu node's 2.43 runs instead.
 INLINE_MAINTENANCE: Final = ("-c", "gc.autoDetach=false", "-c", "maintenance.autoDetach=false")
 
+#: The settings every fleet write into a node's checkout runs under: neither
+#: git 2.43's ``git gc --auto`` nor git 2.54's ``git maintenance run --auto``
+#: starts behind it (board task c233405b, same pair as
+#: :func:`_no_auto_gc_command` and :func:`_no_auto_maintenance_command`).
+NO_AUTO_MAINTENANCE: Final = ("-c", "gc.auto=0", "-c", "maintenance.auto=false")
+
 #: Who a project's staged tree's one commit is authored by, passed to ``git``
 #: with ``-c`` on the commit itself. A companion is cloned with its real
 #: commits (:func:`companion_repository_commands`) and gets none.
@@ -419,6 +425,7 @@ __all__ = [
     "EXPORT_AUTHOR_EMAIL",
     "EXPORT_AUTHOR_NAME",
     "INLINE_MAINTENANCE",
+    "NO_AUTO_MAINTENANCE",
     "UNCOMPRESSED_OBJECTS",
     "BaseBranch",
     "base_branch_commands",

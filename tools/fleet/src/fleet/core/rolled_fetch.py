@@ -51,7 +51,7 @@ import os
 import pathlib
 from typing import Final
 
-from fleet.core import _test_hooks, commit_tree, file_turn
+from fleet.core import _test_hooks, commit_tree, file_turn, stage_repository
 
 #: The ref ``make fleet-roll`` sets and pushes; :data:`fleet.core.rolled.ROLLED_REF`.
 REF: Final = "refs/fleet/rolled"
@@ -104,6 +104,10 @@ FETCH_FAILED_CODE: Final = "FLEET_ROLL_FETCH_FAILED"
 def fetch_argv(checkout: pathlib.Path) -> tuple[str, ...]:
     """The fetch that brings the checkout's ref to its home's.
 
+    Automatic gc and maintenance stay off (:data:`stage_repository.NO_AUTO_MAINTENANCE`)
+    so periodic ticks never start a background repack in a node's API checkout
+    (board task c233405b).
+
     Args:
         checkout: A directory inside the checkout.
 
@@ -116,6 +120,7 @@ def fetch_argv(checkout: pathlib.Path) -> tuple[str, ...]:
         str(checkout),
         "-c",
         SSH_COMMAND,
+        *stage_repository.NO_AUTO_MAINTENANCE,
         "fetch",
         "--quiet",
         REMOTE,

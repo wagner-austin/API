@@ -12,8 +12,10 @@ reached, never answered off the ref it already holds.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import pathlib
+import subprocess
 
 from fleet.core import _test_hooks, rolled, rolled_fetch
 from tests._git_fixtures import committed_repository, git
@@ -65,6 +67,10 @@ class TestScriptedFetch:
             str(tmp_path / "api"),
             "-c",
             "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=15",
+            "-c",
+            "gc.auto=0",
+            "-c",
+            "maintenance.auto=false",
             "fetch",
             "--quiet",
             "fleet",
@@ -304,3 +310,93 @@ class TestARollIntoTheHub:
         git(duty_host, "update-ref", rolled.ROLLED_REF, "HEAD")
 
         assert rolled.rolled_state(duty_host) == rolled_commit
+
+    def test_fetch_starts_no_automatic_maintenance_in_a_node_api_checkout(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        """Board task c233405b: periodic rolled_fetch ticks must not trigger
+        automatic git maintenance/repack in a duty host's API checkout."""
+        _test_hooks.now = FakeClock(DEMO_NOW)
+        hub, session_host = hub_and_session_host(tmp_path)
+        commit = roll_from(session_host, hub, '{"roll": 10}\n')
+
+        def _make_eager_duty_host(name: str) -> tuple[pathlib.Path, list[str]]:
+            host = tmp_path / name
+            git(tmp_path, "clone", "--quiet", "--branch", "main", str(hub), str(host))
+            git(host, "remote", "add", rolled_fetch.REMOTE, str(hub))
+            git(host, "checkout", "--quiet", "-b", "seed")
+            seeded: list[str] = []
+            serial = 0
+            while len(seeded) < 3:
+                payload = f"rolled-fetch-blob-{serial}\n".encode()
+                digest = hashlib.sha1(
+                    b"blob %d\x00" % len(payload) + payload, usedforsecurity=False
+                ).hexdigest()
+                if digest.startswith("17"):
+                    (host / f"seed-{len(seeded)}.txt").write_bytes(payload)
+                    seeded.append(digest)
+                serial += 1
+            subprocess.run(
+                (
+                    "git",
+                    "-C",
+                    str(host),
+                    "-c",
+                    "gc.auto=0",
+                    "-c",
+                    "maintenance.auto=false",
+                    "add",
+                    ".",
+                ),
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
+            subprocess.run(
+                (
+                    "git",
+                    "-C",
+                    str(host),
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@e.invalid",
+                    "-c",
+                    "gc.auto=0",
+                    "-c",
+                    "maintenance.auto=false",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "seed",
+                ),
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
+            git(host, "checkout", "--quiet", "main")
+            git(host, "config", "gc.auto", "1")
+            git(host, "config", "gc.autoDetach", "false")
+            git(host, "config", "maintenance.autoDetach", "false")
+            git(host, "config", "maintenance.strategy", "gc")
+            return host, seeded
+
+        control, _control_blobs = _make_eager_duty_host("control-host")
+        packs_before_control = len(list((control / ".git/objects/pack").glob("*.pack")))
+        git(
+            control,
+            "fetch",
+            "--quiet",
+            rolled_fetch.REMOTE,
+            f"+{rolled.ROLLED_REF}:{rolled.ROLLED_REF}",
+        )
+        assert not (control / ".git/objects/17").exists()
+        assert len(list((control / ".git/objects/pack").glob("*.pack"))) > packs_before_control
+
+        guarded, guarded_blobs = _make_eager_duty_host("guarded-host")
+        packs_before_guarded = len(list((guarded / ".git/objects/pack").glob("*.pack")))
+        assert rolled_fetch.fetch_rolled(guarded) is None
+        assert git(guarded, "rev-parse", rolled.ROLLED_REF) == commit
+        for blob in guarded_blobs:
+            assert (guarded / ".git/objects" / blob[:2] / blob[2:]).is_file()
+        assert len(list((guarded / ".git/objects/pack").glob("*.pack"))) == packs_before_guarded
