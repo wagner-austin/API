@@ -465,12 +465,12 @@ def test_a_node_without_the_flake_check_s_memory_refuses_it_before_it_starts() -
     refused = assess(node, idle_state(node, free_ram_gb=13.0), project, carried)
     assert (refused["workers"], refused["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
     assert refused["reason"].startswith("serendipity has 13.0 GB free against a reservation")
-    # With memory to spare its owner's 2 reserved cores leave 6, fewer than
-    # the 8 the flake's one worker occupies (MCPs board task 51e3eac5).
+    # With memory to spare its owner's 1 reserved core leaves 7, fewer than
+    # the 8 the flake's one worker occupies (MCPs board task 51e3eac5, updated 609e83f4).
     roomy = assess(node, idle_state(node), project, carried)
     assert (roomy["workers"], roomy["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
     assert roomy["reason"].endswith(
-        "one worker of this project occupies 8 cores and its owner's reservation leaves 6, so "
+        "one worker of this project occupies 8 cores and its owner's reservation leaves 7, so "
         "it never takes this project."
     )
 

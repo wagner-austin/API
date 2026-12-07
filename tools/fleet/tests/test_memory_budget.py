@@ -87,15 +87,15 @@ def test_the_real_declarations_add_up_for_every_node() -> None:
 
     assert budget_gaps(workspace, runners) == ()
     assert [host["name"] for host in runners["hosts"]] == ["lavender", "sedona"]
-    assert slice_cap_gb("lavender", runners) == 18
+    assert slice_cap_gb("lavender", runners) == 8
 
 
 def test_the_measured_split_of_the_afternoon_is_refused_naming_all_four_numbers() -> None:
-    """runners.slice at 18 GB beside the old 12 GB reservation."""
-    workspace = _with_lavender(_workspace(), 12.0)
+    """runners.slice at 8 GB beside an 18 GB reservation exceeding 25.4 GB."""
+    workspace = _with_lavender(_workspace(), 18.0)
 
     assert budget_gaps(workspace, _runners()) == (
-        "lavender: CI slice 18 GB + reservation 12.0 GB + smallest job 0.25 GB is 30.25 GB, "
+        "lavender: CI slice 8 GB + reservation 18.0 GB + smallest job 0.25 GB is 26.25 GB, "
         "past its 25.4 GB, so while CI holds its cap the node can never dispatch; lower the "
         "reservation in registry/machines/lavender.json or the slice in runners.json",
     )

@@ -80,12 +80,13 @@ def test_gpu_offer_survives_partial_occupancy_without_becoming_launchable(
     }
 
     gate = _gate(loaded, state)
+    cpu_workers = min(7, 8 - occupied)
 
     assert gate["ready"] == Ready(
         state=state,
         tags=frozenset({NodeTag.LINUX, NodeTag.GPU}),
         fits=("cpu",),
-        widths=({"project": "cpu", "workers": 4}, {"project": "gpu", "workers": 8}),
+        widths=({"project": "cpu", "workers": cpu_workers}, {"project": "gpu", "workers": 8}),
     )
     assert gate["tick"]["fits"] == ("cpu",)
     # Removing the actual occupancy makes the same GPU offer launchable.
@@ -95,7 +96,7 @@ def test_gpu_offer_survives_partial_occupancy_without_becoming_launchable(
         state=drained,
         tags=frozenset({NodeTag.LINUX, NodeTag.GPU}),
         fits=("cpu", "gpu"),
-        widths=({"project": "cpu", "workers": 4}, {"project": "gpu", "workers": 8}),
+        widths=({"project": "cpu", "workers": 7}, {"project": "gpu", "workers": 8}),
     )
 
 
@@ -127,10 +128,11 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
         leases.acquire(loaded.leases, lease, now_unix=DEMO_NOW)
 
     gate = _gate(loaded, state, gpu=reason != "tag")
+    expected_cpu = 6 if reason in ("memory", "quota") else 7
 
     assert gate["ready"] == Ready(
         state=state,
         tags=frozenset({NodeTag.LINUX} if reason == "tag" else {NodeTag.LINUX, NodeTag.GPU}),
         fits=("cpu",),
-        widths=({"project": "cpu", "workers": 4},),
+        widths=({"project": "cpu", "workers": expected_cpu},),
     )

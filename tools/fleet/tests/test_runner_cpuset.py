@@ -181,7 +181,7 @@ class TestTheBootScript:
                 "lscpu": f"printf '%s' '{LAVENDER}'",
                 "systemctl": (
                     'echo "$*" >> "$(dirname "$0")/../systemctl.log"\n'
-                    'if [ "$1" = show ]; then echo "4-7 12-15"; fi'
+                    'if [ "$1" = show ]; then echo "7 15"; fi'
                 ),
             },
             options=[],
