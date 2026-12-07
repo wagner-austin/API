@@ -17,13 +17,6 @@
           "labels": ["lavender"]
         },
         {
-          "repo": "wagner-austin/API",
-          "runner_name": "lavender-2",
-          "service": "actions.runner.wagner-austin-API.lavender-2.service",
-          "workdir": "/home/gharunner/actions-runner-api-2/_work",
-          "labels": ["lavender"]
-        },
-        {
           "repo": "wagner-austin/MCPs",
           "runner_name": "lavender",
           "service": "actions.runner.wagner-austin-MCPs.lavender.service",
@@ -31,24 +24,10 @@
           "labels": ["lavender", "mcps-fleet-ci"]
         },
         {
-          "repo": "wagner-austin/MCPs",
-          "runner_name": "lavender-2",
-          "service": "actions.runner.wagner-austin-MCPs.lavender-2.service",
-          "workdir": "/home/gharunner/actions-runner-mcps-2/_work",
-          "labels": ["lavender", "mcps-fleet-ci"]
-        },
-        {
           "repo": "wagner-austin/corvis-stick",
           "runner_name": "lavender",
           "service": "actions.runner.wagner-austin-corvis-stick.lavender.service",
           "workdir": "/home/gharunner/actions-runner-corvis-stick-1/_work",
-          "labels": ["lavender"]
-        },
-        {
-          "repo": "wagner-austin/tree-bot",
-          "runner_name": "lavender",
-          "service": "actions.runner.wagner-austin-tree-bot.lavender.service",
-          "workdir": "/home/gharunner/actions-runner-tree-bot-1/_work",
           "labels": ["lavender"]
         },
         {
@@ -101,14 +80,14 @@
           "baseline_gb": 206,
           "baseline_measured": "2026-12-06",
           "cache_path": "/home/gharunner/.cache",
-          "cache_ceiling_gb": 60,
-          "work_ceiling_gb": 15
+          "cache_ceiling_gb": 20,
+          "work_ceiling_gb": 10
         }
       },
       "ci_slice": {
-        "memory_high_gb": 16,
-        "memory_max_gb": 18,
-        "swap_max_gb": 2,
+        "memory_high_gb": 6,
+        "memory_max_gb": 8,
+        "swap_max_gb": 1,
         "cpu_weight": 20,
         "io_read_mb_per_s": 200,
         "io_read_iops": 5000

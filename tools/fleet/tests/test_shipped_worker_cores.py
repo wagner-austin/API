@@ -316,7 +316,7 @@ def test_execution_twin_takes_lavenders_whole_share_and_one_worker_anywhere() ->
     assert (refused["workers"], refused["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
     assert refused["reason"].startswith(
         "serendipity has 24.0 GB free against a reservation of 1.5 GB for whoever is using it, "
-        "and 8 cores against 2 reserved. Nothing is left for a dispatch"
+        "and 8 cores against 1 reserved. Nothing is left for a dispatch"
     )
 
 
@@ -345,7 +345,7 @@ def test_lavender_books_repo_contracts_so_watcher_runs_beside_it_at_its_minimum(
         "code": None,
         "reason": "",
     }
-    assert assess(node, state, watcher, watcher_tags) == {"workers": 4, "code": None, "reason": ""}
+    assert assess(node, state, watcher, watcher_tags) == {"workers": 7, "code": None, "reason": ""}
 
     state["live"] = LiveLoad(runs=1, workers=3, cores=6, ram_gb=1.5)
     assert assess(node, state, watcher, watcher_tags) == {"workers": 2, "code": None, "reason": ""}

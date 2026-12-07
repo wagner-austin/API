@@ -209,10 +209,10 @@ class TestAudit:
 class TestReservation:
     """The cores the boot script holds the runners to, read from the fleet's roster."""
 
-    def test_lavender_s_roster_file_reserves_its_runners_eight_cores(self) -> None:
+    def test_lavender_s_roster_file_reserves_its_runners_two_cores(self) -> None:
         """Read from the real registry, so the fixture every render case
         passes is the number lavender's own file gives."""
-        assert runners.load_reserved_cores(REGISTRY, "lavender") == RESERVED_CORES == 8
+        assert runners.load_reserved_cores(REGISTRY, "lavender") == RESERVED_CORES == 2
 
     def test_a_machine_whose_dispatch_is_a_reason_reserves_nothing_and_is_refused(
         self,

@@ -232,11 +232,11 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 #: worker_cores_measurement.
 LENOVOLD_REFUSED = {
     "MCPs/execution-deploy": (1, 3, 3, ()),
-    "MCPs/execution-linux": (2, 3, 6, ("demure",)),
+    "MCPs/execution-linux": (2, 3, 7, ("demure",)),
     "MCPs/mcp-shared": (1, 3, 3, ()),
-    "MCPs/packages/db": (2, 3, 6, ()),
-    "libs/covenant_ml": (2, 4, 6, ()),
-    "MCPs/packages/claude-hooks-linux": (2, 4, 6, ()),
+    "MCPs/packages/db": (2, 3, 7, ()),
+    "libs/covenant_ml": (2, 4, 7, ()),
+    "MCPs/packages/claude-hooks-linux": (2, 4, 7, ()),
 }
 
 
@@ -443,8 +443,11 @@ def test_the_nixos_flake_declares_the_dispatch_share_its_nix_daemon_fills() -> N
     assert project["worker_cores_measurement"] == FLAKE_CORES_MEASUREMENT
     assert assess(node, state, project, carried) == {"workers": 1, "code": None, "reason": ""}
     state["live"] = LiveLoad(runs=1, workers=1, cores=8, ram_gb=16.0)
-    other = workspace["projects"]["MCPs/mcp-shared"]
-    beside = assess(node, state, other, node_tags(node) | frozenset(other["required_tags"]))
+    # With lavender's 14 dispatch cores (board task 609e83f4), 6 cores remain beside the
+    # 8-core flake check: another 8-core suite (execution-twin) does not fit, while a 6-core
+    # suite (mcp-shared at 3 workers) fits cleanly.
+    twin = workspace["projects"]["MCPs/execution-twin"]
+    beside = assess(node, state, twin, node_tags(node) | frozenset(twin["required_tags"]))
     assert (beside["workers"], beside["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
     assert "its 1 live fleet run(s) hold 1 worker(s) on 8 core(s) and 16.0 GB" in beside["reason"]
 

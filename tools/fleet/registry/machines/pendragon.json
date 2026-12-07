@@ -32,7 +32,7 @@
     "ram_gb": 11.4,
     "gpu": null,
     "budget": {
-      "reserved_cores": 2,
+      "reserved_cores": 1,
       "reserved_ram_gb": 1.5,
       "worker_ram_gb": 1.1,
       "max_disk_gb": 40.0,

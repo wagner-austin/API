@@ -123,7 +123,7 @@ class TestSliceUnits:
         roster = load_runner_spec(str(pathlib.Path(__file__).parent.parent / "runners.json"))
         lavender = next(host for host in roster["hosts"] if host["name"] == "lavender")
         unit = runner_slice_render.render_slice_unit(lavender["ci_slice"])
-        assert "\nMemorySwapMax=2G\n" in unit
+        assert "\nMemorySwapMax=1G\n" in unit
         assert "\nIOReadBandwidthMax=/ 200M\nIOReadIOPSMax=/ 5000\n" in unit
 
     def test_a_slice_allowed_no_swap_renders_a_zero_bound(self) -> None:

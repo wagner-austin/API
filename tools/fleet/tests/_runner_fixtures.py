@@ -21,8 +21,9 @@ from tests.conftest import ok
 
 #: lavender's ``dispatch.budget.reserved_cores``: the logical cores its roster
 #: file reserves for its runners, which the boot script holds the CI slice to
-#: (:mod:`fleet.core.runner_cpuset_render`, MCPs board task 349e25ee).
-RESERVED_CORES = 8
+#: (:mod:`fleet.core.runner_cpuset_render`, MCPs board task 349e25ee, lowered
+#: from 8 to 2 under board task 609e83f4 after MCPs CI moved to fleet dispatch).
+RESERVED_CORES = 2
 
 
 def an_install(

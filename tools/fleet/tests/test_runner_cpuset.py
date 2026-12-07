@@ -34,8 +34,8 @@ LAVENDER = "# The following is the parsable format\n# CPU,Core\n" + "".join(
 #: A host of 8 cores with one thread each.
 NO_SMT = "# CPU,Core\n" + "".join(f"{cpu},{cpu}\n" for cpu in range(8))
 
-#: lavender's four highest cores, both threads of each.
-LAVENDER_SET = "4,5,6,7,12,13,14,15"
+#: lavender's highest whole core (both SMT threads of core 7), matching RESERVED_CORES = 2.
+LAVENDER_SET = "7,15"
 
 
 def _run(
@@ -72,12 +72,12 @@ def _run(
 class TestTheSet:
     """Which CPUs the lines give the runners."""
 
-    def test_lavender_s_eight_reserved_cores_are_its_four_highest_whole_cores(
+    def test_lavender_s_two_reserved_cores_are_its_highest_whole_core(
         self, tmp_path: pathlib.Path
     ) -> None:
-        """The set measured on lavender: the suite ran 235 s of its 300 under
-        a saturating CI load with the runners there (fleet job 367c99ef)."""
-        ran, calls = _run(tmp_path, RESERVED_CORES, LAVENDER, "4-7 12-15")
+        """With MCPs CI relayed to the fleet, lavender reserves 2 logical CPUs
+        (1 whole HT core) for its slimmed runner pool (board task 609e83f4)."""
+        ran, calls = _run(tmp_path, RESERVED_CORES, LAVENDER, "7 15")
         assert ran.returncode == 0, ran.stderr
         assert calls == [
             f"set-property {CI_SLICE_NAME} AllowedCPUs={LAVENDER_SET}",
@@ -85,7 +85,7 @@ class TestTheSet:
         ]
         assert ran.stdout == (
             f"ci cpus set: {CI_SLICE_NAME} AllowedCPUs={LAVENDER_SET}, measured "
-            f"EffectiveCPUs={LAVENDER_SET}, for the roster's reserved_cores 8\n"
+            f"EffectiveCPUs={LAVENDER_SET}, for the roster's reserved_cores 2\n"
         )
 
     def test_an_odd_reservation_takes_the_whole_core_it_reaches(

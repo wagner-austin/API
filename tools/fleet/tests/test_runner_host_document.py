@@ -76,16 +76,13 @@ class TestTheCommittedCopy:
             spec, reserved
         ), "run `make render-documents` in tools/fleet"
 
-    def test_the_copy_carries_lavender_s_seven_installs(self) -> None:
+    def test_the_copy_carries_lavender_s_four_installs(self) -> None:
         document = narrow_json_to_dict(load_json_str(_COMMITTED.read_text(encoding="utf-8")))
         installs = require_list(require_dict(document, "lavender"), "installs")
         assert [require_str(narrow_json_to_dict(install), "service") for install in installs] == [
             "actions.runner.wagner-austin-API.lavender.service",
-            "actions.runner.wagner-austin-API.lavender-2.service",
             "actions.runner.wagner-austin-MCPs.lavender.service",
-            "actions.runner.wagner-austin-MCPs.lavender-2.service",
             "actions.runner.wagner-austin-corvis-stick.lavender.service",
-            "actions.runner.wagner-austin-tree-bot.lavender.service",
             "actions.runner.wagner-austin-chat.lavender.service",
         ]
 
