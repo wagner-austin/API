@@ -21,15 +21,28 @@ from concurrent.futures import Future
 import pytest
 from platform_core.error_codes_tooling import McpClientErrorCode
 from platform_core.errors import AppError, FleetErrorCode
+from platform_core.json_utils import dump_json_str
 from platform_core.mcp_client import McpHttpResponse
 
 from fleet.cli import node_serve
+from fleet.cli.node_ready import Ready
 from fleet.cli.node_roll import RollGuard
-from fleet.cli.node_serve_claim import Claiming, answered, queued_here
+from fleet.cli.node_serve_claim import (
+    RECHECK_POLLS,
+    Claiming,
+    QueueWatch,
+    answered,
+    needs_recheck,
+    queued_here,
+)
+from fleet.contracts.dispatch import decode_job
+from fleet.contracts.tags import NodeTag
 from fleet.core import _test_hooks, queue
 from fleet.core.queue_transport import answering
 from tests._node_agent_fixtures import _credentials_in_env, _sourced_config
-from tests.conftest import DEMO_NOW, FakeClock, pin_clock
+from tests._queue_fakes import FakeQueue, queue_job
+from tests._registry import idle_state, shipped_workspace
+from tests.conftest import DEMO_NOW, DEMO_PROJECT, FakeClock, pin_clock
 from tests.test_node_serve import FIRST_FIRE, ScriptedWatch
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
@@ -72,6 +85,7 @@ class Recorded:
         fills: Sequence[AppError[FleetErrorCode] | None] = (),
         listings: Sequence[frozenset[str] | None] = (),
         unreported: Sequence[bool] = (),
+        rechecks: Sequence[bool] = (),
     ) -> None:
         """Bind the scripts.
 
@@ -80,6 +94,7 @@ class Recorded:
             fills: One per fill pass.
             listings: One per listing.
             unreported: One per ask whether a start report went unanswered.
+            rechecks: One per ask whether waiting jobs merit a recheck.
         """
         self.calls = []
         self.settled = 0
@@ -87,6 +102,7 @@ class Recorded:
         self._fills = list(fills)
         self._listings = list(listings)
         self._unreported = list(unreported)
+        self._rechecks = list(rechecks)
 
     def collect(self) -> None:
         """Record a collect pass and answer or raise as scripted.
@@ -135,12 +151,34 @@ class Recorded:
         """
         return self.settled
 
-    def claiming(self) -> Claiming:
+    def recheck_needed(self) -> bool:
+        """The next scripted recheck answer, False once spent.
+
+        Returns:
+            Whether a periodic recheck should run while queued work waits.
+        """
+        return self._rechecks.pop(0) if self._rechecks else False
+
+    def claiming(self, *, use_recheck: bool = False) -> Claiming:
         """A claiming bound to these steps.
+
+        Args:
+            use_recheck: When True, wire :meth:`recheck_needed`; otherwise use
+                the default predicate so it stays exercised too.
 
         Returns:
             It, with nothing run.
         """
+        if use_recheck:
+            return Claiming(
+                alias="diphtheria",
+                collect=self.collect,
+                fill=self.fill,
+                queued=self.queued,
+                start_unreported=self.start_unreported,
+                closed=self.closed,
+                recheck_needed=self.recheck_needed,
+            )
         return Claiming(
             alias="diphtheria",
             collect=self.collect,
@@ -343,6 +381,135 @@ class TestClaiming:
 
         assert raised.value is malformed
 
+    def test_rechecks_after_recheck_polls_when_transient_gate_holds_matching_work(self) -> None:
+        """MCPs board task f753b495: when a node hold or owner reservation
+        clears without an arrival or settle, the serve re-runs fill after
+        RECHECK_POLLS unchanged polls instead of waiting for the next boundary."""
+        assert RECHECK_POLLS == 2
+        steps = Recorded(
+            collects=[None],
+            fills=[None, None, None],
+            listings=[frozenset({JOB}), frozenset({JOB}), frozenset({JOB}), frozenset({JOB})],
+            rechecks=[True, True, False],
+        )
+        claiming = steps.claiming(use_recheck=True)
+
+        claiming.passes(fill=True)
+        claiming.poll()  # arrival -> fill
+        claiming.poll()  # unchanged poll 1 -> wait
+        claiming.poll()  # unchanged poll 2 -> recheck fill
+        claiming.poll()  # unchanged poll 3, recheck False -> reset, no fill
+
+        assert steps.calls == [
+            "collect",
+            "fill",
+            "queued",
+            "fill",
+            "queued",
+            "queued",
+            "fill",
+            "queued",
+        ]
+        assert claiming.fills == 3
+
+    def test_unanswered_recheck_fill_recovers_on_the_next_poll(self) -> None:
+        steps = Recorded(
+            collects=[None, None],
+            fills=[None, None, _silent(), None],
+            listings=[frozenset({JOB}), frozenset({JOB}), frozenset({JOB})],
+            rechecks=[True, True],
+        )
+        claiming = steps.claiming(use_recheck=True)
+
+        claiming.passes(fill=True)
+        claiming.poll()  # arrival -> fill
+        claiming.poll()  # unchanged poll 1 -> wait
+        claiming.poll()  # unchanged poll 2 -> recheck fill unanswered
+        recovering_after_recheck = claiming.recovering
+        claiming.poll()  # recovery runs collect + fill
+
+        assert recovering_after_recheck is True
+        assert claiming.recovering is False
+        assert steps.calls == [
+            "collect",
+            "fill",
+            "queued",
+            "fill",
+            "queued",
+            "queued",
+            "fill",
+            "collect",
+            "fill",
+        ]
+
+
+def _ready(*, fits: tuple[str, ...], tags: frozenset[NodeTag]) -> Ready:
+    """Minimal ready state for testing :func:`needs_recheck` and :class:`QueueWatch`."""
+    return Ready(
+        state=idle_state(shipped_workspace()["nodes"]["lavender"]),
+        tags=tags,
+        fits=fits,
+        widths=(),
+    )
+
+
+class TestNeedsRecheckAndQueueWatch:
+    def test_needs_recheck_is_true_when_last_fill_was_blocked_or_job_fits_node(self) -> None:
+        linux_job = decode_job(queue_job(project=DEMO_PROJECT, requiredTags=["linux"]), answer="")
+        gpu_job = decode_job(
+            queue_job(project=DEMO_PROJECT, requiredTags=["linux", "gpu"]), answer=""
+        )
+        other_project_job = decode_job(
+            queue_job(project="other/pkg", requiredTags=["linux"]), answer=""
+        )
+        cpu_ready = _ready(fits=(DEMO_PROJECT,), tags=frozenset({NodeTag.LINUX}))
+
+        assert needs_recheck(None, (gpu_job,)) is True
+        assert needs_recheck(cpu_ready, (linux_job,)) is True
+        assert needs_recheck(cpu_ready, (gpu_job,)) is False
+        assert needs_recheck(cpu_ready, (other_project_job,)) is False
+        assert needs_recheck(cpu_ready, ()) is False
+
+    def test_queue_watch_tracks_latest_listing_readiness_and_silence(
+        self, sourced_config: pathlib.Path
+    ) -> None:
+        endpoint = FakeQueue(
+            [
+                dump_json_str(
+                    {
+                        "jobs": [
+                            queue_job(id=JOB, project=DEMO_PROJECT, requiredTags=["linux"]),
+                            queue_job(
+                                id="22222222-2222-4222-8222-222222222222",
+                                requestedNode="loki",
+                                project="other/pkg",
+                                requiredTags=["linux"],
+                            ),
+                        ]
+                    }
+                ),
+            ]
+        )
+        _test_hooks.http_post = endpoint
+        watch = QueueWatch(queue.load_credentials(), alias="lavender")
+
+        assert watch.queued() == frozenset({JOB})
+        assert watch.recheck_needed() is True
+
+        watch.record_ready(_ready(fits=(DEMO_PROJECT,), tags=frozenset({NodeTag.LINUX})))
+        assert watch.recheck_needed() is True
+
+        watch.record_ready(_ready(fits=("other/pkg",), tags=frozenset({NodeTag.LINUX})))
+        assert watch.recheck_needed() is False
+
+        def refused(
+            url: str, *, headers: dict[str, str], body: bytes, timeout_seconds: int
+        ) -> McpHttpResponse:
+            raise ConnectionRefusedError(10061, "refused")
+
+        _test_hooks.http_post = answering(refused)
+        assert watch.queued() is None
+
 
 class TestAServeThroughAQueueOutage:
     def test_claims_on_at_the_first_poll_the_queue_answers_and_serves_to_the_handover(
@@ -372,6 +539,7 @@ class TestAServeThroughAQueueOutage:
                 collect=steps.collect,
                 fill=steps.fill,
                 queued=steps.queued,
+                recheck_needed=steps.recheck_needed,
                 moved=roll.moved,
                 latched=roll.latched,
                 launching=lambda: 0,

@@ -246,6 +246,7 @@ class TestAServeWhoseQueueListingFails:
             collect=collect,
             fill=_fills_nothing,
             queued=_malformed,
+            recheck_needed=lambda: False,
             moved=roll.moved,
             latched=roll.latched,
             launching=_none_launching,

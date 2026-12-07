@@ -210,6 +210,7 @@ class Steps:
             collect=self.collect,
             fill=self.fill,
             queued=self.queued,
+            recheck_needed=lambda: False,
             moved=self.roll.moved,
             latched=self.roll.latched,
             launching=self.launching,

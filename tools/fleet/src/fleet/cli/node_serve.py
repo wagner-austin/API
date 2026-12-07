@@ -150,6 +150,9 @@ class ServeSteps(TypedDict):
         queued: The ids of the queued jobs naming this node or no node, or
             None when the queue did not answer
             (:func:`fleet.cli.node_serve_claim.queued_here`).
+        recheck_needed: Whether waiting jobs could become claimable without an
+            arrival or settle (MCPs board task f753b495), e.g. when a node
+            hold, owner reservation or served-host deploy clears.
         moved: Reads ``refs/fleet/rolled`` and says why the serve claims
             nothing more once it names another commit than the one the
             serve runs, or None (:meth:`fleet.cli.node_roll.RollGuard.moved`).
@@ -171,6 +174,7 @@ class ServeSteps(TypedDict):
     collect: Callable[[], None]
     fill: Callable[[], None]
     queued: Callable[[], frozenset[str] | None]
+    recheck_needed: Callable[[], bool]
     moved: Callable[[], str | None]
     latched: Callable[[], str | None]
     launching: Callable[[], int]
@@ -305,6 +309,7 @@ def serve_loop(
         queued=steps["queued"],
         start_unreported=steps["start_unreported"],
         closed=watch.closed,
+        recheck_needed=steps["recheck_needed"],
     )
     claiming.passes(fill=True)
     fires = 0

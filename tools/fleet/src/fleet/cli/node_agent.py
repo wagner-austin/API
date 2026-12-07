@@ -83,7 +83,7 @@ from __future__ import annotations
 
 import functools
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from board_watch import config as board_config
 from platform_core import cli_args
@@ -109,7 +109,7 @@ from fleet.cli.node_claim import ask_queue
 from fleet.cli.node_collect import collect_pass
 from fleet.cli.node_launch import Launcher
 from fleet.cli.node_prepare import admit
-from fleet.cli.node_ready import ready_state
+from fleet.cli.node_ready import Ready, ready_state
 from fleet.cli.node_roll import RollGuard
 from fleet.cli.node_settle import require_sha
 from fleet.contracts.node import NodeConfig
@@ -125,6 +125,10 @@ RECOVER_MEMORY_FLAG = "--recover-memory"
 _FLAGS = (_config.CONFIG_FLAG, _config.RECORDS_FLAG, NODE_FLAG, RECOVER_MEMORY_FLAG)
 
 
+def _ignore_ready(_ready: Ready | None) -> None:
+    """Default readiness sink for direct claim_pass and fill_pass callers."""
+
+
 def claim_pass(
     loaded: _config.LoadedWorkspace,
     credentials: McpCredentials,
@@ -134,6 +138,7 @@ def claim_pass(
     node: NodeConfig,
     launcher: Launcher,
     roll: RollGuard,
+    on_ready: Callable[[Ready | None], None] = _ignore_ready,
 ) -> str | None:
     """Take one job for this node and hand its launch off, or report why it could not.
 
@@ -149,6 +154,9 @@ def claim_pass(
         roll: Whether ``refs/fleet/rolled`` still names the commit this
             serve runs, read just before the queue is asked and again
             just after it hands over a job (:mod:`fleet.cli.node_roll`).
+        on_ready: Sink for this attempt's readiness outcome, used by a serve
+            to decide whether unchanged queued jobs merit a periodic recheck
+            (MCPs board task f753b495).
 
     THE NODE IS ASKED BEFORE THE QUEUE IS. A runner that claimed first and
     probed second took the oldest job off the lane and refused it while a
@@ -195,7 +203,14 @@ def claim_pass(
     runner = names.node_runner_label(alias)
     with host_claims.claim_turn(loaded.host_claims, alias=alias, runner=runner):
         return _claim_in_turn(
-            loaded, credentials, identity, alias=alias, node=node, launcher=launcher, roll=roll
+            loaded,
+            credentials,
+            identity,
+            alias=alias,
+            node=node,
+            launcher=launcher,
+            roll=roll,
+            on_ready=on_ready,
         )
 
 
@@ -208,6 +223,7 @@ def _claim_in_turn(
     node: NodeConfig,
     launcher: Launcher,
     roll: RollGuard,
+    on_ready: Callable[[Ready | None], None],
 ) -> str | None:
     """The claim pass's gate and claim, run while this runner holds its host's turn.
 
@@ -226,6 +242,7 @@ def _claim_in_turn(
         node: Its declaration.
         launcher: The serve's launches, which the claimed job's launch joins.
         roll: Whether the ref still names the serve's commit.
+        on_ready: Sink for this attempt's readiness outcome.
 
     Returns:
         As :func:`claim_pass`.
@@ -245,6 +262,7 @@ def _claim_in_turn(
         ),
     )
     ready = gate["ready"]
+    on_ready(ready)
     if ready is None:
         tick_report.record_tick(credentials, gate["tick"], identity=identity)
         return None
@@ -261,6 +279,7 @@ def _claim_in_turn(
         return None
     gap = node_served.claimed_gap(loaded, alias=alias, node=node, job=job)
     if gap is not None:
+        on_ready(None)
         node_served.give_back(credentials, job, identity, alias=alias, gap=gap)
         return None
     sha = require_sha(job)
@@ -287,6 +306,7 @@ def fill_pass(
     node: NodeConfig,
     launcher: Launcher,
     roll: RollGuard,
+    on_ready: Callable[[Ready | None], None] = _ignore_ready,
 ) -> tuple[str, ...]:
     """Claim and launch until this node has no room or the lane nothing it fits.
 
@@ -317,6 +337,7 @@ def fill_pass(
         launcher: The serve's launches, which hand each run to the serve's
             watch once its start is reported.
         roll: Whether the ref still names the serve's commit.
+        on_ready: Sink for each claim attempt's readiness outcome.
 
     Returns:
         The job ids this pass claimed and handed to a launch, in order.
@@ -329,7 +350,14 @@ def fill_pass(
     launched: list[str] = []
     while (
         job_id := claim_pass(
-            loaded, credentials, identity, alias=alias, node=node, launcher=launcher, roll=roll
+            loaded,
+            credentials,
+            identity,
+            alias=alias,
+            node=node,
+            launcher=launcher,
+            roll=roll,
+            on_ready=on_ready,
         )
     ) is not None:
         launched.append(job_id)
@@ -419,6 +447,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     roll = RollGuard(runs=runs, rolled=lambda: rolled.rolled_state(loaded.directory))
 
+    queue_watch = node_serve_claim.QueueWatch(credentials, alias=alias)
+
     def collect() -> None:
         collect_pass(
             loaded,
@@ -434,11 +464,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     def fill() -> None:
         node_models.models_pass(credentials, identity, alias=alias, node=node)
         fill_pass(
-            loaded, credentials, identity, alias=alias, node=node, launcher=launcher, roll=roll
+            loaded,
+            credentials,
+            identity,
+            alias=alias,
+            node=node,
+            launcher=launcher,
+            roll=roll,
+            on_ready=queue_watch.record_ready,
         )
-
-    def queued() -> frozenset[str] | None:
-        return node_serve_claim.queued_here(credentials, alias=alias)
 
     def launching() -> int:
         return launcher.launching()["load"]["runs"]
@@ -453,7 +487,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             steps=node_serve.ServeSteps(
                 collect=collect,
                 fill=fill,
-                queued=queued,
+                queued=queue_watch.queued,
+                recheck_needed=queue_watch.recheck_needed,
                 moved=roll.moved,
                 latched=roll.latched,
                 launching=launching,
