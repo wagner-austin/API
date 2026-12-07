@@ -80,8 +80,8 @@ def test_job_context_publishes_completion_and_failure() -> None:
     redis = FakeRedis()
     ctx: JobContext = make_job_context(
         redis=redis,
-        domain=JobDomain.TRANSCRIPT,
-        events_channel="transcript:events",
+        domain=JobDomain.TRAINER,
+        events_channel="trainer:events",
         job_id="job-2",
         user_id=11,
         queue_name="queue-y",
