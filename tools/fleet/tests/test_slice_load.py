@@ -14,6 +14,8 @@ import pathlib
 import subprocess
 import time
 
+import pytest
+
 from fleet.contracts.check_unit import DISPATCH_SLICE_NAME
 from fleet.contracts.runner_slice import CI_SLICE_NAME
 from fleet.core import verdict
@@ -32,10 +34,14 @@ from fleet.core.slice_load import (
     PressureCgroup,
     pressure_line,
     pressure_none_line,
+    pressure_state_path,
+    pressure_stopped_path,
     read_run_pressure,
     read_slice_load,
+    sh_pressure_start_lines,
     sh_slice_load_end_lines,
     sh_slice_load_start_lines,
+    sh_stop_pressure_lines,
     slice_gone_line,
     slice_none_line,
 )
@@ -437,3 +443,78 @@ class TestTheReading:
             "containers=400000/100000,max/100000 "
             f"results=lavender:/home/corvis/fleet/stage/logs/{RUN}.results"
         )
+
+
+class TestStoppedRunPressure:
+    @pytest.mark.parametrize("lane", [False, True])
+    def test_stop_pressure_uses_the_same_renderer_for_check_and_lane_cgroups(
+        self, tmp_path: pathlib.Path, lane: bool
+    ) -> None:
+        root = tmp_path / "cgroup"
+        tools = tmp_path / "bin"
+        tools.mkdir()
+        (tools / "systemctl").write_text(SYSTEMCTL, encoding="utf-8")
+        (tools / "systemctl").chmod(0o755)
+        if lane:
+            pressure_of, directory = EXEC_LANE_CGROUP, LANE_MANAGER.removeprefix("/")
+        else:
+            pressure_of, directory = _check_cgroup(tmp_path, root)
+        cgroup = root / directory
+        cgroup.mkdir(parents=True)
+        for resource, start_us in (("cpu", 2_000_000), ("io", 500_000), ("memory", 0)):
+            (cgroup / f"{resource}.pressure").write_text(_psi(start_us), encoding="utf-8")
+
+        state = pressure_state_path(str(tmp_path))
+        stopped = pressure_stopped_path(str(tmp_path))
+        start_script = "\n".join(
+            [
+                f"PATH='{tools}':\"$PATH\"",
+                "exec_uid=1001",
+                *sh_pressure_start_lines(str(root), pressure_of, state_file=state),
+            ]
+        )
+        subprocess.run(["sh", "-eu", "-c", start_script], check=True, timeout=15)
+
+        for resource, end_us in (("cpu", 9_000_000), ("io", 3_500_000), ("memory", 1_000_000)):
+            (cgroup / f"{resource}.pressure").write_text(_psi(end_us), encoding="utf-8")
+
+        stop_script = "\n".join(
+            sh_stop_pressure_lines(
+                state_file=state,
+                output=stopped,
+                cgroups=(CHECK_CGROUP, EXEC_LANE_CGROUP),
+            )
+        )
+        subprocess.run(["sh", "-eu", "-c", stop_script], check=True, timeout=15)
+
+        printed = pathlib.Path(stopped).read_text(encoding="utf-8")
+        prefix = "lane" if lane else "check"
+        assert read_run_pressure(printed, (CHECK_CGROUP, EXEC_LANE_CGROUP)) == (
+            f"{prefix}:7s-cpu/3s-io/1s-memory"
+        )
+
+    def test_stop_pressure_handles_missing_psi_and_absent_state_file(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        state = pressure_state_path(str(tmp_path))
+        stopped = pressure_stopped_path(str(tmp_path))
+        stop_script = "\n".join(
+            sh_stop_pressure_lines(
+                state_file=state,
+                output=stopped,
+                cgroups=(CHECK_CGROUP, EXEC_LANE_CGROUP),
+            )
+        )
+        subprocess.run(["sh", "-eu", "-c", stop_script], check=True, timeout=15)
+        assert not pathlib.Path(stopped).exists()
+
+        root = tmp_path / "cgroup"
+        pressure_of, directory = _check_cgroup(tmp_path, root)
+        (root / directory).mkdir(parents=True)
+        start_script = "\n".join(
+            sh_slice_load_start_lines((), str(root), pressure_of, state_file=state)
+        )
+        subprocess.run(["sh", "-eu", "-c", start_script], check=True, timeout=15)
+        subprocess.run(["sh", "-eu", "-c", stop_script], check=True, timeout=15)
+        printed = pathlib.Path(stopped).read_text(encoding="utf-8")
+        assert read_run_pressure(printed, (CHECK_CGROUP, EXEC_LANE_CGROUP)) == "check:none"

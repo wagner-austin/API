@@ -30,6 +30,7 @@ definition, starts a fresh set of names.
 from __future__ import annotations
 
 import re
+import shlex
 from typing import Final
 
 #: A step's line that is neither its end nor timed output: its number and
@@ -56,6 +57,55 @@ TITLE_WORDS: Final = 3
 
 #: How many of the slowest steps a verdict names.
 SLOWEST_STEPS: Final = 3
+
+#: Relative path of execution-deploy's early prebuild account inside a checkout.
+PREBUILD_LOG_RELATIVE: Final = ".disposable-runs/prebuild.log"
+
+#: Pointer file beside a run naming an isolated build's prebuild account path.
+PREBUILD_POINTER_NAME: Final = "lane-prebuild-path.txt"
+
+#: POSIX awk program keeping BuildKit step titles and DONE lines from prebuild.log.
+PREBUILD_STEPS_AWK: Final = r"/^#[0-9]+ / && $2 !~ /^[0-9]+\.[0-9]+$/ { print }"
+
+
+def prebuild_pointer_path(target: str) -> str:
+    """Name the pointer file recording an isolated run's prebuild account path.
+
+    Args:
+        target: The run's absolute remote directory.
+
+    Returns:
+        ``<target>/lane-prebuild-path.txt``.
+    """
+    return f"{target}/{PREBUILD_POINTER_NAME}"
+
+
+def sh_stop_prebuild_steps_lines(*, target: str, exec_user: str) -> list[str]:
+    """Print BuildKit step lines from a budget-stopped run's prebuild account.
+
+    Read during the tail pass before retire removes the stage, so
+    :func:`read_build_steps` reports ``steps=`` for a budget-stopped
+    execution-deploy check without adding any second parser (MCPs board task
+    92ddf3a9).
+
+    Args:
+        target: The run's absolute remote directory.
+        exec_user: The isolated docker build account (``execdocker``).
+
+    Returns:
+        The ``sh`` lines; prints nothing when no prebuild account exists.
+    """
+    pointer = shlex.quote(prebuild_pointer_path(target))
+    direct = shlex.quote(f"{target}/{PREBUILD_LOG_RELATIVE}")
+    awk = shlex.quote(PREBUILD_STEPS_AWK)
+    return [
+        f"if [ -f {pointer} ]; then "
+        f'prebuild_log="$(cat {pointer})"; '
+        f'if [ -n "$prebuild_log" ] && sudo -n -u {exec_user} test -f "$prebuild_log"; then '
+        f'sudo -n -u {exec_user} awk {awk} "$prebuild_log"; fi; '
+        f"elif [ -f {direct} ]; then "
+        f"awk {awk} {direct}; fi"
+    ]
 
 
 def _kept(word: str) -> str:
@@ -128,11 +178,16 @@ def read_build_steps(tail: str) -> str:
 
 __all__ = [
     "BUILD_START",
+    "PREBUILD_LOG_RELATIVE",
+    "PREBUILD_POINTER_NAME",
+    "PREBUILD_STEPS_AWK",
     "SLOWEST_STEPS",
     "STAGE_TITLE",
     "STEP_DONE",
     "STEP_TITLE",
     "TITLE_WORDS",
     "WORD_KEPT",
+    "prebuild_pointer_path",
     "read_build_steps",
+    "sh_stop_prebuild_steps_lines",
 ]

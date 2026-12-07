@@ -64,6 +64,7 @@ from fleet.contracts.release_artifact import ReleaseArtifact
 from fleet.contracts.source import InstallStep
 from fleet.core import names
 from fleet.core.agent_label import AGENT_LABEL_VARIABLE
+from fleet.core.build_steps import PREBUILD_LOG_RELATIVE, prebuild_pointer_path
 from fleet.core.check_results import sh_isolated_results_lines
 from fleet.core.container_cpu import sh_container_cpu_lines
 from fleet.core.names import (
@@ -81,6 +82,8 @@ from fleet.core.slice_load import (
     CGROUP_ROOT,
     MEASURED_SLICES,
     PressureCgroup,
+    pressure_state_path,
+    sh_pressure_start_lines,
     sh_slice_load_end_lines,
     sh_slice_load_start_lines,
 )
@@ -227,6 +230,13 @@ def isolated_build_lines(
         'sh -eu -c "$1"',
         "}",
         "status=0",
+        (
+            f"printf '%s\\n' \"$exec_root/{PREBUILD_LOG_RELATIVE}\""
+            f" > '{prebuild_pointer_path(target)}'"
+        ),
+        *sh_pressure_start_lines(
+            CGROUP_ROOT, EXEC_LANE_CGROUP, state_file=pressure_state_path(target)
+        ),
     ]
     for step in install:
         command = " ".join(step["argv"])
@@ -244,7 +254,11 @@ def isolated_build_lines(
         lines.append("fi")
     recipe = names.recipe_directory("$exec_root", path)
     shared = f"flock --shared '{EXEC_LANE_LOCK}'"
-    lines.extend(sh_slice_load_start_lines(MEASURED_SLICES, CGROUP_ROOT, EXEC_LANE_CGROUP))
+    lines.extend(
+        sh_slice_load_start_lines(
+            MEASURED_SLICES, CGROUP_ROOT, EXEC_LANE_CGROUP, state_file=pressure_state_path(target)
+        )
+    )
     lines.extend(
         sh_phase_lines(
             phase=MAKE_TARGET,

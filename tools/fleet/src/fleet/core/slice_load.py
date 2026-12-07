@@ -112,6 +112,36 @@ OWN_CGROUP: Final = "/proc/self/cgroup"
 #: The shell variable holding the measured cgroup's directory.
 PRESSURE_CGROUP: Final = "pressure_cgroup"
 
+#: The file beside the run keeping the pressure start readings for a budget stop.
+PRESSURE_STATE_NAME: Final = "lane-pressure.txt"
+
+#: The file beside the run keeping the pressure line captured during a budget stop.
+PRESSURE_STOPPED_NAME: Final = "lane-pressure-stopped.txt"
+
+
+def pressure_state_path(target: str) -> str:
+    """Name the start-of-run pressure record beside the build's transcript.
+
+    Args:
+        target: The run's absolute remote directory.
+
+    Returns:
+        ``<target>/lane-pressure.txt``.
+    """
+    return f"{target}/{PRESSURE_STATE_NAME}"
+
+
+def pressure_stopped_path(target: str) -> str:
+    """Name the pressure line captured during a budget stop before the cgroup goes.
+
+    Args:
+        target: The run's absolute remote directory.
+
+    Returns:
+        ``<target>/lane-pressure-stopped.txt``.
+    """
+    return f"{target}/{PRESSURE_STOPPED_NAME}"
+
 
 class PressureCgroup(TypedDict):
     """The cgroup whose pressure stalls a build reads.
@@ -308,8 +338,85 @@ def _counter(cpu_stat: str, key: str) -> str:
     return f"awk '$1 == \"{key}\" {{ print $2 }}' '{cpu_stat}'"
 
 
+def _pressure_state_write_line(state_file: str, measured: PressureCgroup) -> str:
+    """The ``sh`` line that records the pressure baseline for a budget stop.
+
+    Args:
+        state_file: Where the single pipe-delimited record is written.
+        measured: The cgroup whose baseline was read.
+
+    Returns:
+        The ``printf`` line writing field, clock, starting microsecond totals
+        and cgroup directory.
+    """
+    return (
+        f"printf '%s|%s|%s|%s|%s|%s\\n' '{measured['field']}' "
+        f'"${CLOCK_STARTED}" "$pressure_cpu_started" "$pressure_io_started" '
+        f'"$pressure_memory_started" "${PRESSURE_CGROUP}" > \'{state_file}\''
+    )
+
+
+def sh_pressure_start_lines(
+    cgroup_root: str, pressure_of: PressureCgroup, *, state_file: str
+) -> list[str]:
+    """Record the measured cgroup's starting pressure baseline beside the run.
+
+    Run before install steps so a check stopped during preparation still
+    reports its cgroup's stalls up to the stop (MCPs board task 92ddf3a9).
+
+    Args:
+        cgroup_root: :data:`CGROUP_ROOT` on a node.
+        pressure_of: The cgroup whose stalls are read.
+        state_file: :func:`pressure_state_path` for this run.
+
+    Returns:
+        The ``sh`` lines capturing the baseline and writing ``state_file``.
+    """
+    return [
+        *_pressure_start_lines(cgroup_root, pressure_of),
+        f'{CLOCK_STARTED}="$(date +%s)"',
+        _pressure_state_write_line(state_file, pressure_of),
+    ]
+
+
+def sh_stop_pressure_lines(
+    *, state_file: str, output: str, cgroups: tuple[PressureCgroup, ...]
+) -> list[str]:
+    """Render the measured cgroup's stall seconds during a budget stop.
+
+    Uses :func:`_pressure_end_lines`, the same renderer finished runs call,
+    reading from the live cgroup before the stop removes it (MCPs board task
+    92ddf3a9).
+
+    Args:
+        state_file: :func:`pressure_state_path` written at run start.
+        output: :func:`pressure_stopped_path` where the rendered line is kept.
+        cgroups: Every cgroup a build may have recorded in ``state_file``.
+
+    Returns:
+        The ``sh`` lines; a missing or unreadable ``state_file`` writes nothing.
+    """
+    lines = [
+        f"if [ -f '{state_file}' ] && IFS='|' read -r pressure_field {CLOCK_STARTED} "
+        f"pressure_cpu_started pressure_io_started pressure_memory_started {PRESSURE_CGROUP} "
+        f"< '{state_file}'; then",
+        f"  : > '{output}'",
+        '  case "$pressure_field" in',
+    ]
+    for measured in cgroups:
+        lines.append(f"    '{measured['field']}')")
+        lines.extend(f"      {line}" for line in _pressure_end_lines(output, measured))
+        lines.append("      ;;")
+    lines.extend(["  esac", "fi"])
+    return lines
+
+
 def sh_slice_load_start_lines(
-    slices: tuple[MeasuredSlice, ...], cgroup_root: str, pressure_of: PressureCgroup
+    slices: tuple[MeasuredSlice, ...],
+    cgroup_root: str,
+    pressure_of: PressureCgroup,
+    *,
+    state_file: str | None = None,
 ) -> list[str]:
     """The ``sh`` lines that note each slice's CPU time, the measured stalls and the clock.
 
@@ -321,6 +428,8 @@ def sh_slice_load_start_lines(
         cgroup_root: :data:`CGROUP_ROOT` on a node.
         pressure_of: The cgroup whose stalls are read, :data:`CHECK_CGROUP`
             for a build whose work runs in its own unit.
+        state_file: Optional :func:`pressure_state_path` to record the
+            baseline beside the run for a budget stop.
 
     Returns:
         The lines; ``<field>_<counter>_started`` is empty on a host without the slice.
@@ -335,6 +444,8 @@ def sh_slice_load_start_lines(
                 f"else {started}=''; fi"
             )
     lines.append(f'{CLOCK_STARTED}="$(date +%s)"')
+    if state_file is not None:
+        lines.append(_pressure_state_write_line(state_file, pressure_of))
     return lines
 
 
@@ -455,16 +566,22 @@ __all__ = [
     "PRESSURES",
     "PRESSURE_CGROUP",
     "PRESSURE_MARKER",
+    "PRESSURE_STATE_NAME",
+    "PRESSURE_STOPPED_NAME",
     "SLICE_COUNTERS",
     "SLICE_LOAD_MARKER",
     "MeasuredSlice",
     "PressureCgroup",
     "pressure_line",
     "pressure_none_line",
+    "pressure_state_path",
+    "pressure_stopped_path",
     "read_run_pressure",
     "read_slice_load",
+    "sh_pressure_start_lines",
     "sh_slice_load_end_lines",
     "sh_slice_load_start_lines",
+    "sh_stop_pressure_lines",
     "slice_gone_line",
     "slice_none_line",
     "slice_used_line",

@@ -13,13 +13,36 @@ import pytest
 
 from fleet.contracts.check_unit import CHECK_UNIT_HELPER
 from fleet.core import _test_hooks, names
+from fleet.core.build_steps import PREBUILD_LOG_RELATIVE, read_build_steps
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION
 from fleet.core.lane_budget import receipt_path, stopping_script, timeout_path
+from fleet.core.linux_isolated_build import EXEC_LANE_CGROUP
 from fleet.core.linux_unit_end import unit_end_script
 from fleet.core.phase_markers import sh_phase_lines
 from fleet.core.run_registry import log_tail_script
 from fleet.core.run_summary import STOP_PHASES_MARKER, UNREAD, phase_seconds, read_run_summary
-from fleet.core.verdict import LOG_TAIL_LINES
+from fleet.core.slice_load import (
+    CGROUP_ROOT,
+    CHECK_CGROUP,
+    MEASURED_SLICES,
+    pressure_state_path,
+    pressure_stopped_path,
+    read_run_pressure,
+    sh_slice_load_start_lines,
+)
+from fleet.core.verdict import ANSI, LOG_TAIL_LINES
+
+#: BuildKit --progress plain excerpt written to prebuild.log during a stopped run.
+PREBUILD_STEPS_LOG = (
+    "#1 [internal] load build definition from Dockerfile\n"
+    "#1 DONE 0.1s\n"
+    "#20 [runtime-base 5/9] RUN pip install --no-cache-dir -r requirements.txt\n"
+    "#20 12.34 Collecting packages\n"
+    "#20 DONE 33.0s\n"
+    "#25 exporting to image\n"
+    "#25 exporting layers 52.1s done\n"
+    "#25 DONE 65.7s\n"
+)
 
 #: Fleet job 0bd525e6's store lines, verbatim from lines 7 and 39 of
 #: pendragon:/home/corvis/fleet/stage/logs/MCPs-execution-deploy-pendragon-1796425498.log,
@@ -74,12 +97,22 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         encoding="utf-8",
     )
     build = tmp_path / "build.sh"
+    if timeout:
+        prebuild_log = tmp_path / PREBUILD_LOG_RELATIVE
+        prebuild_log.parent.mkdir(parents=True, exist_ok=True)
+        prebuild_log.write_text(PREBUILD_STEPS_LOG, encoding="utf-8")
     build.write_text(
         "\n".join(
             [
                 "set -eu",
                 *sh_phase_lines(phase="install", command="sleep 0.1", log=log),
                 *([f"printf '%s\\n' {shlex.quote(STORE_LINES)} >> '{log}'"] if timeout else []),
+                *sh_slice_load_start_lines(
+                    MEASURED_SLICES,
+                    CGROUP_ROOT,
+                    CHECK_CGROUP,
+                    state_file=pressure_state_path(target),
+                ),
                 *(["trap '' TERM"] if timeout else []),
                 *sh_phase_lines(
                     phase="check", command=f"sh '{suite}'" if timeout else "sleep 0.1", log=log
@@ -177,8 +210,16 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         assert [entry["phase"] for entry in phases] == ["install", "check"]
         assert [phases[0]["seconds"]] == [int(seconds) for seconds in installed]
         assert abs(phases[0]["seconds"] + phases[1]["seconds"] - elapsed) <= 1
+        # A1: ExecStop captured cgroup pressure stalls before the unit cgroup went.
+        stalls = read_run_pressure(transcript, (CHECK_CGROUP, EXEC_LANE_CGROUP))
+        assert re.sub(r"\d+", "N", stalls) == "check:Ns-cpu/Ns-io/Ns-memory", stalls
+        # A2: tail_line read prebuild.log before retire removed the stage.
+        assert read_build_steps(ANSI.sub("", transcript)) == (
+            "exporting-to-image:66s,runtime-base-5/9-RUN-pip:33s,internal-load-build:0s"
+        )
     else:
         assert not Path(timeout_path(target)).exists()
+        assert not Path(pressure_stopped_path(target)).exists()
         # A run that ended normally gains no line from its stop, so its
         # phases are read from its own summary line exactly as before.
         written = Path(log).read_text(encoding="utf-8").splitlines()

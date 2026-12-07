@@ -9,7 +9,15 @@ resumes, and the export reports its progress under its own number.
 
 from __future__ import annotations
 
-from fleet.core.build_steps import read_build_steps
+import pathlib
+import subprocess
+
+from fleet.core.build_steps import (
+    PREBUILD_LOG_RELATIVE,
+    prebuild_pointer_path,
+    read_build_steps,
+    sh_stop_prebuild_steps_lines,
+)
 
 BUILD_DEFINITION = "#1 [internal] load build definition from Dockerfile\n"
 
@@ -79,3 +87,70 @@ def test_a_tie_is_broken_by_name() -> None:
 def test_a_tail_with_no_timed_step_is_unread() -> None:
     assert read_build_steps("#11 [runtime-base 3/9] RUN addgroup\n#11 CACHED\n") == "unread"
     assert read_build_steps("8 passed in 31.02s\n") == "unread"
+
+
+def test_stop_prebuild_steps_reads_direct_isolated_and_absent_accounts(
+    tmp_path: pathlib.Path,
+) -> None:
+    target = tmp_path / "run"
+    target.mkdir()
+    script = "; ".join(sh_stop_prebuild_steps_lines(target=str(target), exec_user="execdocker"))
+
+    # Absent prebuild account prints nothing.
+    empty = subprocess.run(
+        ["sh", "-eu", "-c", script], capture_output=True, text=True, check=True, timeout=10
+    )
+    assert empty.stdout == ""
+
+    # Direct prebuild.log keeps BuildKit titles and DONE lines and drops timed output noise.
+    direct = target / PREBUILD_LOG_RELATIVE
+    direct.parent.mkdir(parents=True)
+    direct.write_text(
+        "#1 [internal] load build definition from Dockerfile\n"
+        "#1 DONE 0.1s\n"
+        "#12 [builder 3/5] RUN npm ci\n"
+        "#12 4.56 added 500 packages\n"
+        "#12 DONE 42.4s\n",
+        encoding="utf-8",
+    )
+    direct_out = subprocess.run(
+        ["sh", "-eu", "-c", script], capture_output=True, text=True, check=True, timeout=10
+    )
+    assert "#12 4.56" not in direct_out.stdout
+    assert read_build_steps(direct_out.stdout) == "builder-3/5-RUN-npm:42s,internal-load-build:0s"
+
+    # Isolated pointer reads via sudo -n -u execdocker when present and prints nothing when absent.
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    sudo = tools / "sudo"
+    sudo.write_text(
+        "#!/bin/sh\n"
+        'if [ "$1" = "-n" ] && [ "$2" = "-u" ] && [ "$3" = "execdocker" ]; then\n'
+        "  shift 3\n"
+        '  exec "$@"\n'
+        "fi\n"
+        "exit 99\n",
+        encoding="utf-8",
+    )
+    sudo.chmod(0o755)
+    isolated = tmp_path / "execdocker-stage" / "prebuild.log"
+    pathlib.Path(prebuild_pointer_path(str(target))).write_text(f"{isolated}\n", encoding="utf-8")
+    iso_script = f'PATH="{tools}:$PATH"\n{script}'
+
+    missing_iso = subprocess.run(
+        ["sh", "-eu", "-c", iso_script], capture_output=True, text=True, check=True, timeout=10
+    )
+    assert missing_iso.stdout == ""
+
+    isolated.parent.mkdir(parents=True)
+    isolated.write_text(
+        "#1 [internal] load build definition from Dockerfile\n"
+        "#1 DONE 0.1s\n"
+        "#25 exporting to image\n"
+        "#25 DONE 65.7s\n",
+        encoding="utf-8",
+    )
+    iso_out = subprocess.run(
+        ["sh", "-eu", "-c", iso_script], capture_output=True, text=True, check=True, timeout=10
+    )
+    assert read_build_steps(iso_out.stdout) == "exporting-to-image:66s,internal-load-build:0s"

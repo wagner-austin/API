@@ -76,6 +76,8 @@ from fleet.core.slice_load import (
     CGROUP_ROOT,
     CHECK_CGROUP,
     MEASURED_SLICES,
+    pressure_state_path,
+    sh_pressure_start_lines,
     sh_slice_load_end_lines,
     sh_slice_load_start_lines,
 )
@@ -418,6 +420,7 @@ def build_script(
         f"{REGISTRY_VARIABLE}='{names.registry_directory(target)}'",
         f"export {' '.join(BUILD_EXPORTS)}",
         f"cd '{target}'",
+        *sh_pressure_start_lines(CGROUP_ROOT, CHECK_CGROUP, state_file=pressure_state_path(target)),
     ]
     before, inside = install_order(install, shared_venv=shared_venv)
     for step in before:
@@ -430,7 +433,11 @@ def build_script(
             lines.extend(_install_step_lines(step, log=log, written=written, in_venv=True))
         command = closes_lock(command)
     lines.append(f"cd '{recipe}'")
-    lines.extend(sh_slice_load_start_lines(MEASURED_SLICES, CGROUP_ROOT, CHECK_CGROUP))
+    lines.extend(
+        sh_slice_load_start_lines(
+            MEASURED_SLICES, CGROUP_ROOT, CHECK_CGROUP, state_file=pressure_state_path(target)
+        )
+    )
     lines.extend(sh_phase_lines(phase=MAKE_TARGET, command=command, log=log))
     lines.extend(sh_slice_load_end_lines(MEASURED_SLICES, log, CHECK_CGROUP))
     lines.extend(sh_vm_test_lines(log))

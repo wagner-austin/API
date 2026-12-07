@@ -16,7 +16,15 @@ from maketools.check_budget import BUDGET_SECONDS, charged_seconds, exceeds_budg
 from maketools.check_deadline import deadline_line
 
 from fleet.core import names
+from fleet.core.build_steps import sh_stop_prebuild_steps_lines
+from fleet.core.linux_isolated_build import EXEC_LANE_CGROUP, EXEC_USER
 from fleet.core.run_summary import sh_stop_phases_lines
+from fleet.core.slice_load import (
+    CHECK_CGROUP,
+    pressure_state_path,
+    pressure_stopped_path,
+    sh_stop_pressure_lines,
+)
 
 #: The collector's final frame, separate from the recipe's inner verdict.
 MARKER: Final = "FLEET_LANE_BUDGET"
@@ -62,6 +70,14 @@ def stopping_script(*, target: str, unit: str, prologue: str) -> str:
     stopped = shlex.quote(stopped_path(target))
     log = shlex.quote(names.log_path(target))
     notice = shlex.quote(deadline_line(unit))
+    stop_pressure = "\n".join(
+        f"  {line}"
+        for line in sh_stop_pressure_lines(
+            state_file=pressure_state_path(target),
+            output=pressure_stopped_path(target),
+            cgroups=(CHECK_CGROUP, EXEC_LANE_CGROUP),
+        )
+    )
     return (
         f"{prologue}"
         'stopped_at="$(date -u +%s)"\n'
@@ -69,6 +85,7 @@ def stopping_script(*, target: str, unit: str, prologue: str) -> str:
         f"  printf '%s\\n' \"$stopped_at\" > {stopped}\n"
         f"  printf '%s\\n' {notice} >> {log}\n"
         f"  printf '%s\\n' timeout > {timeout}\n"
+        f"{stop_pressure}\n"
         "fi\n"
         f'began="$(systemctl show {quoted_unit} -p ActiveEnterTimestampMonotonic --value)"\n'
         f'ended="$(systemctl show {quoted_unit} -p ActiveExitTimestampMonotonic --value)"\n'
@@ -92,7 +109,14 @@ def tail_line(target: str) -> str:
     """
     receipt = shlex.quote(receipt_path(target))
     stopped = shlex.quote(stopped_path(target))
-    read_stop = "; ".join(sh_stop_phases_lines(log=names.log_path(target), stopped="stopped_at"))
+    stopped_pressure = shlex.quote(pressure_stopped_path(target))
+    read_stop = "; ".join(
+        [
+            *sh_stop_phases_lines(log=names.log_path(target), stopped="stopped_at"),
+            f"if [ -f {stopped_pressure} ]; then cat {stopped_pressure}; fi",
+            *sh_stop_prebuild_steps_lines(target=target, exec_user=EXEC_USER),
+        ]
+    )
     return (
         f"if [ -f {receipt} ]; then "
         f'lane="$(cat {receipt})"; else lane=unavailable; fi; '
