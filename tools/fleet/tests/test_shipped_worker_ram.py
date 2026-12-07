@@ -160,3 +160,39 @@ def test_pendragon_refuses_repo_contracts_beside_embed_api_and_the_deploy_rehear
     )
     verdict = weigh("MCPs/repo-contracts", live)
     assert (verdict["workers"], verdict["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
+
+
+def test_execution_deploy_and_maketools_are_booked_from_their_pendragon_peaks() -> None:
+    """MCPs board task 006cfbc6: post-fix pendragon cgroup memory.peak runs
+    28f3ba85 (5.29 GB at 3 workers) and 01e66b14 (3.73 GB at 7 workers)
+    divided by each project's minimum_workers book 5.4 GB and 3.8 GB (9.2 GB
+    together) instead of 6.6 GB, refusing any third check beside the pair."""
+    projects = shipped_workspace()["projects"]
+    deploy = projects["MCPs/execution-deploy"]
+    maketools = projects["MCPs/packages/maketools"]
+    assert deploy["minimum_workers"] == DEPLOY_WORKERS
+    assert round(deploy["worker_ram_gb"] * deploy["minimum_workers"], 2) == 5.4
+    assert maketools["minimum_workers"] == 4
+    assert round(maketools["worker_ram_gb"] * maketools["minimum_workers"], 2) == 3.8
+
+    # pendragon with 10.8 GB free (11.4 GiB node, 1.5 GB reserved -> 9.3 GB
+    # available) still places maketools beside execution-deploy at 4 workers,
+    # then refuses a third check into memory the pair already holds.
+    node = shipped_workspace()["nodes"]["pendragon"]
+    state = idle_state(node, free_ram_gb=10.8)
+    state["check_cpu_quota"] = PENDRAGON_QUOTA
+    state["live"] = placed(deploy, DEPLOY_WORKERS)
+    pair_verdict = assess(
+        node, state, maketools, node_tags(node) | frozenset(maketools["required_tags"])
+    )
+    assert pair_verdict == {"workers": 4, "code": None, "reason": ""}
+
+    state["live"] = beside(placed(deploy, DEPLOY_WORKERS), placed(maketools, 4))
+    contracts = projects["MCPs/repo-contracts"]
+    third_verdict = assess(
+        node, state, contracts, node_tags(node) | frozenset(contracts["required_tags"])
+    )
+    assert (third_verdict["workers"], third_verdict["code"]) == (
+        0,
+        FleetErrorCode.NODE_OWNER_RESERVED,
+    )
