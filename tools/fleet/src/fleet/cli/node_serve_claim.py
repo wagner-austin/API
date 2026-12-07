@@ -52,9 +52,7 @@ def _never_recheck() -> bool:
     return False
 
 
-def queued_jobs_here(
-    credentials: McpCredentials, *, alias: str
-) -> tuple[DispatchJob, ...] | None:
+def queued_jobs_here(credentials: McpCredentials, *, alias: str) -> tuple[DispatchJob, ...] | None:
     """The queued jobs a serve watches for: those naming this node or no node.
 
     Tags are not filtered here: a job whose tags this runner lacks starts one
