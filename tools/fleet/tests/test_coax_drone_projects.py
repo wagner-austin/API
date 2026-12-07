@@ -44,7 +44,12 @@ def test_the_full_check_bootstraps_pinned_freecad_and_stages_shared_python() -> 
 
     assert project["required_tags"] == (NodeTag.LINUX,)
     assert project["node"] is None
-    assert project["minimum_workers"] == 2
+    # Fewer than five workers cannot finish inside the 300 s budget (MCPs board
+    # task d3e5e7b1): on 2026-12-06 the focused suite alone took 246 and 255 s
+    # at three workers (fleet jobs 74eb483d, 82bbe19e) and 222 s at four
+    # (05aff3b7), before a replay phase of about 120 s, and the one pass that
+    # day was at five (28bda301, 299 s).
+    assert project["minimum_workers"] == 5
     assert project["worker_ram_gb"] == 2.0
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/coax-drone.git",

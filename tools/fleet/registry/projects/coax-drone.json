@@ -1,6 +1,6 @@
 {
   "worker_ram_gb": 2.0,
-  "minimum_workers": 2,
+  "minimum_workers": 5,
   "expected_minutes": 135,
   "required_tags": ["linux"],
   "source": {

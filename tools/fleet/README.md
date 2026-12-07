@@ -1643,6 +1643,13 @@ coax-drone 4484f0c on loki, 60 tests in 209 s at one worker.
 The repository's root check, which needs FreeCAD's kernel, is the separate
 project `coax-drone` (06e04ed3f): its install step bootstraps the pinned
 FreeCAD environment and it stages MCPs beside the export as a companion.
+It declares a minimum of five workers (MCPs board task d3e5e7b1) because its
+check has a 300 s budget and nothing narrower has fitted it: on 2026-12-06 the
+focused suite alone took 246 and 255 s at three workers on sedona (fleet jobs
+74eb483d and 82bbe19e) and 222 s at four on colossus (05aff3b7), with a
+replay phase of about 120 s still to run, and the one pass that day was at
+five on sedona (28bda301, 299 s). A node that affords fewer refuses the job
+instead of starting a run its budget ends.
 
 **`fairy/art`** (MCPs board task 5211b20a, 2026-11-23) is the fairy
 repository's art pipeline, the Python package that turns Gemini's 21:9
