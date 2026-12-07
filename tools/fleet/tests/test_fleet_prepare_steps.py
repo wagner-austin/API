@@ -109,8 +109,10 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # gateway and voice-call (MCPs board task ed6b7418; test_retired_projects
     # names each). 78 while MCPs/public-data-mcp registers alongside
     # scholarly-mcp and mediawiki-mcp before their retirement (MCPs board
-    # task 3721bb21).
-    assert len(prepared) == 78
+    # task 3721bb21). 81 since MCPs/packages/ci-contracts, compose-contracts,
+    # and docs-contracts split out of MCPs/repo-contracts (MCPs board task
+    # 8c7d2b3c).
+    assert len(prepared) == 81
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(

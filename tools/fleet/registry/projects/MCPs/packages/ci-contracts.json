@@ -1,0 +1,38 @@
+{
+  "worker_ram_gb": 0.5,
+  "minimum_workers": 3,
+  "worker_cores": 2,
+  "worker_cores_measurement": "Lifted from MCPs/repo-contracts (board task 8c7d2b3c): fleet job bc04bdff on sedona (2026-12-07) measured 488.3 of repo-contracts' 507.0 CPU-seconds in the 27 CI-selection, input-digest, make-layer and build-freshness files now owned here, which drove the 4.66 to 5.17 core draw at 4 workers measured across fleet jobs bb4159fd, f5f9366d, 6b23ca14, 3d1a1569 and 1b8ee2a1 (1.2 to 1.3 cores a worker from spawning git, node, make and tsc beside vitest).",
+  "expected_minutes": 8,
+  "required_tags": [
+    "cxx"
+  ],
+  "source": {
+    "remote": "https://github.com/wagner-austin/MCPs.git",
+    "path": "packages/ci-contracts",
+    "base_branch": "main",
+    "install": [
+      {
+        "phase": "install",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "install"
+        ]
+      },
+      {
+        "phase": "workspace-build",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "workspace-build"
+        ]
+      }
+    ],
+    "companions": []
+  }
+}
