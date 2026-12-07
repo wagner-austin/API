@@ -12,7 +12,49 @@ from __future__ import annotations
 
 import pathlib
 import tempfile
+import threading
+from collections.abc import Callable
 from typing import Protocol
+
+
+class WaitConditionProtocol(Protocol):
+    """Waits on a condition until a predicate holds or a timeout elapses."""
+
+    def __call__(
+        self,
+        condition: threading.Condition,
+        predicate: Callable[[], bool],
+        timeout: float,
+    ) -> bool:
+        """Wait until ``predicate`` holds or ``timeout`` seconds elapse.
+
+        Args:
+            condition: Condition protecting the state read by ``predicate``.
+            predicate: Condition to become true.
+            timeout: Maximum wait in seconds.
+
+        Returns:
+            Whether ``predicate`` held before ``timeout`` elapsed.
+        """
+
+
+def _default_wait_condition(
+    condition: threading.Condition,
+    predicate: Callable[[], bool],
+    timeout: float,
+) -> bool:
+    """Wait on a real threading condition.
+
+    Args:
+        condition: Condition protecting the state read by ``predicate``.
+        predicate: Condition to become true.
+        timeout: Maximum wait in seconds.
+
+    Returns:
+        Whether ``predicate`` held before ``timeout`` elapsed.
+    """
+    with condition:
+        return condition.wait_for(predicate, timeout=timeout)
 
 
 class FreshDirectoryProtocol(Protocol):
@@ -46,5 +88,11 @@ def _default_fresh_directory(parent: pathlib.Path, prefix: str) -> pathlib.Path:
 
 
 fresh_directory: FreshDirectoryProtocol = _default_fresh_directory
+wait_condition: WaitConditionProtocol = _default_wait_condition
 
-__all__ = ["FreshDirectoryProtocol", "fresh_directory"]
+__all__ = [
+    "FreshDirectoryProtocol",
+    "WaitConditionProtocol",
+    "fresh_directory",
+    "wait_condition",
+]
