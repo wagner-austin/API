@@ -46,7 +46,6 @@ def test_every_command_is_registered() -> None:
         "lock-check",
         "mypy-results",
         "native-wheel",
-        "poetry-build",
         "reap-stale",
         "reaped",
         "require-tool",
@@ -124,15 +123,6 @@ def test_test_own_home_runs_the_suite_under_the_runs_home(world: World, cwd: Pat
     assert call["env"]["HOME"] == str((cwd / "runs").resolve() / ".home-deadbeef")
 
 
-def test_test_hub_offline_refuses_the_hub_to_the_suite(world: World, cwd: Path) -> None:
-    world.capturing_answers[tuple(POETRY_EXECUTABLE_ARGV)] = ok("/v/bin/python\n")
-    assert dispatch(["test", "--own-home", "--hub-offline", "--no-sweep", "-k", "x"]) == 0
-    call = world.inheriting_calls[0]
-    assert call["argv"][-2:] == ("-k", "x")
-    assert call["env"]["HF_HUB_OFFLINE"] == "1"
-    assert call["env"]["HOME"] == str((cwd / "runs").resolve() / ".home-deadbeef")
-
-
 def test_test_mutation_records_contexts_and_runs_the_step(world: World, cwd: Path) -> None:
     write_package_pyproject(cwd)
     world.capturing_answers[tuple(POETRY_EXECUTABLE_ARGV)] = ok("/v/bin/python\n")
@@ -201,9 +191,7 @@ def test_env_fan_out_compose_hooks_and_tools_reach_their_modules(world: World, c
         dispatch(["require-tool", "python"])
 
 
-def test_uv_venv_exec_native_wheel_and_poetry_build_reach_their_modules(
-    world: World, cwd: Path
-) -> None:
+def test_uv_venv_exec_and_native_wheel_reach_their_modules(world: World, cwd: Path) -> None:
     assert dispatch(["uv-venv-check"]) == 0
     assert world.inheriting_calls[0]["argv"] == ("uv", "venv")
     with pytest.raises(AppError, match=r"uv-venv-check takes no arguments"):
@@ -221,8 +209,6 @@ def test_uv_venv_exec_native_wheel_and_poetry_build_reach_their_modules(
     assert world.lines[-1].startswith("native-wheel: no cleargbm_rs wheel built")
     with pytest.raises(AppError, match=r"native-wheel takes --crate DIR --package NAME"):
         dispatch(["native-wheel", "--crate", "x"])
-    assert dispatch(["poetry-build", "libs/a"]) == 0
-    assert world.inheriting_calls[-1]["argv"] == ("poetry", "build", "--quiet")
 
 
 def test_reap_stale_takes_an_age_and_reports_a_failed_kill(world: World, cwd: Path) -> None:

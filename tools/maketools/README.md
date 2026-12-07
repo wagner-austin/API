@@ -76,7 +76,7 @@ snapshot and signal arms).
 | `hooks install\|check` | set or verify `core.hooksPath` |
 | `require-tool NAME HINT` | refuse with the hint when a tool is not on PATH |
 | `uv-venv-check`, `venv-exec NAME ARGS...`, `venv-embed CMD...` | the `uv` venv of a Rust-backed package, an executable from its `.venv/bin`, and a command that embeds Python against that venv |
-| `native-wheel --crate DIR --package NAME`, `poetry-build DIR...` | install a crate's newest maturin wheel into the package venv; build first-party wheels |
+| `native-wheel --crate DIR --package NAME` | install a crate's newest maturin wheel into the package venv |
 
 ## The five-minute budget on `make check`
 

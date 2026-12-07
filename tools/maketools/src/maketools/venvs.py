@@ -1,6 +1,6 @@
-"""Virtual environments that poetry does not own, and first-party wheels.
+"""Virtual environments that poetry does not own, and native wheels.
 
-Three packages step outside the poetry template:
+Two packages step outside the poetry template:
 
 * ``libs/cleargbm_rs`` is a maturin crate whose Python side lives in a
   ``uv`` venv. ``venv-exec`` runs an executable from the venv's ``bin``
@@ -18,11 +18,6 @@ Three packages step outside the poetry template:
   'cleargbm_rs' has no attribute 'py_gbm_model_to_json_rs'`` at conftest
   import). ``native-wheel`` reinstalls from the crate's newest wheel when
   that wheel is newer than the installed dist-info.
-* ``clients/OrderedKernels`` installs first-party wheels rebuilt fresh
-  every lint, deliberately not as path dependencies (platform-ml -> shap
-  0.50.0 pins llvmlite to a PyPI-deleted beta, so the path-dep chain cannot
-  solve on a fresh machine, 2026-09-01). ``poetry-build`` runs ``poetry
-  build --quiet`` in each named package and stops at the first failure.
 """
 
 from __future__ import annotations
@@ -271,35 +266,6 @@ def native_wheel(project: Path, *, crate: Path, package: str) -> int:
     )
 
 
-def poetry_build(project: Path, packages: Sequence[Path]) -> int:
-    """``poetry build --quiet`` in each package, stopping at the first failure.
-
-    Args:
-        project: The recipe's directory, which relative packages resolve against.
-        packages: The packages to build.
-
-    Returns:
-        The first non-zero status, or 0.
-
-    Raises:
-        AppError: ``MAKETOOLS_USAGE`` when no package was named.
-    """
-    if not packages:
-        raise AppError(MaketoolsErrorCode.USAGE, "poetry-build needs at least one package")
-    for package in packages:
-        _test_hooks.write_line(f"poetry-build: {package.as_posix()}")
-        code = _test_hooks.run_inheriting(
-            ["poetry", "build", "--quiet"],
-            cwd=project / package,
-            env=_test_hooks.environ(),
-            new_session=False,
-            timeout_seconds=BUILD_WALL_SECONDS,
-        )
-        if code != 0:
-            return code
-    return 0
-
-
 __all__ = [
     "EMBED_PROBE",
     "EXECUTABLE_DIRECTORY",
@@ -308,7 +274,6 @@ __all__ = [
     "modified_at",
     "native_wheel",
     "newest_wheel",
-    "poetry_build",
     "uv_venv_check",
     "venv_embed",
     "venv_exec",

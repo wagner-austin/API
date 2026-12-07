@@ -52,18 +52,7 @@ WHAT THIS ADDS OVER THE INLINE RECIPE
    configuration and finds no venv. Opt-in, because only the suites whose
    recipes pass it have been measured under it.
 
-7. THE HUB REFUSED, when the recipe asks (``--hub-offline``). Item 5's
-   ``HF_HOME`` lies beside item 6's ``HOME``, not inside it, so a test that
-   resolves a hub id downloads into the run's own cache, which the launcher
-   removes, and item 6 sees nothing: two platform_langid tests pulled the
-   3.86 GB MMS-LID-126 checkpoint that way on pendragon, 240 s of fleet job
-   f2af5334 (MCPs board task abb0a10e). Asked, the launcher sets
-   ``HF_HUB_OFFLINE``, under which ``huggingface_hub`` and ``transformers``
-   resolve a hub id from the empty cache alone and raise, so such a test
-   fails by name. Opt-in, because Model-Trainer's suite loads
-   ``sshleifer/tiny-gpt2`` from the hub by design.
-
-8. MUTATION TESTING, when the recipe asks (``--mutation``, MCPs board task
+7. MUTATION TESTING, when the recipe asks (``--mutation``, MCPs board task
    e52e5148). The suite runs with ``--cov-context=test``, so its coverage
    file records which test ran each line, and once it passes
    :mod:`maketools.mutation` mutates the src lines the commit adds against
@@ -124,14 +113,11 @@ CACHE_HOMES: Final[Sequence[tuple[str, str]]] = (
 #: token as its coverage files.
 HOME_PREFIX: Final[str] = ".home-"
 
-#: What refuses the Hugging Face hub to a run that asks, item 7 above.
-HUB_OFFLINE: Final[tuple[str, str]] = ("HF_HUB_OFFLINE", "1")
-
-#: The prefix of the mutation step's scratch directory, item 8 above,
+#: The prefix of the mutation step's scratch directory, item 7 above,
 #: followed by the same token as the run's coverage files.
 MUTATION_PREFIX: Final[str] = ".mutation-"
 
-#: What makes coverage record which test ran each line, item 8 above.
+#: What makes coverage record which test ran each line, item 7 above.
 TEST_CONTEXTS: Final[str] = "--cov-context=test"
 
 #: The question that names the venv interpreter Poetry runs a project in.
@@ -273,7 +259,6 @@ def run_tests(
     serial: bool = False,
     runner: Runner = Runner.POETRY,
     own_home: bool = False,
-    hub_offline: bool = False,
     mutation: bool = False,
     repo_root: Path | None = None,
 ) -> int:
@@ -287,10 +272,8 @@ def run_tests(
         runner: How pytest is reached (see :func:`pytest_argv`).
         own_home: Run under a ``HOME`` of the run's own and fail on any
             file left there (item 6 above).
-        hub_offline: Refuse the Hugging Face hub to the suite (item 7
-            above).
         mutation: Mutation test the commit's added src lines after a
-            passing suite (item 8 above).
+            passing suite (item 7 above).
         repo_root: Repository root used to name the JUnit XML report when
             ``CHECK_RESULTS_DIRECTORY`` is set.
 
@@ -322,8 +305,6 @@ def run_tests(
     if own_home:
         home.mkdir(exist_ok=True)
         environment["HOME"] = str(home)
-    if hub_offline:
-        environment[HUB_OFFLINE[0]] = HUB_OFFLINE[1]
     report_args = _report_arguments(project, repo_root, environment)
     parallel = () if serial else PARALLEL_ARGV
     argv = [
@@ -368,7 +349,6 @@ __all__ = [
     "COVERAGE_PREFIX",
     "COVERAGE_ROOTS",
     "HOME_PREFIX",
-    "HUB_OFFLINE",
     "MUTATION_PREFIX",
     "NO_WORKER_RESTART",
     "PARALLEL_ARGV",

@@ -1,4 +1,4 @@
-"""uv venvs, venv executables, native wheels and first-party builds."""
+"""uv venvs, venv executables and native wheels."""
 
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from maketools.venvs import (
     installed_dist_info,
     native_wheel,
     newest_wheel,
-    poetry_build,
     uv_venv_check,
     venv_embed,
     venv_exec,
@@ -176,15 +175,3 @@ def test_native_wheel_skips_reinstalls_and_refreshes(world: World, tmp_path: Pat
         str(wheel.resolve()),
     )
     assert world.lines[-1] == "native-wheel: reinstalling cleargbm_rs from cleargbm_rs-0.1.0.whl"
-
-
-def test_poetry_build_runs_each_package_and_stops_at_the_first_failure(
-    world: World, tmp_path: Path
-) -> None:
-    world.inheriting_codes = [0, 2, 0]
-    assert poetry_build(tmp_path, [Path("a"), Path("b"), Path("c")]) == 2
-    assert [c["cwd"] for c in world.inheriting_calls] == [tmp_path / "a", tmp_path / "b"]
-    assert all(c["argv"] == ("poetry", "build", "--quiet") for c in world.inheriting_calls)
-    assert poetry_build(tmp_path, [Path("a")]) == 0
-    with pytest.raises(AppError, match=r"poetry-build needs at least one package"):
-        poetry_build(tmp_path, [])

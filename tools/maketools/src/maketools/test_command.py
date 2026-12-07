@@ -29,11 +29,8 @@ RUNNER_FLAG: Final[str] = "--runner"
 #: The flag that runs a suite under a HOME of its own (test_run item 6).
 OWN_HOME_FLAG: Final[str] = "--own-home"
 
-#: The flag that refuses the Hugging Face hub to a suite (test_run item 7).
-HUB_OFFLINE_FLAG: Final[str] = "--hub-offline"
-
 #: The flag that mutation tests the src lines the commit adds after a
-#: passing suite (test_run item 8).
+#: passing suite (test_run item 7).
 MUTATION_FLAG: Final[str] = "--mutation"
 
 #: Every flag that takes no value.
@@ -41,7 +38,6 @@ SWITCHES: Final[tuple[str, ...]] = (
     NO_SWEEP_FLAG,
     SERIAL_FLAG,
     OWN_HOME_FLAG,
-    HUB_OFFLINE_FLAG,
     MUTATION_FLAG,
 )
 
@@ -66,7 +62,7 @@ def require_runner(value: str) -> Runner:
 
 
 def command_test(arguments: Sequence[str]) -> int:
-    """``test [--no-sweep] [--serial] [--own-home] [--hub-offline] [--mutation] [--runner R] ...``.
+    """``test [--no-sweep] [--serial] [--own-home] [--mutation] [--runner R] ...``.
 
     Args:
         arguments: The launcher's flags first, then anything for pytest.
@@ -93,14 +89,12 @@ def command_test(arguments: Sequence[str]) -> int:
         serial=SERIAL_FLAG in given,
         runner=runner,
         own_home=OWN_HOME_FLAG in given,
-        hub_offline=HUB_OFFLINE_FLAG in given,
         mutation=MUTATION_FLAG in given,
         repo_root=Path(__file__).resolve().parents[4],
     )
 
 
 __all__ = [
-    "HUB_OFFLINE_FLAG",
     "MUTATION_FLAG",
     "NO_SWEEP_FLAG",
     "OWN_HOME_FLAG",

@@ -34,7 +34,7 @@ from maketools.poetry_lock import check_lock, write_lock
 from maketools.reap import DEFAULT_OLDER_THAN_MINUTES, sweep_stale
 from maketools.test_command import command_test
 from maketools.venv_check import check_venv
-from maketools.venvs import native_wheel, poetry_build, uv_venv_check, venv_embed, venv_exec
+from maketools.venvs import native_wheel, uv_venv_check, venv_embed, venv_exec
 
 #: The flag that sets the sweep's minimum age.
 OLDER_THAN_FLAG: Final[str] = "--older-than-minutes"
@@ -426,18 +426,6 @@ def command_native_wheel(arguments: Sequence[str]) -> int:
     return native_wheel(Path.cwd(), crate=Path(arguments[1]), package=arguments[3])
 
 
-def command_poetry_build(arguments: Sequence[str]) -> int:
-    """``poetry-build DIR...``: ``poetry build --quiet`` in each package.
-
-    Args:
-        arguments: The package directories.
-
-    Returns:
-        The first non-zero status, or 0.
-    """
-    return poetry_build(Path.cwd(), [Path(p) for p in arguments])
-
-
 def repository_root() -> Path:
     """The monorepo root, from this package's own location.
 
@@ -506,7 +494,6 @@ COMMANDS: Final[Mapping[str, Callable[[Sequence[str]], int]]] = {
     "venv-exec": command_venv_exec,
     "venv-embed": command_venv_embed,
     "native-wheel": command_native_wheel,
-    "poetry-build": command_poetry_build,
 }
 
 
@@ -574,7 +561,6 @@ __all__ = [
     "command_lock",
     "command_lock_check",
     "command_native_wheel",
-    "command_poetry_build",
     "command_reap_stale",
     "command_require_tool",
     "command_uv_venv_check",
