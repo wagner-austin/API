@@ -37,10 +37,10 @@ from fleet.core.queue_transport import unanswered
 _log = get_logger(__name__)
 
 #: How many unchanged polls with matching queued work pass before a serve
-#: re-runs its fill pass (MCPs board task f753b495): two 5-second polls give
-#: a 10-second ceiling when a node hold, owner reservation or served-host
+#: re-runs its fill pass (MCPs board task f753b495): one 5-second poll gives
+#: a 5-second ceiling when a node hold, owner reservation or served-host
 #: deploy clears without an arrival or a settle.
-RECHECK_POLLS: Final[int] = 2
+RECHECK_POLLS: Final[int] = 1
 
 
 def _never_recheck() -> bool:
@@ -256,6 +256,15 @@ class Claiming:
         self._unclaimed_polls = 0
         self.fills = 0
         self.recovering = False
+
+    @property
+    def settled(self) -> int:
+        """How many settles the claiming loop had accounted for at its last fill.
+
+        Returns:
+            The settled count recorded when the last fill pass began.
+        """
+        return self._settled
 
     def _run_fill(self) -> None:
         """Run the fill pass, resetting the unclaimed-poll counter."""

@@ -91,6 +91,7 @@ from fleet.cli.node_collected import Collected, CollectOutcome
 from fleet.cli.run_locks import SETTLING
 from fleet.contracts.dispatch import DispatchStatus
 from fleet.contracts.node import NodeConfig
+from fleet.core import _test_hooks_attempts as attempt_hooks
 from fleet.core import collect, queue_listing
 from fleet.core.queue_transport import unanswered
 
@@ -248,7 +249,7 @@ class RunWatch:
         live = live_among(self._loaded, run_ids)
         with self._changed:
             self._held = self._held | live
-            self._changed.notify()
+            self._changed.notify_all()
 
     def owe(self, run_ids: frozenset[str]) -> None:
         """Hold runs whose renewal a collect pass could not make, and owe each one.
@@ -265,7 +266,7 @@ class RunWatch:
         with self._changed:
             self._held = self._held | live
             self._owed = self._owed | live
-            self._changed.notify()
+            self._changed.notify_all()
 
     def closed(self) -> int:
         """How many runs the watch has settled so far.
@@ -276,6 +277,22 @@ class RunWatch:
         """
         with self._changed:
             return self._closed
+
+    def wait_closed(self, seen: int, timeout: float) -> bool:
+        """Wait until another run settles, the watch stops, or timeout elapses.
+
+        Args:
+            seen: The :meth:`closed` count the caller has already acted on.
+            timeout: Maximum wait in seconds.
+
+        Returns:
+            True when the settled count advanced or the watch is stopping.
+        """
+        return attempt_hooks.wait_condition(
+            self._changed,
+            lambda: self._closed != seen or self._stopping(),
+            timeout,
+        )
 
     def close_if_idle(self) -> bool:
         """Close the watch unless a settle is under way.
@@ -289,7 +306,7 @@ class RunWatch:
             if self._settling:
                 return False
             self._closing = True
-            self._changed.notify()
+            self._changed.notify_all()
             return True
 
     def __enter__(self) -> RunWatch:
@@ -316,7 +333,7 @@ class RunWatch:
         """
         with self._changed:
             self._closing = True
-            self._changed.notify()
+            self._changed.notify_all()
 
     def still_watched(self) -> int:
         """How many held runs the ledger still calls running.
@@ -397,6 +414,7 @@ class RunWatch:
                 self._owed = self._owed - {run_id}
             if outcome is CollectOutcome.SETTLED:
                 self._closed += 1
+                self._changed.notify_all()
             if outcome in (CollectOutcome.SETTLED, CollectOutcome.NOT_HELD):
                 self._held = self._held - {run_id}
 
@@ -410,7 +428,7 @@ class RunWatch:
         with self._changed:
             self._checking = self._checking - {run_id}
             self._held = self._held - ({run_id} - live)
-            self._changed.notify()
+            self._changed.notify_all()
 
     def _checked(self, check: Future[None]) -> None:
         """Keep the first check that raised, so the watch stops and raises it.
@@ -423,7 +441,7 @@ class RunWatch:
         with self._changed:
             if self._failed is None:
                 self._failed = check
-            self._changed.notify()
+            self._changed.notify_all()
 
     def _due(self, run_id: str, found: RunRead) -> str | None:
         """Why a read calls for a collect of the run, if it does.

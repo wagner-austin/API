@@ -123,6 +123,17 @@ class Watched(Protocol):
             Their count.
         """
 
+    def wait_closed(self, seen: int, timeout: float) -> bool:
+        """Wait until another run settles, the watch stops, or timeout elapses.
+
+        Args:
+            seen: The :meth:`closed` count the caller has already acted on.
+            timeout: Maximum wait in seconds.
+
+        Returns:
+            True when the settled count advanced or the watch is stopping.
+        """
+
     def close_if_idle(self) -> bool:
         """Close the watch unless a settle is under way.
 
@@ -263,6 +274,21 @@ def handover_policy(
     return Handover(at_start=None, due=due)
 
 
+def _wait_poll(watch: Watched, claiming: Claiming, *, reason: str | None, wait: int) -> None:
+    """Wait up to ``wait`` seconds, waking immediately when a run settles.
+
+    Args:
+        watch: The watch whose settles free room for a fill pass.
+        claiming: The serve's claiming state.
+        reason: The handover reason once due, or None while still claiming.
+        wait: Maximum wait in seconds.
+    """
+    if reason is None and not claiming.recovering:
+        watch.wait_closed(claiming.settled, wait)
+        return
+    _test_hooks.sleep(wait)
+
+
 def serve_loop(
     watch: Watched,
     watching: Future[None],
@@ -346,7 +372,7 @@ def serve_loop(
             )
         handover = fire - HANDOVER_SECONDS
         if now < handover:
-            _test_hooks.sleep(min(poll_seconds, handover - now))
+            _wait_poll(watch, claiming, reason=reason, wait=min(poll_seconds, handover - now))
             if reason is None:
                 claiming.poll()
                 rolled = steps["latched"]()
