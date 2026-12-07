@@ -36,7 +36,6 @@ class JobDomain(StrEnum):
 
     COVENANT = "covenant"
     TRAINER = "trainer"
-    TRANSCRIPT = "transcript"
 
 
 class EventSuffix(StrEnum):

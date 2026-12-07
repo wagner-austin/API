@@ -42,10 +42,8 @@ def _is_failed(
 
 
 def test_event_type_and_channel() -> None:
-    assert make_event_type(JobDomain.TRANSCRIPT, EventSuffix.STARTED) == (
-        "transcript.job.started.v1"
-    )
-    assert default_events_channel(JobDomain.TRANSCRIPT) == "transcript:events"
+    assert make_event_type(JobDomain.COVENANT, EventSuffix.STARTED) == ("covenant.job.started.v1")
+    assert default_events_channel(JobDomain.COVENANT) == "covenant:events"
     assert default_events_channel(JobDomain.TRAINER) == "trainer:events"
 
 
@@ -53,7 +51,6 @@ def test_vocabularies_carry_the_wire_words_in_order() -> None:
     assert [member.value for member in JobDomain] == [
         "covenant",
         "trainer",
-        "transcript",
     ]
     assert [member.value for member in EventSuffix] == [
         "started",
@@ -65,10 +62,10 @@ def test_vocabularies_carry_the_wire_words_in_order() -> None:
 
 
 def test_roundtrip_started_event() -> None:
-    event = make_started_event(domain=JobDomain.TRANSCRIPT, job_id="j1", user_id=5, queue="primary")
+    event = make_started_event(domain=JobDomain.COVENANT, job_id="j1", user_id=5, queue="primary")
     decoded = _roundtrip(event)
     assert decoded == event
-    assert decoded["domain"] is JobDomain.TRANSCRIPT
+    assert decoded["domain"] is JobDomain.COVENANT
 
 
 def test_roundtrip_started_event_trainer_domain() -> None:
@@ -130,7 +127,7 @@ def test_roundtrip_completed_event() -> None:
 
 def test_roundtrip_failed_event_user_kind() -> None:
     event = make_failed_event(
-        domain=JobDomain.TRANSCRIPT,
+        domain=JobDomain.COVENANT,
         job_id="j5",
         user_id=13,
         error_kind=ErrorKind.USER,
@@ -143,14 +140,14 @@ def test_roundtrip_failed_event_user_kind() -> None:
 def test_encoded_event_carries_the_plain_words() -> None:
     encoded = encode_job_event(
         make_failed_event(
-            domain=JobDomain.TRANSCRIPT,
+            domain=JobDomain.COVENANT,
             job_id="j7",
             user_id=3,
             error_kind=ErrorKind.SYSTEM,
             message="m",
         )
     )
-    assert '"domain":"transcript"' in encoded.replace(" ", "")
+    assert '"domain":"covenant"' in encoded.replace(" ", "")
     assert '"error_kind":"system"' in encoded.replace(" ", "")
 
 
@@ -161,7 +158,7 @@ def test_encoded_event_carries_the_plain_words() -> None:
         ('{"type": "x.y.z"}', "Invalid job event type format: 'x.y.z'"),
         (
             '{"type": "unknown.job.started.v1"}',
-            "Invalid domain 'unknown': must be one of 'covenant', 'trainer', 'transcript'",
+            "Invalid domain 'unknown': must be one of 'covenant', 'trainer'",
         ),
         (
             '{"type": "trainer.job.invalid.v1"}',
@@ -173,8 +170,8 @@ def test_encoded_event_carries_the_plain_words() -> None:
             "Field 'domain' must be a string, got int",
         ),
         (
-            '{"type": "trainer.job.started.v1", "domain": "transcript"}',
-            "Job event domain mismatch: type says 'trainer', field says 'transcript'",
+            '{"type": "trainer.job.started.v1", "domain": "covenant"}',
+            "Job event domain mismatch: type says 'trainer', field says 'covenant'",
         ),
         (
             '{"type": "trainer.job.started.v1", "domain": "trainer", "job_id": 1, "user_id": 2}',
@@ -219,7 +216,7 @@ def test_decode_job_event_requires_object() -> None:
 def test_failed_event_system_kind() -> None:
     payload = encode_job_event(
         make_failed_event(
-            domain=JobDomain.TRANSCRIPT,
+            domain=JobDomain.COVENANT,
             job_id="j6",
             user_id=22,
             error_kind=ErrorKind.SYSTEM,
@@ -232,13 +229,13 @@ def test_failed_event_system_kind() -> None:
 
 
 def test_is_started_typeguard() -> None:
-    started = make_started_event(domain=JobDomain.TRANSCRIPT, job_id="j1", user_id=1, queue="q")
-    progress = make_progress_event(domain=JobDomain.TRANSCRIPT, job_id="j2", user_id=1, progress=50)
+    started = make_started_event(domain=JobDomain.COVENANT, job_id="j1", user_id=1, queue="q")
+    progress = make_progress_event(domain=JobDomain.COVENANT, job_id="j2", user_id=1, progress=50)
     completed = make_completed_event(
-        domain=JobDomain.TRANSCRIPT, job_id="j3", user_id=1, result_id="r", result_bytes=100
+        domain=JobDomain.COVENANT, job_id="j3", user_id=1, result_id="r", result_bytes=100
     )
     failed = make_failed_event(
-        domain=JobDomain.TRANSCRIPT,
+        domain=JobDomain.COVENANT,
         job_id="j4",
         user_id=1,
         error_kind=ErrorKind.SYSTEM,
@@ -251,13 +248,13 @@ def test_is_started_typeguard() -> None:
 
 
 def test_is_progress_typeguard() -> None:
-    started = make_started_event(domain=JobDomain.TRANSCRIPT, job_id="j1", user_id=1, queue="q")
-    progress = make_progress_event(domain=JobDomain.TRANSCRIPT, job_id="j2", user_id=1, progress=50)
+    started = make_started_event(domain=JobDomain.COVENANT, job_id="j1", user_id=1, queue="q")
+    progress = make_progress_event(domain=JobDomain.COVENANT, job_id="j2", user_id=1, progress=50)
     completed = make_completed_event(
-        domain=JobDomain.TRANSCRIPT, job_id="j3", user_id=1, result_id="r", result_bytes=100
+        domain=JobDomain.COVENANT, job_id="j3", user_id=1, result_id="r", result_bytes=100
     )
     failed = make_failed_event(
-        domain=JobDomain.TRANSCRIPT,
+        domain=JobDomain.COVENANT,
         job_id="j4",
         user_id=1,
         error_kind=ErrorKind.SYSTEM,
@@ -270,13 +267,13 @@ def test_is_progress_typeguard() -> None:
 
 
 def test_is_completed_typeguard() -> None:
-    started = make_started_event(domain=JobDomain.TRANSCRIPT, job_id="j1", user_id=1, queue="q")
-    progress = make_progress_event(domain=JobDomain.TRANSCRIPT, job_id="j2", user_id=1, progress=50)
+    started = make_started_event(domain=JobDomain.COVENANT, job_id="j1", user_id=1, queue="q")
+    progress = make_progress_event(domain=JobDomain.COVENANT, job_id="j2", user_id=1, progress=50)
     completed = make_completed_event(
-        domain=JobDomain.TRANSCRIPT, job_id="j3", user_id=1, result_id="r", result_bytes=100
+        domain=JobDomain.COVENANT, job_id="j3", user_id=1, result_id="r", result_bytes=100
     )
     failed = make_failed_event(
-        domain=JobDomain.TRANSCRIPT,
+        domain=JobDomain.COVENANT,
         job_id="j4",
         user_id=1,
         error_kind=ErrorKind.SYSTEM,
@@ -289,13 +286,13 @@ def test_is_completed_typeguard() -> None:
 
 
 def test_is_failed_typeguard() -> None:
-    started = make_started_event(domain=JobDomain.TRANSCRIPT, job_id="j1", user_id=1, queue="q")
-    progress = make_progress_event(domain=JobDomain.TRANSCRIPT, job_id="j2", user_id=1, progress=50)
+    started = make_started_event(domain=JobDomain.COVENANT, job_id="j1", user_id=1, queue="q")
+    progress = make_progress_event(domain=JobDomain.COVENANT, job_id="j2", user_id=1, progress=50)
     completed = make_completed_event(
-        domain=JobDomain.TRANSCRIPT, job_id="j3", user_id=1, result_id="r", result_bytes=100
+        domain=JobDomain.COVENANT, job_id="j3", user_id=1, result_id="r", result_bytes=100
     )
     failed = make_failed_event(
-        domain=JobDomain.TRANSCRIPT,
+        domain=JobDomain.COVENANT,
         job_id="j4",
         user_id=1,
         error_kind=ErrorKind.SYSTEM,

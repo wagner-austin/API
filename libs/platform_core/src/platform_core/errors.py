@@ -23,14 +23,9 @@ from __future__ import annotations
 from typing import Generic, TypeVar
 
 from platform_core.error_codes import (
-    CalendarErrorCode,
-    EmailErrorCode,
     ErrorCode,
     ErrorCodeBase,
-    HandwritingErrorCode,
     ModelTrainerErrorCode,
-    OAuthErrorCode,
-    TranscriptErrorCode,
 )
 from platform_core.error_codes_fleet import FleetErrorCode
 from platform_core.error_codes_tooling import Hpc3ErrorCode
@@ -116,39 +111,6 @@ def _code_value(code: ErrorCodeBase) -> str:
 def error_body(code: str, message: str, request_id: str | None) -> dict[str, str | None]:
     """Standard error payload for platform services."""
     return {"code": code, "message": message, "request_id": request_id}
-
-
-_HANDWRITING_STATUS: dict[HandwritingErrorCode, int] = {
-    HandwritingErrorCode.invalid_image: 400,
-    HandwritingErrorCode.bad_dimensions: 400,
-    HandwritingErrorCode.preprocessing_failed: 400,
-    HandwritingErrorCode.malformed_multipart: 400,
-    HandwritingErrorCode.invalid_model: 400,
-}
-
-_HANDWRITING_MESSAGE: dict[HandwritingErrorCode, str] = {
-    HandwritingErrorCode.invalid_image: "Failed to decode image.",
-    HandwritingErrorCode.bad_dimensions: "Image dimensions exceed allowed limits.",
-    HandwritingErrorCode.preprocessing_failed: "Image preprocessing failed.",
-    HandwritingErrorCode.malformed_multipart: "Malformed multipart body.",
-    HandwritingErrorCode.invalid_model: "Invalid model file.",
-}
-
-
-def handwriting_status_for(code: HandwritingErrorCode) -> int:
-    """HTTP status mapping for handwriting codes."""
-    return _HANDWRITING_STATUS.get(code, 500)
-
-
-def handwriting_error_body(
-    code: HandwritingErrorCode, request_id: str, message: str | None = None
-) -> dict[str, str]:
-    msg = message if message is not None else _HANDWRITING_MESSAGE.get(code, "")
-    return {
-        "code": code.value,
-        "message": msg,
-        "request_id": request_id,
-    }
 
 
 _MODEL_TRAINER_STATUS: dict[ModelTrainerErrorCode, int] = {
@@ -278,18 +240,11 @@ def model_trainer_status_for(code: ModelTrainerErrorCode) -> int:
 
 __all__ = [
     "AppError",
-    "CalendarErrorCode",
-    "EmailErrorCode",
     "ErrorCode",
     "ErrorCodeBase",
     "FleetErrorCode",
-    "HandwritingErrorCode",
     "Hpc3ErrorCode",
     "ModelTrainerErrorCode",
-    "OAuthErrorCode",
-    "TranscriptErrorCode",
     "error_body",
-    "handwriting_error_body",
-    "handwriting_status_for",
     "model_trainer_status_for",
 ]

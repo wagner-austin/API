@@ -95,36 +95,6 @@ def test_error_body() -> None:
     assert result_no_id == {"code": "ERR", "message": "msg", "request_id": None}
 
 
-def test_handwriting_status_for() -> None:
-    """Test handwriting_status_for returns correct HTTP status codes for domain-specific codes."""
-    from platform_core.errors import HandwritingErrorCode, handwriting_status_for
-
-    assert handwriting_status_for(HandwritingErrorCode.invalid_image) == 400
-    assert handwriting_status_for(HandwritingErrorCode.bad_dimensions) == 400
-    assert handwriting_status_for(HandwritingErrorCode.preprocessing_failed) == 400
-    assert handwriting_status_for(HandwritingErrorCode.malformed_multipart) == 400
-    assert handwriting_status_for(HandwritingErrorCode.invalid_model) == 400
-
-
-def test_handwriting_error_body() -> None:
-    """Test handwriting_error_body creates correct payload for domain-specific codes."""
-    from platform_core.errors import HandwritingErrorCode, handwriting_error_body
-
-    # Test with default message
-    result = handwriting_error_body(HandwritingErrorCode.invalid_image, "req-456")
-    assert result["code"] == "invalid_image"
-    assert result["message"] == "Failed to decode image."
-    assert result["request_id"] == "req-456"
-
-    # Test with custom message
-    result_custom = handwriting_error_body(
-        HandwritingErrorCode.preprocessing_failed, "req-789", message="Custom error"
-    )
-    assert result_custom["code"] == "preprocessing_failed"
-    assert result_custom["message"] == "Custom error"
-    assert result_custom["request_id"] == "req-789"
-
-
 def test_model_trainer_status_for() -> None:
     """Test model_trainer_status_for returns correct HTTP status codes for domain-specific codes."""
     from platform_core.errors import ModelTrainerErrorCode, model_trainer_status_for

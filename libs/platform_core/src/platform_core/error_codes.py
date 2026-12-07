@@ -13,7 +13,7 @@ boundary is observable rather than a matter of taste: everything there belongs
 to a ``tools/*`` package and NONE of it is ever rendered as an HTTP status,
 while everything here is a service's or the platform's own vocabulary. The
 asymmetry was already visible next door -- ``errors.py`` has status maps for
-:class:`ErrorCode`, :class:`HandwritingErrorCode` and
+:class:`ErrorCode` and
 :class:`ModelTrainerErrorCode` and none for the tooling enums, because a
 command line's refusal to a person is not a response to a request.
 
@@ -89,54 +89,6 @@ class ErrorCode(ErrorCodeBase):
     SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"  # 503 - service not ready
     TIMEOUT = "TIMEOUT"  # 504 - operation timed out
     INSUFFICIENT_STORAGE = "INSUFFICIENT_STORAGE"  # 507 - storage full
-
-
-class TranscriptErrorCode(ErrorCodeBase):
-    """Precise transcript service error codes (no generics)."""
-
-    # Generic video URL errors
-    VIDEO_URL_REQUIRED = "VIDEO_URL_REQUIRED"
-    VIDEO_URL_UNSUPPORTED = "VIDEO_URL_UNSUPPORTED"
-
-    # YouTube-specific errors
-    YOUTUBE_URL_REQUIRED = "YOUTUBE_URL_REQUIRED"
-    YOUTUBE_URL_INVALID = "YOUTUBE_URL_INVALID"
-    YOUTUBE_URL_UNSUPPORTED = "YOUTUBE_URL_UNSUPPORTED"
-    YOUTUBE_VIDEO_ID_INVALID = "YOUTUBE_VIDEO_ID_INVALID"
-
-    # Vimeo-specific errors
-    VIMEO_URL_INVALID = "VIMEO_URL_INVALID"
-    VIMEO_VIDEO_ID_INVALID = "VIMEO_VIDEO_ID_INVALID"
-
-    # Direct URL errors
-    DIRECT_URL_INVALID = "DIRECT_URL_INVALID"
-    DIRECT_URL_EXTENSION_INVALID = "DIRECT_URL_EXTENSION_INVALID"
-
-    TRANSCRIPT_UNAVAILABLE = "TRANSCRIPT_UNAVAILABLE"
-    TRANSCRIPT_LANGUAGE_UNAVAILABLE = "TRANSCRIPT_LANGUAGE_UNAVAILABLE"
-    TRANSCRIPT_TRANSLATE_UNAVAILABLE = "TRANSCRIPT_TRANSLATE_UNAVAILABLE"
-    TRANSCRIPT_LISTING_FAILED = "TRANSCRIPT_LISTING_FAILED"
-    TRANSCRIPT_PAYLOAD_INVALID = "TRANSCRIPT_PAYLOAD_INVALID"
-
-    STT_DURATION_UNKNOWN = "STT_DURATION_UNKNOWN"
-    STT_TOO_LONG = "STT_TOO_LONG"
-    STT_DOWNLOAD_FAILED = "STT_DOWNLOAD_FAILED"
-    STT_CHUNKING_DISABLED = "STT_CHUNKING_DISABLED"
-    STT_CHUNK_FAILED = "STT_CHUNK_FAILED"
-    STT_FFMPEG_MISSING = "STT_FFMPEG_MISSING"
-
-
-class HandwritingErrorCode(ErrorCodeBase):
-    """Domain-specific handwriting service error codes.
-
-    Generic errors (unauthorized, timeout, too_large, etc.) use centralized ErrorCode.
-    """
-
-    invalid_image = "invalid_image"
-    bad_dimensions = "bad_dimensions"
-    preprocessing_failed = "preprocessing_failed"
-    malformed_multipart = "malformed_multipart"
-    invalid_model = "invalid_model"
 
 
 class ModelTrainerErrorCode(ErrorCodeBase):
@@ -324,78 +276,6 @@ class ModelTrainerErrorCode(ErrorCodeBase):
     ARTIFACT_DOWNLOAD_FAILED = "ARTIFACT_DOWNLOAD_FAILED"
 
 
-class OAuthErrorCode(ErrorCodeBase):
-    """OAuth 2.0 error codes for authentication flows.
-
-    Used by platform_core.oauth for generic OAuth operations.
-    Services can catch AppError[OAuthErrorCode] and re-raise with
-    their own domain-specific error codes if needed.
-    """
-
-    # Authorization errors
-    AUTH_FAILED = "AUTH_FAILED"
-    INVALID_GRANT = "INVALID_GRANT"
-    INVALID_STATE = "INVALID_STATE"
-
-    # Token errors
-    TOKEN_EXPIRED = "TOKEN_EXPIRED"
-    TOKEN_EXCHANGE_FAILED = "TOKEN_EXCHANGE_FAILED"
-    TOKEN_REFRESH_FAILED = "TOKEN_REFRESH_FAILED"
-    MISSING_REFRESH_TOKEN = "MISSING_REFRESH_TOKEN"
-
-    # Network errors
-    TOKEN_ENDPOINT_ERROR = "TOKEN_ENDPOINT_ERROR"
-
-
-class CalendarErrorCode(ErrorCodeBase):
-    """Domain-specific calendar service error codes.
-
-    Generic errors (unauthorized, timeout, etc.) use centralized ErrorCode.
-    """
-
-    # Authentication errors
-    CREDENTIALS_NOT_FOUND = "CREDENTIALS_NOT_FOUND"
-    TOKEN_EXPIRED = "TOKEN_EXPIRED"
-    AUTH_FAILED = "AUTH_FAILED"
-
-    # API errors
-    CALENDAR_API_ERROR = "CALENDAR_API_ERROR"
-    EVENT_NOT_FOUND = "EVENT_NOT_FOUND"
-    CALENDAR_NOT_FOUND = "CALENDAR_NOT_FOUND"
-
-    # Competition tracking errors
-    COMPETITION_NOT_FOUND = "COMPETITION_NOT_FOUND"
-    COMPETITION_ALREADY_EXISTS = "COMPETITION_ALREADY_EXISTS"
-    COMPETITIONS_FILE_ERROR = "COMPETITIONS_FILE_ERROR"
-
-
-class EmailErrorCode(ErrorCodeBase):
-    """Domain-specific email service error codes.
-
-    Generic errors (unauthorized, timeout, etc.) use centralized ErrorCode.
-    """
-
-    # Authentication errors
-    CREDENTIALS_NOT_FOUND = "CREDENTIALS_NOT_FOUND"
-    TOKEN_EXPIRED = "TOKEN_EXPIRED"
-    AUTH_FAILED = "AUTH_FAILED"
-
-    # API errors
-    EMAIL_API_ERROR = "EMAIL_API_ERROR"
-    EMAIL_NOT_FOUND = "EMAIL_NOT_FOUND"
-    FOLDER_NOT_FOUND = "FOLDER_NOT_FOUND"
-    DRAFT_NOT_FOUND = "DRAFT_NOT_FOUND"
-
-    # Send errors
-    SEND_FAILED = "SEND_FAILED"
-    INVALID_RECIPIENT = "INVALID_RECIPIENT"
-    ATTACHMENT_TOO_LARGE = "ATTACHMENT_TOO_LARGE"
-
-    # Provider errors
-    PROVIDER_NOT_CONFIGURED = "PROVIDER_NOT_CONFIGURED"
-    PROVIDER_ERROR = "PROVIDER_ERROR"
-
-
 class StatisticalPowerErrorCode(ErrorCodeBase):
     """Codes for the shared minimum-detectable-effect helper.
 
@@ -516,13 +396,8 @@ class StatisticalPowerErrorCode(ErrorCodeBase):
 
 
 __all__ = [
-    "CalendarErrorCode",
-    "EmailErrorCode",
     "ErrorCode",
     "ErrorCodeBase",
-    "HandwritingErrorCode",
     "ModelTrainerErrorCode",
-    "OAuthErrorCode",
     "StatisticalPowerErrorCode",
-    "TranscriptErrorCode",
 ]
