@@ -21,6 +21,8 @@ from collections.abc import Callable
 from concurrent.futures import Executor, Future, ThreadPoolExecutor, wait
 from typing import Final, ParamSpec, TypeVar
 
+from fleet.core import _test_hooks
+
 #: How long a case waits for an event before it fails, rather than hanging
 #: the suite on an interleaving that never came.
 WAIT_SECONDS: Final = 30
@@ -94,4 +96,35 @@ def in_order_executor(*, workers: int, name: str) -> Executor:
     return InOrderExecutor(name=name)
 
 
-__all__ = ["WAIT_SECONDS", "InOrderExecutor", "await_event", "in_order_executor"]
+def fake_wait_condition(
+    condition: threading.Condition,
+    predicate: Callable[[], bool],
+    timeout: float,
+) -> bool:
+    """Advance the sleep hook instead of blocking when ``predicate`` is false.
+
+    Satisfies :class:`~fleet.core._test_hooks_attempts.WaitConditionProtocol`.
+
+    Args:
+        condition: Condition protecting the state read by ``predicate``.
+        predicate: Condition to test before and after sleeping.
+        timeout: Seconds to pass to :data:`fleet.core._test_hooks.sleep`.
+
+    Returns:
+        Whether ``predicate`` holds after the wait.
+    """
+    with condition:
+        if predicate():
+            return True
+    _test_hooks.sleep(timeout)
+    with condition:
+        return predicate()
+
+
+__all__ = [
+    "WAIT_SECONDS",
+    "InOrderExecutor",
+    "await_event",
+    "fake_wait_condition",
+    "in_order_executor",
+]

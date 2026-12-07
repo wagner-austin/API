@@ -39,7 +39,7 @@ from tests._retire_answers import RETIRED_OUTPUT
 from tests._roll_reads import extracted_registry
 from tests._roster_fixtures import machine_document
 from tests._store_fixtures import EMPTY_STORE_LINES
-from tests._thread_fakes import in_order_executor
+from tests._thread_fakes import fake_wait_condition, in_order_executor
 
 #: The host-case markers and the execution run (board task 465689f5), and
 #: pytester, which test_host_execution runs that plugin's own sessions with.
@@ -506,6 +506,7 @@ def pin_clock(seconds: int) -> FakeClock:
     clock = FakeClock(seconds)
     _test_hooks.now = clock
     _test_hooks.sleep = FakeSleep(clock)
+    attempt_hooks.wait_condition = fake_wait_condition
     return clock
 
 
@@ -586,15 +587,8 @@ def _restore() -> None:
     _test_hooks.hostname = _test_hooks._default_hostname
     _test_hooks.executor = _test_hooks._default_executor
     attempt_hooks.fresh_directory = attempt_hooks._default_fresh_directory
-    # The queue seams. The poster's transport lives in platform_core, shared
-    # with board-watch; the SEAM and its unanswered-call code are this package's.
+    attempt_hooks.wait_condition = attempt_hooks._default_wait_condition
     _test_hooks.http_post = _test_hooks._default_http_post
     _test_hooks.env = _test_hooks._default_env
-    # The board's credential reader is board-watch's, reached by the tick's
-    # observe pass; its env seam is rebound by the same tests and must not
-    # outlive them any more than this package's own.
     board_watch_hooks.env = board_watch_hooks._default_env
-    # platform_core's own reader, which ``_default_env`` delegates to. A test
-    # that rebinds it would otherwise leak that binding into whichever test
-    # ``-n auto`` scheduled next.
     config_test_hooks.get_env = config_test_hooks._default_get_env

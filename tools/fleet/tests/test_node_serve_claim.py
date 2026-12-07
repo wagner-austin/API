@@ -385,20 +385,20 @@ class TestClaiming:
         """MCPs board task f753b495: when a node hold or owner reservation
         clears without an arrival or settle, the serve re-runs fill after
         RECHECK_POLLS unchanged polls instead of waiting for the next boundary."""
-        assert RECHECK_POLLS == 2
+        assert RECHECK_POLLS == 1
         steps = Recorded(
             collects=[None],
             fills=[None, None, None],
-            listings=[frozenset({JOB}), frozenset({JOB}), frozenset({JOB}), frozenset({JOB})],
-            rechecks=[True, True, False],
+            listings=[frozenset({JOB}), frozenset({JOB}), frozenset({JOB})],
+            rechecks=[True, False],
         )
         claiming = steps.claiming(use_recheck=True)
 
         claiming.passes(fill=True)
+        assert claiming.settled == 0
         claiming.poll()  # arrival -> fill
-        claiming.poll()  # unchanged poll 1 -> wait
-        claiming.poll()  # unchanged poll 2 -> recheck fill
-        claiming.poll()  # unchanged poll 3, recheck False -> reset, no fill
+        claiming.poll()  # unchanged poll 1 -> recheck fill
+        claiming.poll()  # unchanged poll 2, recheck False -> reset, no fill
 
         assert steps.calls == [
             "collect",
@@ -406,25 +406,49 @@ class TestClaiming:
             "queued",
             "fill",
             "queued",
-            "queued",
             "fill",
             "queued",
         ]
+        assert claiming.fills == 3
+
+    def test_recheck_polls_greater_than_one_waits_for_configured_threshold(self) -> None:
+        steps = Recorded(
+            collects=[None],
+            fills=[None, None, None],
+            listings=[frozenset({JOB}), frozenset({JOB}), frozenset({JOB})],
+            rechecks=[True, True],
+        )
+        claiming = Claiming(
+            alias="diphtheria",
+            collect=steps.collect,
+            fill=steps.fill,
+            queued=steps.queued,
+            start_unreported=steps.start_unreported,
+            closed=steps.closed,
+            recheck_needed=steps.recheck_needed,
+            recheck_polls=2,
+        )
+
+        claiming.passes(fill=True)
+        claiming.poll()  # arrival -> fill
+        claiming.poll()  # unchanged poll 1 -> wait
+        claiming.poll()  # unchanged poll 2 -> recheck fill
+
+        assert steps.calls == ["collect", "fill", "queued", "fill", "queued", "queued", "fill"]
         assert claiming.fills == 3
 
     def test_unanswered_recheck_fill_recovers_on_the_next_poll(self) -> None:
         steps = Recorded(
             collects=[None, None],
             fills=[None, None, _silent(), None],
-            listings=[frozenset({JOB}), frozenset({JOB}), frozenset({JOB})],
-            rechecks=[True, True],
+            listings=[frozenset({JOB}), frozenset({JOB})],
+            rechecks=[True],
         )
         claiming = steps.claiming(use_recheck=True)
 
         claiming.passes(fill=True)
         claiming.poll()  # arrival -> fill
-        claiming.poll()  # unchanged poll 1 -> wait
-        claiming.poll()  # unchanged poll 2 -> recheck fill unanswered
+        claiming.poll()  # unchanged poll 1 -> recheck fill unanswered
         recovering_after_recheck = claiming.recovering
         claiming.poll()  # recovery runs collect + fill
 
@@ -435,7 +459,6 @@ class TestClaiming:
             "fill",
             "queued",
             "fill",
-            "queued",
             "queued",
             "fill",
             "collect",

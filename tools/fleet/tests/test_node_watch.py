@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import pathlib
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -24,6 +25,7 @@ from platform_core.json_utils import dump_json_str, narrow_json_to_str
 from fleet.cli import _config, node_watch
 from fleet.cli.node_collected import Collected, CollectOutcome
 from fleet.core import _test_hooks, queue
+from fleet.core import _test_hooks_attempts as attempt_hooks
 from tests._node_agent_fixtures import (
     NO_UNIT_MEMORY,
     PASSING_TAIL,
@@ -106,6 +108,37 @@ class TestARunThatEnds:
         assert watch.closed() == 0
         assert watch.still_watched() == 1
         assert len(node.runner.calls) == len(ENDED)
+
+    def test_wait_closed_wakes_immediately_on_settle_and_times_out_when_idle(
+        self, sourced_config: pathlib.Path
+    ) -> None:
+        """MCPs board task f753b495: ``wait_closed`` returns early when a run
+        settles instead of waiting out the full timeout, and returns False on
+        timeout when nothing settles."""
+        launch(sourced_config)
+        loaded = poll_every_second(sourced_config)
+        _test_hooks.run = FakeRun(list(ENDED))
+        attempt_hooks.wait_condition = attempt_hooks._default_wait_condition
+
+        def settle(*, run_id: str) -> Collected:
+            return collected(run_id, CollectOutcome.SETTLED)
+
+        watch = lavender_watch(loaded, settle)
+
+        assert watch.wait_closed(0, 0.02) is False
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            watching = pool.submit(watch.watch)
+            with watch:
+                watch.hold(frozenset({DEMO_RUN_ID}))
+                started = time.monotonic()
+                woke = watch.wait_closed(0, 10.0)
+                elapsed = time.monotonic() - started
+            watching.result()
+
+        assert woke is True
+        assert watch.closed() == 1
+        assert elapsed < 5.0
 
 
 class TestAWatchHoldingNothing:

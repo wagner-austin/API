@@ -103,6 +103,21 @@ class ScriptedWatch:
         """
         return self.settled
 
+    def wait_closed(self, seen: int, timeout: float) -> bool:
+        """Return immediately once settled advances, else advance the sleep hook.
+
+        Args:
+            seen: Settled count the caller has already acted on.
+            timeout: Maximum wait in seconds.
+
+        Returns:
+            Whether :attr:`settled` differs from ``seen``.
+        """
+        if self.settled != seen:
+            return True
+        _test_hooks.sleep(timeout)
+        return self.settled != seen
+
     def close_if_idle(self) -> bool:
         """The next scripted answer.
 
@@ -403,6 +418,31 @@ class TestALongerServe:
         assert served["handed_over"] == FIRST_FIRE - node_serve.HANDOVER_SECONDS
         # Thirty polls of five seconds to the handover, each a listing.
         assert sum(call.startswith("queued@") for call in steps.calls) == 30
+
+    def test_wakes_immediately_when_a_run_settles_during_a_fill(self) -> None:
+        """MCPs board task f753b495: if a run settles while the loop is filling,
+        the next wait wakes immediately without sleeping ``poll_seconds``."""
+        clock = pin_clock(DEMO_NOW)
+        watch = ScriptedWatch([True])
+
+        def settle_during_first_fill(at: int) -> None:
+            if at == 0 and watch.settled == 0:
+                watch.settled = 1
+
+        def one_job(at: int) -> frozenset[str]:
+            return frozenset({"job-a"})
+
+        steps = Steps(
+            clock,
+            queued=one_job,
+            rolled=("roll-1",),
+            fill=settle_during_first_fill,
+        )
+
+        _serve(steps, watch, serve_seconds=60)
+
+        # Second fill runs at t=0 without waiting 5s because wait_closed woke immediately.
+        assert steps.calls[:5] == ["collect@0", "fill@0", "queued@0", "fill@0", "queued@5"]
 
     def test_whose_watch_thread_ended_stops_at_once(self) -> None:
         clock = pin_clock(DEMO_NOW)

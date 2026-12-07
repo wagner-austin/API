@@ -14,6 +14,7 @@ from concurrent.futures import Future
 import pytest
 
 from fleet.cli import node_serve
+from fleet.core import _test_hooks
 from tests.conftest import DEMO_NOW, FakeClock, pin_clock
 from tests.test_node_serve import SECOND_FIRE, Steps
 
@@ -35,6 +36,13 @@ class DrainingWatch:
     def closed(self) -> int:
         """Return whether the final report has been written."""
         return int(self.clock.seconds >= DEMO_NOW + self.settled_at)
+
+    def wait_closed(self, seen: int, timeout: float) -> bool:
+        """Advance the sleep hook until the settled count moves."""
+        if self.closed() != seen:
+            return True
+        _test_hooks.sleep(timeout)
+        return self.closed() != seen
 
     def still_watched(self) -> int:
         """Keep a run watched until five seconds before its settle ends."""
