@@ -6,8 +6,8 @@ source_paths:
   - tools/fleet/src/fleet/cli/node_serve.py
   - tools/fleet/tests/test_node_serve_expired.py
 source_git_blobs:
-  tools/fleet/src/fleet/cli/node_serve.py: 9e0243b8f9e9d256e0df1f58e6e1e7a512d93cf8
-  tools/fleet/tests/test_node_serve_expired.py: e931d696e339e0c3d70bbcf035ad51ce4653798b
+  tools/fleet/src/fleet/cli/node_serve.py: f4b7f73c3a21bff249ee9222e4d326f08d75c2ec
+  tools/fleet/tests/test_node_serve_expired.py: 2955286ef89c1e228965254908e59048313c82c5
 provenance:
   - "MCPs board task 48e0b98d; retained Lacrymal fleet-node-sedona-2026-12-03.log lines 16437-16447: retirement at 16:24:36Z, age-expired handover at 16:26:50Z, next announce at 16:26:55Z."
   - "Regression-only API c7a7081b7: fleet b00b5306, 3770 passed and 23 failed, all new cases failing the intended handover-time assertion."
