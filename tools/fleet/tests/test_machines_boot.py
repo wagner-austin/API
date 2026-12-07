@@ -68,7 +68,7 @@ LAVENDER_INSTALL_DISK = "Samsung_SSD_870_EVO_1TB_S75BNL0WA21603B"
 LOKI_INSTALL_DISK = "SAMSUNG_MZVL81T0HELB-00BTW_S7HZNX0XC49177_1"
 DEMURE_INSTALL_DISK = "Samsung_SSD_990_PRO_2TB_S73WNJ0TC01638D_1"
 
-#: diphtheria's adb server, as its roster file declares it.
+#: demure's adb server, as its roster file declares it since MCPs board task b43ca6be.
 ADB_LISTENER: JSONObject = {
     "kind": "listener",
     "address": "127.0.0.1",
@@ -78,7 +78,7 @@ ADB_LISTENER: JSONObject = {
         "(board task 49b6588b)"
     ),
     "remedy": (
-        "make phone-up on diphtheria (the operator's 2026-09-25 ruling: adb is started by hand, "
+        "make phone-up on demure (the operator's 2026-09-25 ruling: adb is started by hand, "
         "never by a scheduled task)"
     ),
 }
@@ -165,6 +165,7 @@ def test_measured_boot_macs_stay_pinned_and_the_netboot_holder_declares_none() -
     # role retired since nothing in the fleet reaches HPC3 (MCPs board task
     # 1d9ad999).
     assert machines["demure"]["role"] == "server"
+    assert machines["demure"]["duties"] == ["devices"]
     assert machines["loki"]["role"] == "worker"
     # The hub is armable since the netboot duty moved to emerald (MCPs board
     # task ab48f939); the duty's holder never is, since it serves every
@@ -172,19 +173,16 @@ def test_measured_boot_macs_stay_pinned_and_the_netboot_holder_declares_none() -
     assert machines["lacrymal"]["role"] == "hub"
     assert machines["lacrymal"]["duties"] == ["control", "sessions"]
     assert machines["diphtheria"]["role"] == "worker"
-    assert machines["diphtheria"]["duties"] == ["devices"]
+    assert machines["diphtheria"]["duties"] == []
     # The sessions duty is lacrymal's alone since MCPs board task f70a739b:
     # the lease never handed back from the standby, so while diphtheria held
     # it the room gates on lacrymal started no supervisor pass.
     assert machines["lacrymal"]["standby"] == []
     assert machines["diphtheria"]["standby"] == []
-    # Holding devices alone, it still reaches the control hub for
-    # refs/fleet/rolled, so it keeps its own key (MCPs board task 60a834f5):
-    # fleet-mcp's decodeReachKey admits one on a machine holding any duty.
-    assert machines["diphtheria"]["reachKey"] == (
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHoLsl1JQAe3FE/QsOfx8XpcOrEGI5NOtce5aADvRwnP "
-        "corvis@diphtheria fleet hub"
-    )
+    # With devices moved to demure under MCPs board task b43ca6be, diphtheria
+    # holds no duty and reaches no node, so its reachKey is null (fleet-mcp's
+    # decodeReachKey refuses a key on a plain worker).
+    assert machines["diphtheria"]["reachKey"] is None
     # The session host is armable since its NixOS configuration is the
     # flake's (MCPs board task 59b6684d); its install wipes every session.
     assert machines["ziggurat"]["role"] == "session-host"
@@ -269,32 +267,27 @@ def test_measured_disk_serials_stay_pinned_and_only_boot_macs_have_disk_rules() 
     )
 
 
-def test_demure_declares_no_unit_past_the_linux_baseline_since_its_reimage() -> None:
-    # Reinstalled with Ubuntu on 2026-10-22 as austinpc (MCPs board task
-    # e2ffed0d) and renamed demure (MCPs board task e0c286f5): its Windows
-    # scheduled tasks went with Windows, the four it still declared until the
-    # rename among them, and the hub runner is diphtheria's user unit since
-    # MCPs board task c39ee056, so no unit is held to its boot.
-    assert _units("demure") == []
+def test_diphtheria_declares_no_unit_past_the_linux_baseline_after_devices_move() -> None:
+    # Devices duty moved to demure under MCPs board task b43ca6be (2026-12-07),
+    # leaving diphtheria as a plain worker with no device listeners or ingress.
+    assert _units("diphtheria") == []
 
 
-def test_diphtheria_s_adb_server_is_a_listener_started_by_hand() -> None:
-    listeners = [unit for unit in _units("diphtheria") if unit["kind"] == "listener"]
+def test_demure_s_adb_server_is_a_listener_started_by_hand() -> None:
+    listeners = [unit for unit in _units("demure") if unit["kind"] == "listener"]
     assert [unit for unit in listeners if unit["port"] == 5037] == [ADB_LISTENER]
 
 
-def test_diphtheria_declares_docker_its_tailnet_ingress_and_the_device_listeners() -> None:
-    # No containerd.service since the NixOS reinstall (MCPs board tasks
-    # ab48f939 and 223b03e1): the fleet's NixOS docker runs containerd as
-    # dockerd's own child, so the unit is not-found there and docker.service
-    # stands for the runtime.
-    assert [_key(unit) for unit in _units("diphtheria")] == [
+def test_demure_declares_docker_and_the_device_listeners() -> None:
+    # Devices duty (phone-mcp on 8040, print-mcp on 8042, adb on 5037) moved to
+    # demure beside the Corvis stack under MCPs board task b43ca6be; retired
+    # participant-mcp (8044) and legacy diphtheria corvis-tailnet-ingress do not
+    # move with it.
+    assert [_key(unit) for unit in _units("demure")] == [
         "systemd:docker.service",
-        "systemd:corvis-tailnet-ingress.service",
         "listener:127.0.0.1:5037",
         "listener:172.18.0.1:8040",
         "listener:172.18.0.1:8042",
-        "listener:172.18.0.1:8044",
     ]
 
 
