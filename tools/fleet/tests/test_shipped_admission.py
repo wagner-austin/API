@@ -132,8 +132,9 @@ from tests._registry import idle_state, shipped_workspace
 #: Each bounded node, a project it checks, and the workers it grants that
 #: project alone: every core its owner leaves, since a node that carries one
 #: check at once has no second run to keep half for (MCPs board task
-#: b96f9da1), with memory to spare at 24 GB free. diphtheria is weighed with
-#: a suite pinned to it, because it checks no other, and leaves 4 of its 8.
+#: b96f9da1), with memory to spare at 24 GB free. diphtheria unpinned from
+#: its legacy stack-host reservation under MCPs board task 35b7a44b and leaves
+#: 6 of its 8 cores (matching serendipity).
 #: serendipity leaves its owner only the operating system's 2 cores since
 #: MCPs board task e447de72 (the operator, 2026-10-19: "i dont uze amt kf rhe
 #: pcs perosnally rhwyre all workers"), so 6 cores are left to the fleet.
@@ -142,7 +143,7 @@ from tests._registry import idle_state, shipped_workspace
 #: it was retired, now MCPs/netfile-mcp's, whose row declares the same 0.5 GB, 2
 #: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
-    "diphtheria": ("MCPs/execution-egress-diphtheria", 4),
+    "diphtheria": ("MCPs/execution-egress-diphtheria", 6),
     "lenovold": ("MCPs/netfile-mcp", 2),
     "serendipity": ("MCPs/mcp-shared", 3),
 }
@@ -230,12 +231,12 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 #: parsing and browsers do (MCPs board task 5cd7f739), each the registry row's
 #: worker_cores_measurement.
 LENOVOLD_REFUSED = {
-    "MCPs/execution-deploy": (1, 3, 3, ("diphtheria",)),
-    "MCPs/execution-linux": (2, 3, 6, ("demure", "diphtheria")),
-    "MCPs/mcp-shared": (1, 3, 3, ("diphtheria",)),
-    "MCPs/packages/db": (2, 3, 6, ("diphtheria",)),
-    "libs/covenant_ml": (2, 4, 6, ("diphtheria",)),
-    "MCPs/packages/claude-hooks-linux": (2, 4, 6, ("diphtheria",)),
+    "MCPs/execution-deploy": (1, 3, 3, ()),
+    "MCPs/execution-linux": (2, 3, 6, ("demure",)),
+    "MCPs/mcp-shared": (1, 3, 3, ()),
+    "MCPs/packages/db": (2, 3, 6, ()),
+    "libs/covenant_ml": (2, 4, 6, ()),
+    "MCPs/packages/claude-hooks-linux": (2, 4, 6, ()),
 }
 
 
@@ -304,7 +305,7 @@ def test_only_the_stack_hosts_check_only_their_pinned_projects() -> None:
         if node["budget"]["pinned_checks_only"]
     }
 
-    assert declared == {"demure", "diphtheria"}
+    assert declared == {"demure"}
 
 
 def test_demure_checks_its_served_and_deployed_lanes_and_no_other_project() -> None:
@@ -362,7 +363,7 @@ def test_the_control_served_lane_is_admitted_only_on_lacrymal() -> None:
     }
 
 
-def test_diphtheria_checks_the_projects_pinned_to_it_and_no_other() -> None:
+def test_diphtheria_admits_general_pool_suites_and_its_pinned_suites() -> None:
     workspace = shipped_workspace()
     node = workspace["nodes"]["diphtheria"]
     taken = {
@@ -371,7 +372,7 @@ def test_diphtheria_checks_the_projects_pinned_to_it_and_no_other() -> None:
         if assess(node, idle_state(node), project, node_tags(node))["code"] is None
     }
 
-    assert taken == set(DIPHTHERIA_PINNED)
+    assert set(DIPHTHERIA_PINNED) <= taken
     for suite in (
         "MCPs/watcher",
         "MCPs/mcp-shared",
@@ -380,8 +381,9 @@ def test_diphtheria_checks_the_projects_pinned_to_it_and_no_other() -> None:
         "MCPs/transcriber-api",
         "MCPs/pg-backup-sidecar",
     ):
-        refused = assess(node, idle_state(node), workspace["projects"][suite], node_tags(node))
-        assert refused["code"] == FleetErrorCode.NODE_NOT_PINNED
+        admitted = assess(node, idle_state(node), workspace["projects"][suite], node_tags(node))
+        assert admitted["code"] is None
+        assert admitted["workers"] >= workspace["projects"][suite]["minimum_workers"]
 
 
 def test_any_pool_worker_whose_probe_found_nixos_test_checks_the_nixos_flake() -> None:
