@@ -2,15 +2,6 @@
 # Root .gitignore for API Monorepo
 # =============================================================================
 
-# Models
-*.ubj
-services/covenant-radar-api/models/*.pt
-services/covenant-radar-api/models/xgboost/
-services/covenant-radar-api/models/lightgbm/
-services/covenant-radar-api/models/mlp/
-services/covenant-radar-api/models/lstm/
-services/covenant-radar-api/models/optimization_history.jsonl
-
 # Python
 __pycache__/
 *.py[cod]
@@ -52,13 +43,8 @@ dist/
 *.egg
 *.whl
 
-# Compiled Python extensions and their debug symbols.
-# maturin writes these into the SOURCE tree (cleargbm_rs sets
-# python-source = "python", so `maturin develop` drops the artifacts next to
-# __init__.py, which build/ and target/ do not cover). They must not be
-# committed: cleargbm_rs builds with -C target-cpu=native, so the binary is
-# not portable across CPU generations, and every consumer installs from the
-# maturin wheel or a develop path-dep rather than from these files.
+# Compiled Python extensions and their debug symbols: build output, never
+# source, and not portable across platforms.
 *.pyd
 *.so
 *.pdb
@@ -89,67 +75,11 @@ Thumbs.db
 # Gemini
 .gemini/
 
-# Data directories (each service manages its own)
+# Data and result directories. The ML research that kept datasets, corpora,
+# model files and result records in this tree, and the re-include rules that
+# versioned some of them, was archived on 2026-12-08 at the tag
+# archive/2026-12-08-ml-research (MCPs board task 067cc19d).
 **/data/
-
-# Allow covenant-radar-api external datasets to be versioned for tests/benchmarks
-!services/covenant-radar-api/data/
-!services/covenant-radar-api/data/external/
-!services/covenant-radar-api/data/external/**
-# Exclude large Kaggle datasets (>50MB, use kaggle CLI to download)
-# rw_matches is locally generated rather than downloaded -- the RustedWarfare
-# match fleet writes it -- but data.csv is 64MB, over the same threshold, and
-# it is reproducible by re-running matches. Same rule, different source.
-services/covenant-radar-api/data/external/rw_matches/
-# rw_value derives deterministically from rw_matches (covenant_ml's
-# scripts/derive_rw_value.py) and is the same size class. Same rule.
-services/covenant-radar-api/data/external/rw_value/
-# weather_tmax raw GHCN-D station files (~50MB total) are pinned by
-# sha256 in raw/MANIFEST.json (committed) and refetchable by
-# fetch_ghcnd_weather.py; the derived data.csv IS committed.
-services/covenant-radar-api/data/external/weather_tmax/raw/*.csv.gz
-services/covenant-radar-api/data/external/kaggle_amex_default/
-services/covenant-radar-api/data/external/kaggle_lending_club/
-services/covenant-radar-api/data/external/kaggle_home_credit/
-services/covenant-radar-api/data/external/kaggle_credit_card_fraud/
-services/covenant-radar-api/data/external/kaggle_sba_loans/
-services/covenant-radar-api/data/external/kaggle_risk_analytics/
-services/covenant-radar-api/data/external/kaggle_prosper_loans/
-
-# THREE GITHUB-SOURCED DATASETS THAT WERE NEVER ACTUALLY COMMITTED, and one
-# reference clone at the repo root. All four were recorded as GITLINKS -- bare
-# submodule pointers -- because each still contained a `.git` directory when it
-# was added, so `git add` stored a commit id instead of the files. There is no
-# `.gitmodules` in this repository, so those pointers name a commit nothing can
-# fetch: a fresh clone gets four empty directories, and every CI run since has
-# warned `fatal: No url found for submodule path 'amex_1st_place'` followed by
-# `The process 'git' failed with exit code 128`.
-#
-# They are ignored rather than committed. Two reasons, and the second is the
-# real one:
-#   * three of them no longer even contain a `.git`, so nothing here is a
-#     submodule any more -- the pointer is a fossil;
-#   * they are third-party research artifacts published with their own papers
-#     (PAKDD 2021 for the HAT set, Information Sciences 2024 for ComRisk), and
-#     redistributing 44 MB of somebody else's dataset from a PUBLIC repository
-#     is a licensing decision, not a cleanup. Committing them is still open --
-#     the `!.../data/external/**` rule above says the intent was to version
-#     them -- but it needs an owner who has read those licences.
-#
-# The commit each pointer named, kept here because removing the gitlinks is
-# what deletes it from the tree:
-#   amex_1st_place                 03b86f584bb61a34e31eb6343bd33ae753a92c02
-#     from https://github.com/jxzly/Kaggle-American-Express-Default-Prediction-1st-solution.git
-#   github_american_bankruptcy     8bcd8db3b432b1fa6d65e26753b5c9fc6567438d
-#   github_chinese_hat             843eb0a30059581e9153662f8544453ec1506a86
-#   github_chinese_smesd           a80524b3b67436cd2f74755f6ffa08a554ff2d02
-# The last three lost their `.git` before this was found, so their upstream
-# URLs are not recoverable from the checkout; each carries a README naming the
-# paper it accompanies.
-/amex_1st_place/
-services/covenant-radar-api/data/external/github_american_bankruptcy/
-services/covenant-radar-api/data/external/github_chinese_hat/
-services/covenant-radar-api/data/external/github_chinese_smesd/
 **/datasets/
 # But allow source code directories named "datasets"
 !**/src/**/datasets/
@@ -158,248 +88,29 @@ services/covenant-radar-api/data/external/github_chinese_smesd/
 **/checkpoints/
 **/corpus_cache/
 **/artifacts/
+**/corpus/
 **/runs/
-# But an hpc3 workspace document is configuration, not a result. It declares a
-# project's partition, wall clock, image digest and cluster root -- a clone
-# without it has no projects at all and every campaign refuses. Four of them
-# survive here only because they were committed before this rule existed, and
-# git ignores untracked files rather than tracked ones; the fifth (rusted) was
-# silently never committed. Re-including the directory and then its contents
-# is the only shape that works: git will not descend into an excluded
-# directory, so a bare negation of the files alone has no effect.
+# But an hpc3 workspace's documents are configuration, not results: the
+# workspace document declares a project's partition, wall clock, image digest
+# and cluster root, and a run, sweep or stage document is what a member is
+# re-submitted from, so a clone without them has no projects and every
+# campaign refuses. git will not descend into an excluded directory, so the
+# directory is re-included, its contents excluded (the submit ledger,
+# ledger.jsonl, stays out), and each kept document family negated by name.
+# A negation rather than `git add -f`: a force works for whoever runs it and
+# silently drops the file for the next person.
 !tools/hpc3/runs/
 tools/hpc3/runs/*
-!tools/hpc3/runs/hpc3*.json
-# Corpus digest records are provenance, not run output: they are what a
-# cluster-side stage verifies against. Two were already tracked only
-# because someone force-added them, which is the shape the note above
-# warns about — the next one would have gone missing silently.
-!tools/hpc3/runs/*-digests.txt
-# Stage manifests are the other half of that provenance: the digests record
-# says which bytes the work published, and the manifest says where they were
-# put and why that selection. Committing one and ignoring the other leaves a
-# record that can prove a file arrived intact and cannot say what it is.
-#
-# Named `*-stage.json` rather than force-added, which is what the first pair
-# of these got until it was noticed. A negation is the fix and a `git add -f`
-# is not: forcing works for whoever runs it and silently drops the file for
-# the next person, which is exactly the failure the note above records.
-!tools/hpc3/runs/*-stage.json
-# A run document and the payload it names are configuration too, and by the
-# same argument: `modeltrainer-cluster-train --payload P` and
-# `modeltrainer-continuations --spec S` are unrunnable without them, so a
-# clone carrying the run document and not the payload carries a command that
-# cannot start. `mi-arm-a.json` and `mi-arm-b.json` survive as history, the
-# shape the note above warns about; these are a negation instead.
-#
-# Force-added first, in 5bea978c, and corrected here for the reason dead545b
-# gives one commit earlier: a force works for whoever runs it and silently
-# drops the file for the next person.
-!tools/hpc3/runs/code-style-*.json
-# Same shape again, for the cartridge measurement: the run document that pins
-# an image digest and the corpora it reads is configuration, and a clone
-# without it cannot reproduce the A100 record.
-#
-# A per-body-of-work prefix rather than a blanket `!*.json`, because 249 of the
-# 439 files in this directory are untracked run documents from past work. A
-# blanket negation would propose committing all of them, and the ignore is
-# doing real work by holding them back.
-#
-# That number is itself worth reading: run documents going missing is not a
-# hypothetical this rule prevents, it is the steady state everywhere a prefix
-# has not been negated.
-!tools/hpc3/runs/cartridge-*.json
-# The question-set benchmark, which is the same argument a fourth time and the
-# clearest instance of what the note above calls the steady state. This axis
-# ran for weeks with ZERO committed run documents -- its records went to a
-# temporary directory that is purged, and the headline it produced was
-# retracted for resting on 1.3 items of 32. A run document naming an image
-# digest and a staged corpus is the difference between that and a number
-# somebody else can reproduce.
-#
-# `qa-*` rather than folding into `cartridge-*`, because the two are different
-# experiments by construction: `QA_EXPERIMENT` differs from
-# `CARTRIDGE_EXPERIMENT` precisely so the comparability layer refuses to
-# subtract a question-set record from a loss record. A prefix that merged them
-# in the filesystem would invite exactly the differencing the record shapes
-# forbid.
-#
-# A negation rather than `git add -f`, for the reason stated twice above: a
-# force works for whoever runs it and silently drops the file for the next
-# person. That failure is what this whole axis has been for.
-!tools/hpc3/runs/qa-*.json
-# The cloze-floor family, which is the same argument a fifth time and the
-# widest instance of it yet. `floor` reads as a 7-row project because that is
-# all its own name carries; the measurement runs under `mi` and `mi-cu128`, and
-# on 2026-09-12 that was 96 run documents on this machine and 4 in git. The
-# floor is what every arm accuracy in the ablation programme is read as lift
-# over, so a clone that cannot re-submit it cannot re-derive any lift.
-#
-# `floor*` rather than a per-generation prefix, because the generations (v27,
-# v28's 150-item chunk, v29's full set) are the same measurement at different
-# widths and splitting them in the filesystem would invite comparing one
-# generation's document against another's.
-!tools/hpc3/runs/floor*.json
-# The cu128 battery, which is the narrowest case here and the most complete.
-# `mi-cu128` is a whole registered project whose work is ONE day's closed
-# battery -- 23 arms over 27 submissions, 2026-09-04, verdicts already written
-# into the index -- and on 2026-09-12 it had 2 of its 23 run documents tracked,
-# both of them ones the floor negation above happened to catch. Its entry is
-# the most precisely evidenced in the file and was the least checkable in it.
-#
-# One pattern, not a per-family list: every document in the battery spells the
-# stack between hyphens (`arch-cu128-l40s`, `gemm-cu128-ordered-rtx6000`,
-# `train-cu128-owned-xl-rtx6000`), so the arm prefix is what varies and the
-# stack is what identifies them. The image BUILDS are driven from
-# `specs/abl-cu128-image.json`, which is already tracked, so there is no
-# build document to negate and no line here pretending there is.
-!tools/hpc3/runs/*-cu128-*.json
-# coax-drone's, kept from its first sweep (board task 0d5be1db) so a member can
-# be re-submitted from the record rather than reconstructed from the ledger.
+!tools/hpc3/runs/hpc3-*.json
+!tools/hpc3/runs/budget.json
 !tools/hpc3/runs/coax-*.json
-
-# The `mi` determinism campaign's run documents: gemm kernel arms, train_step
-# arms, module-boundary traces, known-answer probes, the probe ladder, the
-# split-K cost benches, attention attribution, the fully-owned score, the
-# lm-head and train-cost probes, and the sdpa probes. On 2026-09-13 these were
-# 167 documents on this machine and EVERY family was partially tracked -- 30
-# of 34 bench, 10 of 79 gemm, 7 of 63 train, 6 of 18 trace -- which is the
-# force-add-then-forget shape this file warns about, reached nine times over.
-# The `numerical-reproducibility` pages on the personal wiki are original
-# measurements with `sources: []`; these documents and the records below are
-# what they rest on, and until now none of it was in any repository.
-#
-# One line per family rather than `!*.json`, for the reason the cartridge
-# block gives: the ignore still holds back the documents nobody has claimed.
-!tools/hpc3/runs/gemm-*.json
-!tools/hpc3/runs/gemmlog-*.json
-!tools/hpc3/runs/train-*.json
-!tools/hpc3/runs/traincost-*.json
-!tools/hpc3/runs/trace-*.json
-!tools/hpc3/runs/ka-probe-*.json
-!tools/hpc3/runs/probe-*.json
-!tools/hpc3/runs/ladder-*.json
-!tools/hpc3/runs/lmhead-*.json
-!tools/hpc3/runs/attn-*.json
-!tools/hpc3/runs/sdpa-*.json
-!tools/hpc3/runs/fullowned-*.json
-!tools/hpc3/runs/bench-*.json
-!tools/hpc3/runs/arch-probe-*.json
-
-# RESEARCH RECORDS under tools/hpc3/artifacts, and here the policy is the
-# OPPOSITE of the one for runs/, on purpose. A run document says what to run;
-# a record says what came back, and a record IS the claim -- for the floor,
-# `payload_digest` digests [item_id, correct] pairs, so two cards agreeing on it
-# agreed item for item; for a trace, the record digests every tensor crossing a
-# module boundary, which is the whole measurement. runs/ holds documents from
-# abandoned work that the ignore rightly keeps out; artifacts/ exists for
-# records and holds nothing else, so every JSON in it is evidence for a claim
-# somewhere and the negation is general rather than per family.
-#
-# First written for the floor alone on 2026-09-12 (92 records, 92 KB), widened
-# 2026-09-13 when the determinism campaign turned out to be the same exposure
-# at ten times the size: 22 directories, ~130 records, ~10 MB, the trace and
-# train records being the large ones because they carry per-tensor digests.
-#
-# NOT the per-item outcomes files and NOT logs: the floor's 93 outcomes files
-# (5.7 MB) and the item set (1.2 MB) are pinned by sha256 from the records and
-# from stage-floor-cloze-items.json, the same split as the extraction-ablation
-# block below, and gemmlog-v29's .out/.err are Slurm output, not records.
-!tools/hpc3/artifacts/
-tools/hpc3/artifacts/*
-!tools/hpc3/artifacts/*/
-tools/hpc3/artifacts/*/*
-!tools/hpc3/artifacts/*/*.json
-tools/hpc3/artifacts/*/*outcomes*.json
-
-# extraction-ablation SCORE RECORDS, for the reason the code-style-eval block
-# below states two days earlier and for a different project. Every accuracy in
-# the four-scale marker ablation -- the 124M/355M/774M/1.5B ladder, the marker
-# null, the -0.5588 pp contrast at 1.5B -- came from
-# `modeltrainer-score-run --device cuda` on one workstation card. No image, no
-# digest (each record's own `fingerprint.image_digest` is the empty string and
-# says so), no run document, and until 2026-09-09 the only copies lived in an
-# AppData Temp scratchpad that exists to be purged. The wiki page built on them
-# was durable; its evidence was one cleanup from gone.
-#
-# 44 records, 176 KB. NOT the 46 per-item outcomes files (21 MB) -- those are
-# on the cluster at /pub/wagnera3/abl/redo-e2be2a3/score-outcomes and pinned by
-# sha256 in extraction-ablation-e2be2a3-outcomes-digests.txt, all 46 verified
-# against the remote copies rather than against the local ones they came from.
-# Same split, and the same reasoning, as the holdout below.
-!tools/hpc3/runs/extraction-ablation-e2be2a3-scores/
-tools/hpc3/runs/extraction-ablation-e2be2a3-scores/*
-!tools/hpc3/runs/extraction-ablation-e2be2a3-scores/*.json
-!tools/hpc3/runs/extraction-ablation-e2be2a3-outcomes-digests.txt
-
-# code-style-eval OUTCOMES are the measurement, not run output. A guard-pass
-# comparison is a per-item boolean from ruff, mypy and scripts.guard over a
-# fixed holdout; the generations can be reproduced from a pinned adapter and a
-# digest-pinned corpus, but the SCORES cannot be recovered from anything in
-# this tree once the machine that ran them is gone.
-#
-# That was the state on 2026-09-07: the v1 outcomes had lived on one developer
-# machine since 2026-09-04, tracked by nothing, and were the only evidence for
-# a published comparison. The v2 run reproduced the same exposure. Committing
-# them is what makes the finding checkable by anyone who did not run it.
-#
-# Narrow on purpose -- outcomes, the generation manifests that carry each
-# item's termination flag, and the comparison record with its provenance. NOT
-# the holdout (14 MB, and pinned by sha256 in tools/hpc3/runs/
-# code-corpus-v2-digests.txt) and NOT the generated files themselves, which
-# are on the cluster and rebuildable.
-#
-# The termination manifests are not optional extras: the headline result --
-# that guard conformance IMPROVES on completions the model finishes and
-# collapses on the ones it truncates -- cannot be recomputed without them.
-!tools/code-style-eval/runs/
-tools/code-style-eval/runs/*
-!tools/code-style-eval/runs/gen-v1/
-tools/code-style-eval/runs/gen-v1/*
-!tools/code-style-eval/runs/gen-v2/
-tools/code-style-eval/runs/gen-v2/*
-!tools/code-style-eval/runs/gen-v*/*.outcomes.jsonl
-!tools/code-style-eval/runs/gen-v*/*.generation.jsonl
-!tools/code-style-eval/runs/gen-v*/comparison.json
-!tools/code-style-eval/runs/gen-v*/comparison.json.runrecord.json
-# The sweep-* runs are the evidence behind the guard-pass instrument-limits
-# page -- its whole strata table (3v3 at 0.844, both 3v2 rows at 0.688) is
-# sweep-v1, its perplexity claim is sweep-v1-cap384, and its
-# scored-before-the-corpus-group headline is sweep-v3-nodeps. All four were
-# untracked until 2026-09-09: the page cited artifacts that existed on one
-# machine, and tests/test_published_comparisons.py pinned six runs of which
-# only two were in the repository, so it was green here and red on any other
-# checkout. Same omission as the gen-* runs above, found later.
-!tools/code-style-eval/runs/sweep-v1/
-tools/code-style-eval/runs/sweep-v1/*
-!tools/code-style-eval/runs/sweep-v1-cap384/
-tools/code-style-eval/runs/sweep-v1-cap384/*
-!tools/code-style-eval/runs/sweep-v2-greedy/
-tools/code-style-eval/runs/sweep-v2-greedy/*
-!tools/code-style-eval/runs/sweep-v3-nodeps/
-tools/code-style-eval/runs/sweep-v3-nodeps/*
-!tools/code-style-eval/runs/sweep-v*/*.outcomes.jsonl
-!tools/code-style-eval/runs/sweep-v*/*.generation.jsonl
-!tools/code-style-eval/runs/sweep-v*/comparison.json
-!tools/code-style-eval/runs/sweep-v*/comparison.json.runrecord.json
-!tools/code-style-eval/runs/sweep-v*/perplexity.json
-!tools/code-style-eval/runs/gen-v*/comparison.json.runrecord.json
-**/corpus/
-
-# Re-include Model-Trainer's AUTHORED trait corpora, which are hand-written
-# source rather than downloaded bulk. Three lines because git does not descend
-# into an excluded DIRECTORY: the rule above hides the whole tree, so a
-# negation for a file inside it is inert. The directory is re-included, its
-# contents re-excluded, and only `traits/` allowed back -- after which
-# services/Model-Trainer/.gitignore narrows it the same way for the same
-# reason. The measurement is DEFINED by these four files: the plan table's
-# declared effect is derived from their pair count, a suite reads them to
-# check that derivation still holds, and tools/hpc3 stages them with a sha256
-# each. None of that works from a file that exists on one machine.
-# (2026-09-11)
-!services/Model-Trainer/corpus/
-services/Model-Trainer/corpus/*
-!services/Model-Trainer/corpus/traits/
+!tools/hpc3/runs/turkic-*.json
+!tools/hpc3/runs/sweep-*.json
+!tools/hpc3/runs/stage-*.json
+# Corpus digest records are provenance a cluster-side stage verifies against,
+# and a readback is the cluster's own digest of a staged archive.
+!tools/hpc3/runs/*-digests.txt
+!tools/hpc3/runs/*-readback.txt
 
 # But allow source code directories named "data"
 !**/src/**/data/
@@ -416,7 +127,6 @@ nul
 *.tmp
 
 # Test artifacts at root (from manual testing)
-/model-*/
 /*.png
 /*.txt
 /*.tar.xz
@@ -427,8 +137,7 @@ nul
 # Node (if any JS tooling)
 node_modules/
 
-# Rust (Cargo.lock is tracked: a fresh resolution once drew syn 3 beside
-# pyo3's syn 2, which clippy::multiple_crate_versions refuses)
+# Rust build output
 target/
 *.lcov
 coverage.lcov

@@ -1,132 +1,78 @@
 # API Platform
 
-Typed Python monorepo for ML training, NLP, media services, and quant-ML risk modeling. Strict mypy (no `Any`, no `cast`, no `type: ignore`), 100% statement + branch test coverage, FastAPI + RQ + Redis + Kafka architecture.
+Typed Python monorepo holding the fleet stack's tools, the agent board's wake
+bridges, the HPC3 submitter and the two libraries they share. Strict mypy (no
+`Any`, no `cast`, no `type: ignore`) and 100% statement + branch test coverage.
 
 ## Start here
 
 **Doing research, auditing an experiment, or reproducing a number?** Read
 **[`docs/RESEARCH.md`](docs/RESEARCH.md)** first. It is the index of every body
-of work on this machine that produces numbers someone compares — including the
-two that live outside this repository — and says for each one what provenance
+of work on this machine that produces numbers someone compares, including the
+two that live outside this repository, and says for each one what provenance
 it carries and what it does not.
 
-The three parts of this repo worth reading first:
+## Archived
 
-1. **[`libs/cleargbm/`](libs/cleargbm)** + **[`libs/cleargbm_rs/`](libs/cleargbm_rs)** — From-scratch interpretable gradient boosting: numpy Python orchestration with a Rust core (histogram building, tree construction, prediction pipeline) exposed via PyO3 bindings.
-2. **[`services/covenant-radar-api/`](services/covenant-radar-api)** + **[`libs/covenant_ml/`](libs/covenant_ml)** + **[`libs/covenant_nn/`](libs/covenant_nn)** — Multi-model risk prediction: pluggable ML backends (XGBoost, LightGBM, ClearGBM, LogReg, RF) and PyTorch NN backends (MLP, LSTM), Optuna optimization, Kafka streaming.
-3. **[`libs/monorepo_guards/`](libs/monorepo_guards)** — Custom static-analysis framework: architecture-enforcement rules (Python + Rust) that lint invariants CI-time.
+API's ML research was archived on 2026-12-08 (MCPs board task 067cc19d) and
+lives on at the tag `archive/2026-12-08-ml-research`: services/Model-Trainer
+and services/covenant-radar-api, the libraries cleargbm, cleargbm_rs,
+covenant_domain, covenant_ml, covenant_nn, covenant_persistence, platform_ml
+and platform_workers, the tools code-corpus and code-style-eval, and their hpc3
+workspaces and run records.
 
-Thirteen packages nothing used were archived on 2026-11-01 and live on only at the tag `archive/api-packages-2026-11-01`: Art-Trainer, handwriting-ai, turkic-api, qr-api, music-wrapped-api, procart-api, data-bank-api, DiscordBot, platform_discord, platform_music, platform_email, instrument_io and procart.
+Thirteen packages nothing used were archived on 2026-11-01 and live on only at
+the tag `archive/api-packages-2026-11-01`: Art-Trainer, handwriting-ai,
+turkic-api, qr-api, music-wrapped-api, procart-api, data-bank-api, DiscordBot,
+platform_discord, platform_music, platform_email, instrument_io and procart.
 
-Thirteen more were archived on 2026-12-04 as API's second wave (MCPs board task e990a28b) and live on at the tag `archive/2026-12-02-api-second-wave`: four side-project services (GitHub stats, speech translation, opportunity discovery, transcripts), the seven libraries only they used, and the two remaining clients (the navigation reproducibility probe and the ordered GEMM kernels).
+Thirteen more were archived on 2026-12-04 as API's second wave (MCPs board task
+e990a28b) and live on at the tag `archive/2026-12-02-api-second-wave`: four
+side-project services (GitHub stats, speech translation, opportunity
+discovery, transcripts), the seven libraries only they used, and the two
+remaining clients (the navigation reproducibility probe and the ordered GEMM
+kernels).
 
-## Services
-
-| Service | Port | Description |
-|---------|------|-------------|
-| [Model-Trainer](services/Model-Trainer) | 8005 | Language model training with LoRA/QLoRA/Unsloth fine-tuning, GPT-2, Char-LSTM, CUDA support |
-| [covenant-radar-api](services/covenant-radar-api) | 8007 | Multi-domain risk prediction with pluggable domains (Covenant, Weather/McKinnon, Esports), Kafka streaming (XGBoost, LightGBM, ClearGBM, LogReg, RF, MLP, LSTM) |
-
-## Shared Libraries
+## Libraries
 
 | Library | Description |
 |---------|-------------|
-| [platform_core](libs/platform_core) | Config, logging, HTTP clients, FastAPI utilities, OAuth 2.0 with PKCE, job event schemas |
-| [platform_workers](libs/platform_workers) | RQ job infrastructure, Redis utilities |
-| [platform_ml](libs/platform_ml) | ML artifact storage, manifests, device/precision auto-detection |
-| [monorepo_guards](libs/monorepo_guards) | Code quality rules (34 static analysis checks, Python + Rust) |
-| [covenant_domain](libs/covenant_domain) | Loan covenant domain models and rule engine |
-| [covenant_ml](libs/covenant_ml) | Classification and regression backends (XGBoost, LightGBM, ClearGBM, LogReg, RF) with Optuna, temporal/NetCDF features |
-| [covenant_nn](libs/covenant_nn) | PyTorch neural network backends (MLP, LSTM) for classification and regression |
-| [covenant_persistence](libs/covenant_persistence) | PostgreSQL repositories for covenant data |
-| [cleargbm](libs/cleargbm) | From-scratch interpretable gradient boosting (numpy only, Rust-accelerated via hooks) |
-| [cleargbm_rs](libs/cleargbm_rs) | Rust core for ClearGBM: histogram building, tree construction, prediction pipeline, PyO3 bindings |
+| [platform_core](libs/platform_core) | Errors, config, JSON validation, logging, run records and comparability, cluster layout |
+| [monorepo_guards](libs/monorepo_guards) | The static-analysis rules every package's `make lint` runs |
 
-## Quick Start
+## Tools
 
-```bash
-# Start shared infrastructure (Redis + PostgreSQL + Kafka + Traefik)
-make infra
+| Tool | Description |
+|------|-------------|
+| [fleet](tools/fleet) | Dispatch `make check` and measurement jobs to the machines on the tailnet, with a ledger, per-node budgets and an event feed |
+| [hpc3](tools/hpc3) | Submit digest-verified jobs to UCI's HPC3 Slurm cluster without billing or losing them |
+| [maketools](tools/maketools) | What every Makefile recipe here calls instead of a shell |
+| [commit-scope](tools/commit-scope) | Refuse a commit carrying staged paths its author did not declare |
+| [board-watch](tools/board-watch) | Subscribe a shell to the agent board's change feed |
+| [hpc-wake](tools/hpc-wake) | The board's event pump: one scheduled tick runs every wake bridge |
+| [ci-wake](tools/ci-wake), [fleet-wake](tools/fleet-wake), [fleet-health-wake](tools/fleet-health-wake), [lock-wake](tools/lock-wake) | Wake bridges announcing CI verdicts, fleet results, fleet health and fleet-lock transitions on the board |
 
-# Start a specific service
-make up-trainer       # Model-Trainer (GPU)
-make up-covenant      # covenant-radar-api
+`tools/fleet-execution`, `tools/fleet-execution-runners` and
+`tools/maketools-execution` are the suites that run fleet and maketools code
+against real processes.
 
-# Start all services
-make up-all
-
-# Stop everything
-make down
-
-# Stop all services and prune Docker volumes
-make clean
-
-# Run checks across all libs/services
-make check
-make lint
-make test
-
-# View running containers
-make status
-
-# Stream logs
-make logs
-```
-
-## Architecture
-
-```
-                 +--------------+
-                 | Traefik (80) |
-                 +------+-------+
-                        |
-                  +-----v-----+
-                  |  Services |
-                  | (FastAPI) |
-                  +-----+-----+
-                        |
-           +------------+------------+
-           |                         |
-     +-----v-----+             +-----v-----+
-     |   Redis   |             | PostgreSQL|
-     | (pub/sub) |             | (covenant)|
-     +-----+-----+             +-----------+
-           |
-     +-----v-----+
-     | RQ Workers|
-     +-----------+
-```
-
-All services share:
-- `platform-network` (Docker bridge)
-- `platform-redis` (job queue + pub/sub for async services)
-- `platform-postgres` (covenant-radar persistence)
-- Structured JSON logging
-- Health endpoints (`/healthz`, `/readyz`)
-
-## Infrastructure
-
-| Component | Port | Purpose |
-|-----------|------|---------|
-| Redis 7 | 6379 | Job queue, pub/sub, status tracking |
-| PostgreSQL 16 | 5432 | Covenant-radar persistence |
-| Kafka 3.8 | 9092 | Covenant-radar streaming: measurements in, predictions and alerts out |
-| Traefik 3 | 80, 8080 | API gateway + dashboard |
-
-## Development
+## Checks
 
 ```bash
-# Install dependencies for a service
-cd services/Model-Trainer
-poetry install --with dev
+# One package, here
+cd libs/platform_core && make check
 
-# Run checks
-make check
+# One package, on the fleet (required on a session host)
+make -C libs/platform_core check-fleet TASK=<board task id>
 
-# Run just lint or test
+# Every package, here
 make lint
 make test
 ```
+
+`make infra` still starts `docker-compose.yml` (Redis, Kafka, PostgreSQL, a
+gateway), with `make down`, `make status` and `make logs`; no package here
+uses it since the services were archived.
 
 See [docs/](docs/) for detailed documentation.
 
@@ -140,10 +86,9 @@ See [docs/](docs/) for detailed documentation.
 ## Requirements
 
 - Python 3.11+
-- Docker + Docker Compose
 - Poetry
-- Make (via PowerShell on Windows)
-- NVIDIA GPU + CUDA 12.4 (for Model-Trainer)
+- Make
+- Docker + Docker Compose, only for `make infra`
 
 ## License
 

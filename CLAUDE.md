@@ -5,9 +5,11 @@ Loaded automatically into every session under `~/PROJECTS/API/`. The global
 duplicate. Where it names a canonical document, read that document rather
 than trusting a summary here.
 
-Typed Python monorepo: ML training, NLP, media services, quant-ML risk
-modeling. Strict mypy (no `Any`, no `cast`, no `type: ignore`), 100%
-statement + branch coverage, FastAPI + RQ + Redis + Kafka.
+Typed Python monorepo: the fleet stack's tools, the wake bridges, the HPC3
+submitter and the two libraries they share (`platform_core`,
+`monorepo_guards`). Strict mypy (no `Any`, no `cast`, no `type: ignore`),
+100% statement + branch coverage. Its services and ML research were archived,
+the last of them on 2026-12-08 at the tag `archive/2026-12-08-ml-research`.
 
 **The operator's own coding instruction, VERBATIM, is
 `~/PROJECTS/MCPs/CODING_PROMPT.md` — read it before you write code.** He was
@@ -109,9 +111,9 @@ It is enforced, not decorative: the machine-readable half is the `projects`
 table in the hpc3 workspace documents (`tools/hpc3/runs/hpc3*.json`), and
 `tools/hpc3/tests/test_committed_runs.py` fails when a registered project has
 no section in `RESEARCH.md`. Registered today, one per workspace document:
-`cleargbm`, `mi` (Model-Trainer probes), `floor` (cloze floor scoring),
-`turkic-lstm` (`~/PROJECTS/LSTM`), `code-style`, `mi-cu128`, `cartridge-qa` (cartridge-vs-retrieval
-QA, the first registered with `hpc3-register`). Enumerate rather than trust this line —
+`coax-drone` (the coax-drone repository) and `turkic-lstm` (`~/PROJECTS/LSTM`);
+`cleargbm`, `mi`, `mi-cu128`, `floor`, `cartridge-qa` and `code-style` left
+with the ML research archive. Enumerate rather than trust this line —
 `python -c "import json,glob; [print(list(json.load(open(f))['projects']))
 for f in glob.glob('tools/hpc3/runs/hpc3*.json')]"` — and regenerate the
 `RESEARCH.md` table with `hpc3-research-index --check` / `--write` (a bare
@@ -129,9 +131,9 @@ ledger and `hpc3-trace` can answer "which job produced this artifact".
 
 **`platform_core.run_record.RunRecord` is the one shape a research run
 emits**, and `platform_core.comparability` decides whether two of them may be
-subtracted. Do not invent a second record shape — that is what made
-`covenant_ml`'s numbers unreadable beside another experiment's until it
-adopted the shared one.
+subtracted. Do not invent a second record shape — that is what made the
+archived `covenant_ml`'s numbers unreadable beside another experiment's until
+it adopted the shared one.
 
 ## Which wiki a finding goes in
 
@@ -146,13 +148,13 @@ one repository at `~/PROJECTS/wiki` (`wagner-austin/wiki`).
 |---|---|---|
 | `tech` | `~/PROJECTS/wiki/tech` | Third-party library and spec internals, read from primary source. LightGBM's histogram path, GPT-2's transposed `c_proj`, MEMIT's residual spread. Contract: `html-sha256` — every claim pinned to a sha256'd capture under `sources/`. |
 | `personal` | `~/PROJECTS/wiki/personal` | The published literature and this wiki's own measurements. Papers get a page with an archived PDF; so do determinism measurements taken on this stack. Contract: `pdf-corvis`. |
-| `api-codebase` | `wiki/` (this repo) | What THIS repo's code does and why — the ClearGBM program record, service architecture, cross-service context. Contract: `code-paths`. |
+| `api-codebase` | `wiki/` (this repo) | What THIS repo's code does and why — the fleet stack, the shared libraries and the repository's discipline; the ClearGBM program record and the service pages are at the tag `archive/2026-12-08-ml-research`. Contract: `code-paths`. |
 | `hpc3` | `tools/hpc3/wiki/` | Cluster facts and the hpc3 package's design record: partitions, billing, images, staging, triage, budgets. Contract: `code-paths`. |
 | `me` | `~/PROJECTS/wiki/me` | Recruiter-facing narrative only. Never the place a technical finding lands first. Contract: `external-urls`. |
 
 **The boundary that gets confused:** a fact about LightGBM's C++ goes to
-`tech`; a fact about ClearGBM's reimplementation of it goes to `api-codebase`;
-the paper that introduced the algorithm goes to `personal`; how the benchmark
+`tech`; a fact about this repository's own code goes to `api-codebase`; the
+paper that introduced the algorithm goes to `personal`; how the benchmark
 was scheduled goes to `hpc3`. One finding can legitimately produce pages in
 several — link them, do not restate them.
 
@@ -191,11 +193,11 @@ exists).
 
 ## Documentation goes in a wiki, not in a new `docs/` file
 
-The repo carries loose planning markdown that predates the wikis —
+The loose planning markdown that predated the wikis —
 `docs/covenant-radar-plan.md`, `docs/model-trainer-refactor.md`,
-`docs/char_lstm_integration_plan.md`, `services/Model-Trainer/docs/*.md`.
-They are history. **Do not add to that pattern.** A durable finding goes to
-the wiki page its contract fits; a plan you are executing goes to the agent
+`docs/char_lstm_integration_plan.md` and their siblings — left with the ML
+research archive and is read at its tag. **Do not restart that pattern.** A
+durable finding goes to the wiki page its contract fits; a plan you are executing goes to the agent
 task board (`task_*` tools); a command reference goes to the package README.
 
 `docs/RESEARCH.md` is the standing exception — it is an enforced index, not a
@@ -273,5 +275,6 @@ citation checkable at all.
   `make check-hooks` to verify. (`tools/commit-scope`, board task `757e67e6`)
 - **100% statement + branch coverage.** A task is not done until green
   `make check` output is in the conversation.
-- Fleet: `make infra`, then `make up-<service>`. `make status`, `make logs`.
-  Service port map is in `README.md` and `wiki/pages/service-port-map.md`.
+- Shared infrastructure: `make infra` starts `docker-compose.yml` (Redis,
+  Kafka, PostgreSQL, a gateway); `make status`, `make logs`, `make down`. No
+  package here uses it since the services were archived.
