@@ -3,12 +3,13 @@ title: Reduction order is an environment variable read once — and setting it l
 tags: [determinism, reproducibility, cuda, cublas, blas, platform-core, infrastructure]
 related:
   - "[[monorepo-discipline]]"
-  - "[[covenant-radar-backend-registry]]"
 source_paths:
   - libs/platform_core/src/platform_core/determinism_env.py
 source_git_blobs:
-  "libs/platform_core/src/platform_core/determinism_env.py": ce7115afeaf000faed9d47d84b020c2daf111424
-fact_checked: "2026-09-01"
+  "libs/platform_core/src/platform_core/determinism_env.py": 6b2a52b58199215068912789d487656c716a7b91
+provenance:
+  - "2026-12-08, MCPs board task 067cc19d: platform_ml, whose determinism module set the variable in-process, was archived at the tag archive/2026-12-08-ml-research. The module docstring was rewritten to name hpc3.core.sbatch as the remaining writer, which shortened it by two lines; footnote [^module] is re-read verbatim from the new docstring, every other footnote's range moved up by two lines unchanged, and the blob is repinned. The related link to the archived covenant-radar backend-registry page was dropped."
+fact_checked: "2026-12-08"
 confidence: high
 hubs: [libs, infrastructure, clients]
 ---
@@ -27,12 +28,14 @@ split-K, 2 of 2**.[^lt] The only safe moments are before the process starts, or
 before it touches CUDA.
 
 **So the string itself is shared infrastructure.** It lives in `platform_core`,
-not beside the code that applies determinism, because two things in different
-dependency tiers need the identical literal: `platform_ml.determinism` sets it
-in-process for a trainer about to run, and a **job submitter writes it into a
-batch script** — and a submitter runs on a laptop that must not import
-torch.[^module] A duplicated literal would be the worst kind: the copies drift,
-nothing fails, and the runs quietly stop being comparable.
+not beside the code that applies determinism, because a **job submitter writes
+it into a batch script** — hpc3's renderer does — and a submitter runs on a
+laptop that must not import torch, yet must write the exact string a torch
+pinner would set.[^module] (The in-process pinner that once shared it,
+`platform_ml.determinism`, was archived on 2026-12-08 at the tag
+`archive/2026-12-08-ml-research`.) A duplicated literal would be the worst
+kind: the copies drift, nothing fails, and the runs quietly stop being
+comparable.
 
 ## Two CUDA libraries, two handles, neither substitutes for the other
 
@@ -107,25 +110,25 @@ There is deliberately no read side, and the reason is a trap worth remembering:
 `os.putenv` **does not update `os.environ`**, so a "did it get set?" helper built
 on the Python mapping would report False on a correctly configured process.[^proto]
 
-[^module]: `libs/platform_core/src/platform_core/determinism_env.py:1-21` —
-    module docstring: "two things in different dependency tiers need the exact
-    same string and they must never disagree"; "A submitter runs on a laptop and
-    must not depend on torch"; "A duplicated literal here would be the worst
-    kind: the two copies would drift, nothing would fail, and the runs would
-    silently stop being comparable."
-[^cublas]: Same file, `:27-37` — `CUBLAS_WORKSPACE_ENV_VAR`,
+[^module]: `libs/platform_core/src/platform_core/determinism_env.py:1-19` —
+    module docstring: "a job submitter must write the exact string a torch
+    pinner would set, and a submitter runs on a laptop that must not depend on
+    torch"; "hpc3's batch-script renderer (``hpc3.core.sbatch``) writes it";
+    "A duplicated literal would be the worst kind: the copies would drift,
+    nothing would fail, and the runs would silently stop being comparable."
+[^cublas]: Same file, `:25-35` — `CUBLAS_WORKSPACE_ENV_VAR`,
     `CUBLAS_DETERMINISTIC_WORKSPACE = ":4096:8"`, and the `RuntimeError`
     enforcement note.
-[^lt]: Same file, `:40-80` — `CUBLASLT_WORKSPACE_ENV_VAR`,
+[^lt]: Same file, `:38-78` — `CUBLASLT_WORKSPACE_ENV_VAR`,
     `CUBLASLT_NO_SPLIT_K = "0"`, the split-K mechanism, the 2026-08-27
     measurement block, the attention limit ("Not one of 72 measured SDPA digests
     moves"), and the late-set measurement ("two ``addmm`` calls with the variable
     set between them both still used split-K, 2 of 2").
-[^blas]: Same file, `:139-177` — `BLAS_THREAD_ENV_VARS`, the 2026-08-25
+[^blas]: Same file, `:137-175` — `BLAS_THREAD_ENV_VARS`, the 2026-08-25
     measurement, and `SINGLE_THREAD` ("A parallel reduction can be made
     reproducible only by fixing the split as well as the count, which no portable
     interface exposes").
-[^requested]: Same file, `:83-136` — `DETERMINISM_ENV_VAR` docstring
+[^requested]: Same file, `:81-134` — `DETERMINISM_ENV_VAR` docstring
     ("Deliberately not named for any cluster") and `determinism_requested`,
     whose `Raises:` section carries the refusal reasoning.
-[^proto]: Same file, `:180-204` — `SetEnvProtocol` docstring.
+[^proto]: Same file, `:178-202` — `SetEnvProtocol` docstring.

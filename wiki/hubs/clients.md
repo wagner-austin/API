@@ -4,6 +4,6 @@
 
 The directory stays a declared package root (`scripts/make/project-roots.json`), so a client added later is selected, guarded and checked like any other package without a registry edit.
 
-NavProbe measured determinism in *someone else's simulator*; `platform_core.determinism_env` configures it in *this monorepo's own training stack*. The shared finding, that reduction order is set by a variable read once at library load, is written up at [Reduction order is an environment variable read once](../pages/determinism-env-read-once-at-library-load.md).
+NavProbe measured determinism in *someone else's simulator*; `platform_core.determinism_env` holds the strings this monorepo's job submitter writes into every batch script. The shared finding, that reduction order is set by a variable read once at library load, is written up at [Reduction order is an environment variable read once](../pages/determinism-env-read-once-at-library-load.md).
 
 <!-- Add pages here as they're written. Format: [Title](../pages/<slug>.md) -- one-line description -->

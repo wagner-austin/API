@@ -1,20 +1,18 @@
 # API Platform Wiki
 
-**Read this first.** 4 topic hubs, 85 content pages (counted 2026-12-03). Follow the hub link for your topic; each hub lists its pages with one-line descriptions. This wiki documents the *api monorepo* — services, clients, shared libs, and the infrastructure that ties them together.
+**Read this first.** 3 topic hubs, 12 content pages (counted 2026-12-08). Follow the hub link for your topic; each hub lists its pages with one-line descriptions. This wiki documents the *api monorepo* — its shared libs and the fleet and cluster tooling that live in it.
 
-**Known coverage shape, stated so nobody mistakes silence for absence:** 22 of these pages are ClearGBM. The infrastructure hub is thin relative to what the monorepo holds, and the clients hub is thin because `clients/` holds no client since API's second wave (2026-12-04). Infrastructure reads thinner than it is: cluster submission — the largest single body of it — lives in the `hpc3` sibling wiki below, registered 2026-09-02. **Service depth** (counted 2026-10-05): covenant-radar has 5 architecture pages and Model-Trainer has 5 plus 10 research-result pages, and they are the only two services left since the second wave archived the other four (2026-12-04).
+**Known coverage shape, stated so nobody mistakes silence for absence:** `services/` holds no service and `clients/` no client. The ML research (ClearGBM, covenant-radar, Model-Trainer, the code-style fine-tunes and the WRDS and CRSP markets study) was archived on 2026-12-08 with its 73 pages (the service port map among them) and the services hub, at the tag `archive/2026-12-08-ml-research`, where they can be read whole ([[api-package-use-inventory]]). Infrastructure reads thinner than it is: cluster submission — the largest single body of it — lives in the `hpc3` sibling wiki below, registered 2026-09-02.
 
 ## Research entry points
 
 - [Research registration directory](../docs/RESEARCH.md): projects, producing commands and links to their detailed records.
-- [WRDS research](pages/wrds-equity-research-protocol.md): study/data contracts, evaluation, queue/admission, isolation, final scoring and baseline readiness.
 
 ## Hubs
 
-[Services](hubs/services.md) -- the FastAPI ML services (Model-Trainer, covenant-radar) (22 pages)
 [Clients](hubs/clients.md) -- no client remains: the game clients TankpitBot and RustedWarfareBot were archived on 2026-12-02, and NavProbe and OrderedKernels with API's second wave (1 page, cross-listed from infrastructure)
-[Libs](hubs/libs.md) -- shared platform_* libraries, domain libraries, evaluation contracts and the focused WRDS research pages (53 pages)
-[Infrastructure](hubs/infrastructure.md) -- docker-compose, Traefik, Redis/RQ, PostgreSQL, monorepo build + test + lint conventions, run-comparability env, runner listener isolation, runner job trees and the on-host runner audit, the battery refusal and the nixos-test tag, the egress refusal, the hub's tunnel route to loki, which API packages are used, stack image admission and drained node handover (13 pages; cluster submission is NOT here — `tools/hpc3` keeps its own wiki, see below)
+[Libs](hubs/libs.md) -- platform_core and monorepo_guards, the two libraries left (1 page, cross-listed from infrastructure)
+[Infrastructure](hubs/infrastructure.md) -- docker-compose, Traefik, Redis/RQ, PostgreSQL, monorepo build + test + lint conventions, run-comparability env, runner listener isolation, runner job trees and the on-host runner audit, the battery refusal and the nixos-test tag, the egress refusal, the hub's tunnel route to loki, which API packages are used, stack image admission and drained node handover (12 pages; cluster submission is NOT here — `tools/hpc3` keeps its own wiki, see below)
 
 ## Sibling wikis in this repo
 

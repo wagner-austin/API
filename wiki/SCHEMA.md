@@ -39,7 +39,7 @@ One concept per page, target 30-80 lines. When a page exceeds ~3,000 words or co
 
 ## Filename conventions
 
-All lowercase, kebab-case, no special characters. Use a domain-meaningful prefix when the topic could be ambiguous (e.g. `covenant-ml-pipeline.md` vs `art-trainer-lora-config.md`). Avoid bare topic names that become ambiguous as the wiki grows.
+All lowercase, kebab-case, no special characters. Use a domain-meaningful prefix when the topic could be ambiguous (e.g. `fleet-node-serve-handover.md` vs `hpc3-job-identity.md`). Avoid bare topic names that become ambiguous as the wiki grows.
 
 ## Frontmatter
 
@@ -52,9 +52,9 @@ tags: [topic-tag, ...]              # cross-cutting, lowercase
 related:                            # explicit cross-refs, one "[[slug]]" per line
   - "[[other-slug]]"
 source_paths:                       # see Citations
-  - libs/covenant_ml/src/...        # workspace-relative repo path
+  - libs/platform_core/src/...      # workspace-relative repo path
 source_git_blobs:                   # optional; see Blob pinning
-  libs/covenant_ml/src/...: <blob-sha>
+  libs/platform_core/src/...: <blob-sha>
 fact_checked: YYYY-MM-DD            # when claims were last confirmed current
 confidence: high | medium | low     # how confident we are in this page's claims
 hubs: [libs]                        # every hub whose file links this page
@@ -97,8 +97,8 @@ Every non-common-knowledge factual claim carries a footnote citation with a **lo
 ```
 
 `<target>` for this wiki is one of:
-- A code path (`services/Art-Trainer/src/...`, `libs/platform_core/src/...`)
-- A service README (`services/covenant-radar-api/README.md`)
+- A code path (`tools/fleet/src/...`, `libs/platform_core/src/...`)
+- A package README (`tools/hpc3/README.md`)
 - A commit SHA
 - An external URL (paper, RFC, vendor API doc)
 - A `[[wiki-slug]]` page that itself cites the primary
