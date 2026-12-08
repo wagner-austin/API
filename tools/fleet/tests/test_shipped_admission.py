@@ -399,11 +399,16 @@ def test_any_pool_worker_whose_probe_found_nixos_test_checks_the_nixos_flake() -
     # owner leaves the cores its one worker occupies, and a node declaring
     # pinned_checks_only (none ships one since MCPs board task 843ed108)
     # refuses it unpinned.
+    # Roomy is cores and memory both: demure leaves its stack 12 GB beyond
+    # MemAvailable (MCPs board task 843ed108), so at the 24 GB an idle case
+    # gives every node it cannot hold the flake's 16 GB worker.
     roomy = {
         name
         for name in pool
         if enabled[name]["logical_cores"] - enabled[name]["budget"]["reserved_cores"]
         >= project["worker_cores"]
+        and idle_state(enabled[name])["free_ram_gb"] - enabled[name]["budget"]["reserved_ram_gb"]
+        >= project["worker_ram_gb"] * project["minimum_workers"]
     }
     assert {name for name, code in with_tag.items() if code is None} == roomy
     assert {name: code for name, code in with_tag.items() if name not in pool} == dict.fromkeys(
