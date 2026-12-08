@@ -27,7 +27,6 @@ from platform_core.mcp_client import McpCredentials
 from fleet.cli import _config, job_close
 from fleet.cli.node_roll import RollGuard
 from fleet.contracts.dispatch import (
-    ClosingStatus,
     DispatchJob,
     DispatchLane,
     encode_job_line,
@@ -96,27 +95,21 @@ def run_one_live_run(
     request, sha = _require_live_run_payload(job)
     project_plan = loaded.workspace["projects"].get(job["project"])
     if project_plan is None:
-        job_close.close(
+        job_close.refuse(
             credentials,
             job,
             identity,
-            status=ClosingStatus.REFUSED,
-            exit_code=None,
             detail=f"PROJECT_UNKNOWN: project {job['project']!r} is not declared in registry",
-            result=None,
         )
         return
     try:
         source = export.require_source(job["project"], project_plan["source"])
     except AppError as refusal:
-        job_close.close(
+        job_close.refuse(
             credentials,
             job,
             identity,
-            status=ClosingStatus.REFUSED,
-            exit_code=None,
             detail=f"{refusal.code}: {refusal.message}",
-            result=None,
         )
         return
 
@@ -284,7 +277,7 @@ class LiveRunWorker:
                 roll=self._roll,
             )
             self._active = future
-            future.add_done_callback(self._done)
+        future.add_done_callback(self._done)
 
     def raise_failed(self) -> None:
         """Re-raise the first worker failure, if any occurred."""

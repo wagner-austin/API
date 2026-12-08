@@ -52,6 +52,7 @@ from fleet.core.live_run_scripts import (
     render_live_run_script,
     render_teardown_script,
 )
+from fleet.core.queue_transport import answering
 from tests._contract_fixtures import node
 from tests._queue_fakes import (
     DEFAULT_SHA,
@@ -494,7 +495,7 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
     assert claim_lanes == [DispatchLane.LIVE_RUN.value] * 3
 
     # Unanswered claim stops drain gracefully; malformed claim raises.
-    _test_hooks.http_post = FakeQueue([Unanswered()])
+    _test_hooks.http_post = answering(FakeQueue([Unanswered()]))
     assert (
         drain_live_runs(
             loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
