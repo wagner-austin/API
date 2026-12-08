@@ -128,14 +128,16 @@ def test_this_repository_declares_the_roots_ci_selects_its_packages_by() -> None
     the one CI's package selection reads, run here as the workflow runs it.
     A file under each declared root holding a package selects its own
     package; clients/ holds none since API's second wave (MCPs board task
-    e990a28b)."""
+    e990a28b), and services/ none since the ML research archive took
+    Model-Trainer, the package this case read there (MCPs board task
+    067cc19d)."""
     assert DECLARATION.read_text(encoding="utf-8") == (
         '{"nestedRoots": ["clients", "services", "libs", "tools"]}\n'
     )
     # One run per path: a library's change also selects its dependents, so
     # a shared run would let one path's selection stand in for another's.
     selector = str(ROOT / "scripts" / "ci_select_packages.py")
-    for package in ("services/Model-Trainer", "libs/platform_core", "tools/ci-wake"):
+    for package in ("libs/monorepo_guards", "libs/platform_core", "tools/ci-wake"):
         selected = subprocess.run(
             [sys.executable, selector, f"{package}/src/x.py"],
             capture_output=True,
