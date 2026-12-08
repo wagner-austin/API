@@ -82,9 +82,10 @@ class TestTheWorkflowsThatExist:
         # at the tag archive/2026-12-02-game-bots. The probe client's and the
         # speech service's pages workflows left with API's second wave
         # (MCPs board task e990a28b); both are kept at the tag
-        # archive/2026-12-02-api-second-wave.
+        # archive/2026-12-02-api-second-wave. covenant-ml.yml left with API's
+        # ML research (MCPs board task 067cc19d); it is kept at the tag
+        # archive/2026-12-08-ml-research.
         assert sorted(workflows) == [
-            "covenant-ml.yml",
             "packages.yml",
             "runner-reaper-proof.yml",
         ]
@@ -93,8 +94,7 @@ class TestTheWorkflowsThatExist:
         transport_filtered = PushTrigger(
             branches=None, branches_ignore=("pushed-tests/**",), tags=("**",), tags_ignore=None
         )
-        for name in ("packages.yml", "covenant-ml.yml"):
-            assert workflows[name].push == transport_filtered
+        assert workflows["packages.yml"].push == transport_filtered
         for ref in (MAIN, "refs/heads/feature/x", DX_MOD, "refs/tags/pushed-tests/v1"):
             assert admits(transport_filtered, ref)
         for workflow in workflows.values():
