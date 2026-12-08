@@ -4,7 +4,7 @@ include scripts/make/shell.mk
 # enforces (see its README); anything with logic is a maketools command.
 MAKETOOLS := $(PYTHON) tools/maketools/scripts/run.py
 
-.PHONY: align-commit commit-tasks executed services-executed infra fleet-roll up-trainer up-covenant up-all down clean status logs lint test install-hooks check-hooks lint-makefiles
+.PHONY: align-commit commit-tasks executed services-executed infra fleet-roll down clean status logs lint test install-hooks check-hooks lint-makefiles
 
 # ---------------------------------------------------------------------------
 # The main checkout
@@ -83,31 +83,9 @@ fleet-roll: commit-tasks executed
 	$(PYTHON) .githooks/published_maketools.py fleet-roll-push .
 
 # ---------------------------------------------------------------------------
-# Individual Services (each starts infra first)
-# ---------------------------------------------------------------------------
-# GIT_COMMIT is exported by compose-up rather than left to the operator's
-# shell. The Dockerfile bakes it so every manifest and run fingerprint can
-# name the code that produced a number, and it defaults to empty -- so a
-# build that forgets it records null and nobody notices until the
-# provenance audit. That is not hypothetical: every manifest archived by the
-# 2026-08-18 audit has git_commit null for exactly this reason.
-up-trainer: infra
-	$(MAKETOOLS) compose-up services/Model-Trainer --git-commit --build-progress plain
-
-up-covenant: infra
-	$(MAKETOOLS) compose-up services/covenant-radar-api
-
-# ---------------------------------------------------------------------------
-# All Services
-# ---------------------------------------------------------------------------
-up-all: infra up-trainer up-covenant
-	@echo "All services started"
-
-# ---------------------------------------------------------------------------
 # Stop/Cleanup
 # ---------------------------------------------------------------------------
 down:
-	$(MAKETOOLS) compose-down services/Model-Trainer services/covenant-radar-api
 	docker compose down
 
 clean: down
@@ -124,13 +102,13 @@ logs:
 	docker compose logs -f
 
 # ---------------------------------------------------------------------------
-# Development: lint and test across all libs/services/clients/tools
+# Development: lint and test across all libs/clients/tools
 # ---------------------------------------------------------------------------
 lint:
-	$(MAKETOOLS) fan-out lint libs services clients tools
+	$(MAKETOOLS) fan-out lint libs clients tools
 
 test:
-	$(MAKETOOLS) fan-out test libs services clients tools
+	$(MAKETOOLS) fan-out test libs clients tools
 
 # Every tracked Makefile against the portable grammar (tools/maketools
 # README, "The grammar"); tools/maketools' own lint runs it too.
