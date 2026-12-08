@@ -41,10 +41,20 @@ MYPY_RESULTS = $(PYTHON) $(MAKETOOLS_RUN) mypy-results --prefix=$(CHECK_RESULTS_
 # `make check-fleet TASK=<uuid>` addresses the verdict to that task.
 MCPS_MAKETOOLS_RUN := $(dir $(lastword $(MAKEFILE_LIST)))../../../MCPs/packages/maketools/scripts/run.py
 
-.PHONY: check-fleet
+.PHONY: check-fleet probe probe-fleet
 check-fleet:
 	$(if $(wildcard $(MCPS_MAKETOOLS_RUN)),,$(error MAKETOOLS_LAUNCHER_MISSING: check-fleet runs MCPs' maketools from $(MCPS_MAKETOOLS_RUN), and no MCPs clone sits beside this one))
 	$(PYTHON) -u $(MCPS_MAKETOOLS_RUN) check-fleet
+
+# Diagnostic quick-probe targets (MCPs board task fbda6232): `make probe TESTS=<filter>`
+# runs targeted pytest nodes on a fleet node without coverage or lint; `make probe-fleet
+# TESTS=<filter>` stages and submits to the dedicated probe lane from a session host.
+probe:
+	$(PYTHON) -u $(MAKETOOLS_RUN) probe
+
+probe-fleet:
+	$(if $(wildcard $(MCPS_MAKETOOLS_RUN)),,$(error MAKETOOLS_LAUNCHER_MISSING: probe-fleet runs MCPs' maketools from $(MCPS_MAKETOOLS_RUN), and no MCPs clone sits beside this one))
+	$(PYTHON) -u $(MCPS_MAKETOOLS_RUN) probe-fleet
 
 # Every Makefile includes this file first, so the target above would be each
 # package's default goal; clearing it hands that back to the Makefile's own
