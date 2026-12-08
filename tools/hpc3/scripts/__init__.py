@@ -1,1 +1,1 @@
-"""Guard scripts for code-corpus."""
+"""Guard scripts for hpc3."""
