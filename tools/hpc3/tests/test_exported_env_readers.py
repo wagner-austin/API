@@ -42,6 +42,7 @@ from tests._sbatch_support import IMAGE, LOG_DIR, spec
 #: The monorepo root, from this file's own location.
 MONOREPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
+
 def package_trees() -> list[str]:
     """The trees holding first-party packages a job's payload can come from.
 
@@ -56,6 +57,7 @@ def package_trees() -> list[str]:
     text = (MONOREPO_ROOT / "scripts" / "make" / "project-roots.json").read_text("utf-8")
     roots = require_list(narrow_json_to_dict(load_json_str(text)), "nestedRoots")
     return [require_str({"root": root}, "root") for root in roots]
+
 
 #: An environment inside an image cannot sit under a bind-mounted host root,
 #: so the image postures declare the image's own prefix.

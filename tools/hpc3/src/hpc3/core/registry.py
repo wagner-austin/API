@@ -35,6 +35,7 @@ WORKSPACE_PREFIX: Final[str] = "hpc3-"
 #: The suffix every workspace filename carries.
 WORKSPACE_SUFFIX: Final[str] = ".json"
 
+
 def workspace_filename(project: str) -> str:
     """Name the workspace document a project is declared in.
 
