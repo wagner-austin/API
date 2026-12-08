@@ -183,7 +183,9 @@ def test_dispatch_project_and_verdict_contracts_carry_probe_fields() -> None:
         stalls="unread",
         containers="unread",
     )
-    rendered = render_probe_verdict(verdict_row, test_filter="tests/browser/antenna-actions.test.ts")
+    rendered = render_probe_verdict(
+        verdict_row, test_filter="tests/browser/antenna-actions.test.ts"
+    )
     assert rendered.startswith(f"{PROBE_VERDICT_PREFIX} 12345678 centipede ")
     assert "diagnostic=yes" in rendered
     assert "tests=tests/browser/antenna-actions.test.ts" in rendered
@@ -300,7 +302,8 @@ def test_node_runner_claims_probe_lane_first_and_launches_probe_recipe(
     assert endpoint.arguments[1]["projects"] == [DEMO_PROJECT]
     assert endpoint.arguments[1]["widths"] == []
     script = runner.stdin[-3 - len(PROBED)]
-    assert script is not None
+    if script is None:
+        raise AssertionError("expected build script bytes on stdin")
     assert "make probe TESTS=tests/test_probe.py::test_one" in script.decode("utf-8")
 
 
@@ -357,7 +360,12 @@ def test_probe_settle_emits_diagnostic_verdict_and_skips_results_and_memory(
 
     assert node_agent.main(node_argv(sourced_config)) == 0
 
-    assert endpoint.tools == ["dispatch_list", "dispatch_report", "dispatch_claim", "dispatch_claim"]
+    assert endpoint.tools == [
+        "dispatch_list",
+        "dispatch_report",
+        "dispatch_claim",
+        "dispatch_claim",
+    ]
     close_args = endpoint.arguments[1]
     assert close_args["action"] == "close"
     assert "result" not in close_args or close_args["result"] is None
