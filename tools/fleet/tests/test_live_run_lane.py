@@ -122,6 +122,7 @@ def _loaded(
     loki["live_run_desktop"] = LOKI_DESKTOP
     workspace: FleetWorkspace = {
         **shipped,
+        "mirrors": str(tmp_path / "mirrors"),
         "nodes": {"loki": loki},
         "projects": projects,
     }
