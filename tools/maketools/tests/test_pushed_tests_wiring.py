@@ -128,11 +128,11 @@ def test_this_repository_declares_the_roots_ci_selects_its_packages_by() -> None
     the one CI's package selection reads, run here as the workflow runs it.
     A file under each declared root holding a package selects its own
     package; clients/ holds none since API's second wave (MCPs board task
-    e990a28b), and services/ none since the ML research archive took
-    Model-Trainer, the package this case read there (MCPs board task
-    067cc19d)."""
+    e990a28b), and services/ left the declaration when the ML research
+    archive took Model-Trainer, the last package in it and the one this case
+    read there (MCPs board task 067cc19d)."""
     assert DECLARATION.read_text(encoding="utf-8") == (
-        '{"nestedRoots": ["clients", "services", "libs", "tools"]}\n'
+        '{"nestedRoots": ["clients", "libs", "tools"]}\n'
     )
     # One run per path: a library's change also selects its dependents, so
     # a shared run would let one path's selection stand in for another's.
