@@ -46,6 +46,7 @@ def test_every_command_is_registered() -> None:
         "lock-check",
         "mypy-results",
         "native-wheel",
+        "probe",
         "reap-stale",
         "reaped",
         "require-tool",

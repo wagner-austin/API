@@ -31,6 +31,7 @@ from maketools.makefile_poetry_lock_rule import lint_poetry_locks
 from maketools.makefile_results_rule import lint_results
 from maketools.mypy_results import command_mypy_results
 from maketools.poetry_lock import check_lock, write_lock
+from maketools.probe_run import run_probe
 from maketools.reap import DEFAULT_OLDER_THAN_MINUTES, sweep_stale
 from maketools.test_command import command_test
 from maketools.venv_check import check_venv
@@ -77,6 +78,18 @@ def command_venv_check(arguments: Sequence[str]) -> int:
     require_no_arguments("venv-check", arguments)
     check_venv(Path.cwd())
     return 0
+
+
+def command_probe(arguments: Sequence[str]) -> int:
+    """``probe``: run targeted pytest node ids from ``TESTS`` without coverage.
+
+    Args:
+        arguments: None expected.
+
+    Returns:
+        The exit code of the sync or targeted pytest step.
+    """
+    return run_probe(arguments, working_directory=Path.cwd(), environment=_test_hooks.environ())
 
 
 def command_lock_check(arguments: Sequence[str]) -> int:
@@ -477,6 +490,7 @@ COMMANDS: Final[Mapping[str, Callable[[Sequence[str]], int]]] = {
     "lock": command_lock,
     "mypy-results": command_mypy_results,
     "guard": command_guard,
+    "probe": command_probe,
     "test": command_test,
     "reap-stale": command_reap_stale,
     "lint-makefiles": command_lint_makefiles,
@@ -561,6 +575,7 @@ __all__ = [
     "command_lock",
     "command_lock_check",
     "command_native_wheel",
+    "command_probe",
     "command_reap_stale",
     "command_require_tool",
     "command_uv_venv_check",
