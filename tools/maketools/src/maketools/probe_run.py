@@ -90,7 +90,7 @@ def run_probe(
         ("poetry", "sync", "--no-cache", "--with", "dev"),
         ("poetry", "run", "pytest", "--no-cov", "-v", *tokens),
     )
-    _test_hooks.write_out(
+    _test_hooks.write_line(
         f"probe: diagnostic run for {TESTS_VARIABLE}={raw} (no coverage, no lint)"
     )
     for argv in steps:
@@ -103,7 +103,7 @@ def run_probe(
         )
         if code != 0:
             return code
-    _test_hooks.write_out(f"probe: DIAGNOSTIC PASSED ({TESTS_VARIABLE}={raw}; not a closure check)")
+    _test_hooks.write_line(f"probe: DIAGNOSTIC PASSED ({TESTS_VARIABLE}={raw}; not a closure check)")
     return 0
 
 

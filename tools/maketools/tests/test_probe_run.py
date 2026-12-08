@@ -35,36 +35,36 @@ def test_require_test_filter_accepts_valid_and_refuses_invalid() -> None:
 
 
 def test_run_probe_syncs_poetry_then_runs_targeted_pytest(world: World, tmp_path: Path) -> None:
-    world.env["TESTS"] = "tests/test_probe_run.py::test_one"
+    world.environment["TESTS"] = "tests/test_probe_run.py::test_one"
     world.inheriting_codes = [0, 0]
 
-    code = probe_run.run_probe([], working_directory=tmp_path, environment=world.env)
+    code = probe_run.run_probe([], working_directory=tmp_path, environment=world.environment)
 
     assert code == 0
     assert [call["argv"] for call in world.inheriting_calls] == [
         ("poetry", "sync", "--no-cache", "--with", "dev"),
         ("poetry", "run", "pytest", "--no-cov", "-v", "tests/test_probe_run.py::test_one"),
     ]
-    assert any("DIAGNOSTIC PASSED" in line for line in world.out)
-    assert all("=== ALL CHECKS PASSED ===" not in line for line in world.out)
+    assert any("DIAGNOSTIC PASSED" in line for line in world.lines)
+    assert all("=== ALL CHECKS PASSED ===" not in line for line in world.lines)
 
 
 def test_run_probe_stops_on_first_failure_and_refuses_extra_args(
     world: World, tmp_path: Path
 ) -> None:
-    world.env["TESTS"] = "tests/test_a.py"
+    world.environment["TESTS"] = "tests/test_a.py"
     world.inheriting_codes = [2]
 
-    assert probe_run.run_probe([], working_directory=tmp_path, environment=world.env) == 2
+    assert probe_run.run_probe([], working_directory=tmp_path, environment=world.environment) == 2
     assert len(world.inheriting_calls) == 1
 
     with pytest.raises(AppError) as raised:
-        probe_run.run_probe(["extra"], working_directory=tmp_path, environment=world.env)
+        probe_run.run_probe(["extra"], working_directory=tmp_path, environment=world.environment)
     assert raised.value.code is MaketoolsErrorCode.USAGE
 
 
 def test_cli_probe_and_shell_mk_wiring(world: World) -> None:
-    world.env["TESTS"] = "tests/test_cli.py"
+    world.environment["TESTS"] = "tests/test_cli.py"
     world.inheriting_codes = [0, 0]
 
     assert cli.main(["probe"]) == 0
