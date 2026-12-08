@@ -2,23 +2,16 @@
 
 Splitting this file: the narrowing helpers moved to test_json_narrowing.py
 and the field readers to test_json_fields.py when the three roles together
-crossed the 600-line ceiling.
+crossed the 600-line ceiling. The FastAPI handler cases that mapped an
+InvalidJsonError to a 400 response left with platform_core.fastapi on
+2026-12-08, when the ML research archive took the last service that served
+HTTP.
 """
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import Awaitable, Callable
-
-import httpx2
 import pytest
-from fastapi import FastAPI
-from starlette.requests import Request
-from starlette.responses import Response
 
-from platform_core._asgi_protocols import _JSONResponseProto, _RequestProto
-from platform_core.errors import AppError, ErrorCode
-from platform_core.fastapi import install_exception_handlers, register_json_error_handler
 from platform_core.json_utils import (
     InvalidJsonError,
     JSONValue,
@@ -26,31 +19,6 @@ from platform_core.json_utils import (
     load_json_bytes,
     load_json_str,
 )
-
-
-def _install_handlers_with_adapter(app: FastAPI) -> None:
-    """Adapter to wrap FastAPI for install_exception_handlers."""
-
-    class _Adapter:
-        def __init__(self, inner: FastAPI) -> None:
-            self._inner = inner
-
-        def add_exception_handler(
-            self,
-            exc_class_or_status_code: int | type[Exception],
-            handler: Callable[[_RequestProto, Exception], Awaitable[_JSONResponseProto]],
-        ) -> None:
-            async def _wrapped(request: Request, exc: Exception) -> Response:
-                result = await handler(request, exc)
-                return Response(
-                    content=result.body if isinstance(result.body, bytes) else bytes(result.body),
-                    status_code=result.status_code,
-                    media_type="application/json",
-                )
-
-            self._inner.add_exception_handler(exc_class_or_status_code, _wrapped)
-
-    install_exception_handlers(_Adapter(app))
 
 
 def test_dump_json_str_valid() -> None:
@@ -94,75 +62,3 @@ def test_load_json_bytes_valid() -> None:
     val: JSONValue = load_json_bytes(b'["x", 1]')
     assert type(val) is list
     assert val[0] == "x"
-
-
-def test_register_json_error_handler_maps_invalid_json() -> None:
-    app = FastAPI()
-    _install_handlers_with_adapter(app)
-    register_json_error_handler(app)
-
-    async def _echo(request: Request) -> dict[str, str]:
-        payload = load_json_bytes(await request.body())
-        assert type(payload) is dict
-        result: dict[str, str] = {k: str(v) for k, v in payload.items()}
-        return result
-
-    app.add_api_route("/echo", _echo, methods=["POST"])
-
-    async def _run() -> None:
-        transport = httpx2.ASGITransport(app=app)
-        async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
-            resp = await client.post("/echo", content=b"{")
-            assert resp.status_code == 400
-            body: JSONValue = load_json_bytes(resp.content)
-            assert type(body) is dict
-            assert body["code"] == "INVALID_INPUT"
-            assert body["message"] == "Invalid JSON body"
-
-    asyncio.run(_run())
-
-
-def test_register_json_error_handler_raises_http_exception() -> None:
-    app = FastAPI()
-    _install_handlers_with_adapter(app)
-    register_json_error_handler(app)
-
-    async def _boom(_: Request) -> dict[str, str]:
-        raise InvalidJsonError("bad")
-
-    app.add_api_route("/boom", _boom, methods=["GET"])
-
-    async def _run() -> None:
-        transport = httpx2.ASGITransport(app=app)
-        async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
-            resp = await client.get("/boom")
-            assert resp.status_code == 400
-            body: JSONValue = load_json_bytes(resp.content)
-            assert type(body) is dict
-            assert body["code"] == "INVALID_INPUT"
-            assert body["message"] == "Invalid JSON body"
-
-    asyncio.run(_run())
-
-
-def test_register_json_error_handler_reraises_unhandled() -> None:
-    app = FastAPI()
-    handler = register_json_error_handler(app)
-    scope = {
-        "type": "http",
-        "asgi": {"version": "3.0", "spec_version": "2.1"},
-        "http_version": "1.1",
-        "method": "GET",
-        "scheme": "http",
-        "path": "/",
-        "raw_path": b"/",
-        "headers": [],
-    }
-    request = Request(scope)
-    with pytest.raises(ValueError):
-        handler(request, ValueError("boom"))
-
-    with pytest.raises(AppError) as app_err:
-        handler(request, InvalidJsonError("boom"))
-    assert app_err.value.code is ErrorCode.INVALID_INPUT
-    assert app_err.value.http_status == 400

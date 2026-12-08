@@ -13,16 +13,13 @@ Model-Trainer and Art-Trainer then aliased the prefix back off again in their
 own settings modules (``Settings = ModelTrainerSettings``), so the cost was
 paid twice and the names were ambiguous in both directions.
 
-So the per-service types are gone from here and each module owns unprefixed
-names. Import from the module that says whose they are:
-
-    from platform_core.config.model_trainer import Settings, load_settings
-    from platform_core.config.covenant_radar import Settings as CovenantSettings
-
-The module path carries the service, which is what a path is for. What stays
-here is what is genuinely shared: env parsing helpers and the test hooks. The
-modules for Art-Trainer, the Discord bot, handwriting-ai, turkic-api and
-data-bank-api left with those services on 2026-11-01; two remain.
+So the per-service types left here for one module per service, each owning
+unprefixed names under a path that carried the service. What stays here is
+what is genuinely shared: env parsing helpers and the test hooks. The modules
+for Art-Trainer, the Discord bot, handwriting-ai, turkic-api and data-bank-api
+left with those services on 2026-11-01, and the last two, Model-Trainer's and
+covenant-radar's, with the ML research archive on 2026-12-08 (tag
+``archive/2026-12-08-ml-research``). No service module remains.
 """
 
 from __future__ import annotations
@@ -46,12 +43,10 @@ from ._utils import (
     _validate_log_format,
     _validate_log_level,
 )
-from .covenant_radar import MLBackend
 
 __all__ = [
     "LogFormat",
     "LogLevel",
-    "MLBackend",
     "_decode_table",
     "_decode_toml",
     "_default_get_env",
