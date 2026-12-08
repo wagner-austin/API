@@ -22,7 +22,6 @@ from monorepo_guards.subprocess_timeout_rules import (
     UNPROVEN_DEADLINE,
     SubprocessTimeoutRule,
 )
-from tests._literal_set_support import write_declared_sets
 
 #: The monorepo root, from this file's own location: libs/monorepo_guards/tests.
 #: Derived rather than searched for, so a case that reads a real committed file
@@ -324,7 +323,6 @@ def _guarded_monorepo(tmp_path: Path) -> tuple[Path, Path]:
         "forbid_pyi = true\nallow_print_in_tests = false\ndataclass_ban_segments = []\n",
         encoding="utf-8",
     )
-    write_declared_sets(root)
     project = root / "services" / "subject"
     (project / "src").mkdir(parents=True)
     return root, project

@@ -1,8 +1,8 @@
 """Tests for WeakAssertionRule's core detections.
 
 Edge-case branch coverage and the key-in-dict detection live in
-``test_weak_assertion_edge_cases.py``; the MLTestQualityRule tests live
-in ``test_ml_test_quality_rule.py``.
+``test_weak_assertion_edge_cases.py``. The MLTestQualityRule tests left
+with that rule in the ML research archive on 2026-12-08.
 """
 
 from __future__ import annotations

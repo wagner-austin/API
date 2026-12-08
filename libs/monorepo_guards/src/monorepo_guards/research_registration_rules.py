@@ -199,7 +199,7 @@ class ResearchRegistrationRule:
         Args:
             config: The guard run's configuration. The registry lives at the
                 monorepo root rather than in the package being checked, so the
-                rule needs the wider tree the same way ``LiteralSetRule`` does.
+                rule needs the wider tree.
         """
         self._monorepo_root = config.monorepo_root
 

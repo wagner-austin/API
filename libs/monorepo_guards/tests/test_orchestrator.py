@@ -6,7 +6,6 @@ import pytest
 
 from monorepo_guards.config import GuardConfig
 from monorepo_guards.orchestrator import _run_with_config
-from tests._literal_set_support import write_declared_sets
 
 
 def _write(path: Path, text: str) -> None:
@@ -48,10 +47,6 @@ def test_orchestrator_reports_violations_and_nonzero(tmp_path: Path) -> None:
 
 def test_orchestrator_pass_no_files(tmp_path: Path) -> None:
     # No configured directories exist; should pass with zero violations.
-    # The declared sets are written because LiteralSetRule resolves them from
-    # the monorepo root, and a tree missing them is a tree where that rule
-    # genuinely cannot check anything.
-    write_declared_sets(tmp_path)
     cfg = GuardConfig(
         root=tmp_path,
         monorepo_root=tmp_path,
@@ -71,7 +66,6 @@ def test_orchestrator_runs_the_effect_rules_and_fails_on_each(
 ) -> None:
     """``make lint`` reaches both rules: an untwinned seam and an unverified
     install each fail the run and are counted under their own names."""
-    write_declared_sets(tmp_path)
     _write(
         tmp_path / "src" / "pkg" / "_test_hooks.py",
         "import subprocess\n\n\ndef _default_run(argv):\n"

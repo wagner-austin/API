@@ -11,10 +11,9 @@ class GuardConfig(NamedTuple):
         root: The package being checked. Every file the run collects lives
             under here.
         monorepo_root: The whole repository. A rule needs this when the thing
-            it checks a package against is DECLARED in another package --
-            ``LiteralSetRule`` reads its accepted set from the module that
-            owns it, which for a set shared through a library is never in the
-            package being checked.
+            it checks a package against is DECLARED outside that package --
+            ``ResearchRegistrationRule`` reads the registry at the monorepo
+            root, which is never in the package being checked.
         directories: Directory names under ``root`` to collect files from.
         exclude_parts: Path segments that disqualify a file.
         forbid_pyi: Whether a ``.pyi`` file is itself a violation.

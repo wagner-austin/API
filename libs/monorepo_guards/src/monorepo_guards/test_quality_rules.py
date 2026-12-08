@@ -14,8 +14,8 @@ Violations:
 - mock-without-assert-called-with: Mock verified called but not with what args
 - test-no-comparison: Test has no before/after or expected/actual comparison
 - ml-train-no-loss-comparison: ML training test without loss decrease check
-  (the ``is_ml_project`` mode; the standalone ML rule lives in
-  :mod:`monorepo_guards.ml_test_quality_rules`)
+  (the ``is_ml_project`` mode; the standalone ML rule left with the ML
+  research archive on 2026-12-08, tag ``archive/2026-12-08-ml-research``)
 - excessive-mocking: Test mocks more than 3 things, probably not integration
 """
 
