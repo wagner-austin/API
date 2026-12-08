@@ -33,6 +33,7 @@ from platform_core.exported_env_audit import (
     inert_variables,
     originated_names,
 )
+from platform_core.json_utils import load_json_str, narrow_json_to_dict, require_list, require_str
 
 from hpc3.contracts.job import JobSpec
 from hpc3.core.sbatch import EXPORTED_VARIABLES, render_sbatch
@@ -41,8 +42,20 @@ from tests._sbatch_support import IMAGE, LOG_DIR, spec
 #: The monorepo root, from this file's own location.
 MONOREPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
-#: The trees holding first-party packages a job's payload can come from.
-PACKAGE_TREES: tuple[str, ...] = ("libs", "services", "clients", "tools")
+def package_trees() -> list[str]:
+    """The trees holding first-party packages a job's payload can come from.
+
+    Read from ``scripts/make/project-roots.json``, the repository's one
+    declaration of where its packages live, rather than kept here as another
+    copy: this list held ``services`` after the ML research archive took the
+    last service and the directory with it (MCPs board task 067cc19d).
+
+    Returns:
+        The declared nested roots, in declaration order.
+    """
+    text = (MONOREPO_ROOT / "scripts" / "make" / "project-roots.json").read_text("utf-8")
+    roots = require_list(narrow_json_to_dict(load_json_str(text)), "nestedRoots")
+    return [require_str({"root": root}, "root") for root in roots]
 
 #: An environment inside an image cannot sit under a bind-mounted host root,
 #: so the image postures declare the image's own prefix.
@@ -74,7 +87,7 @@ def payload_roots() -> tuple[pathlib.Path, ...]:
     return tuple(
         sorted(
             package / "src"
-            for tree in PACKAGE_TREES
+            for tree in package_trees()
             for package in (MONOREPO_ROOT / tree).iterdir()
             if (package / "src").is_dir() and package.name != LAUNCHER_PACKAGE
         )
