@@ -48,7 +48,13 @@ def test_publishes_source_coordinates_from_the_commit_instead_of_keys_or_working
         )
         files[f"tools/fleet/registry/projects/{key}.json"] = dump_json_str(body)
         expected.append(
-            {"project": key, "requiredTags": [], "dispatchNodes": ["sedona"], "source": source}
+            {
+                "project": key,
+                "requiredTags": [],
+                "dispatchNodes": ["sedona"],
+                "source": source,
+                "readsHost": False,
+            }
         )
     repo = tmp_path / "registry"
     commit = committed_repository(repo, files, rolled.ROLLED_REF)

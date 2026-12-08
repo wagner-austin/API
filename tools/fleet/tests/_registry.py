@@ -94,6 +94,7 @@ def idle_state(node: NodeConfig, *, free_ram_gb: float = 24.0) -> NodeState:
         egress=REACHED,
         gpus=(),
         store=EMPTY_STORE,
+        host_environment=None,
     )
 
 

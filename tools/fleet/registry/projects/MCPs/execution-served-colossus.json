@@ -44,5 +44,6 @@
     ],
     "companions": [],
     "base_branch": "main"
-  }
+  },
+  "reads_host": true
 }

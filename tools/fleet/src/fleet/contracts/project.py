@@ -184,6 +184,11 @@ class ProjectConfig(TypedDict):
             account outside any check, with its workers and deadline
             (:mod:`fleet.contracts.host_target`), or None for a project that
             declares none. Optional: absent reads as None.
+        reads_host: True for a project whose check reads host services or
+            environment outside its committed inputs (such as ``MCPs/execution``),
+            so check reuse requires matching node host environment identity
+            (MCPs board tasks 751bf8cb and 97d8a313). Optional: absent reads as
+            False, and any value but a boolean is refused.
     """
 
     worker_ram_gb: float
@@ -201,6 +206,7 @@ class ProjectConfig(TypedDict):
     release_artifact: ReleaseArtifact | None
     mutation: MutationStep | None
     host_target: HostTarget | None
+    reads_host: bool
 
 
 def run_ram_gb(project: ProjectConfig, workers: int) -> float:
@@ -279,6 +285,7 @@ def encode_project_config(project: ProjectConfig) -> JSONObject:
         "release_artifact": encode_release_artifact(project["release_artifact"]),
         **encode_mutation_step(project["mutation"]),
         "host_target": encode_host_target(project["host_target"]),
+        "reads_host": project["reads_host"],
     }
 
 
@@ -342,6 +349,26 @@ def decode_shared_venv(value: JSONValue) -> bool:
         value,
         field="shared_venv",
         decides="whether the recipe runs in one virtualenv per lock on the node",
+    )
+
+
+def decode_reads_host(value: JSONValue) -> bool:
+    """Decode a project's optional ``reads_host``.
+
+    Args:
+        value: The key's value, or None when the key is absent.
+
+    Returns:
+        True for a project whose check reads host services or environment,
+        False when the key is absent.
+
+    Raises:
+        JSONTypeError: When the value is not a boolean.
+    """
+    return _decode_flag(
+        value,
+        field="reads_host",
+        decides="whether admission requires matching node host environment for check reuse",
     )
 
 
@@ -503,6 +530,7 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
         release_artifact=decode_release_artifact(value.get("release_artifact")),
         mutation=decode_mutation_step(value.get("mutation_checker"), value.get("mutation_runner")),
         host_target=decode_host_target(value.get("host_target")),
+        reads_host=decode_reads_host(value.get("reads_host")),
     )
 
 
@@ -512,6 +540,7 @@ __all__ = [
     "decode_loopback_only",
     "decode_pinned_node",
     "decode_project_config",
+    "decode_reads_host",
     "decode_shared_venv",
     "decode_worker_cores",
     "decode_worker_cores_measurement",

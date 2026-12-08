@@ -39,6 +39,7 @@ from fleet.contracts.action_cache import (
 )
 from fleet.contracts.build_store import TickPrepare, decode_tick_prepare, encode_tick_prepare
 from fleet.contracts.gpu_reading import GpuReading, decode_gpus, encode_gpus
+from fleet.contracts.host_environment import decode_host_environment, encode_host_environment
 from fleet.contracts.tags import NodeTag, decode_required_tags, encode_tags
 
 
@@ -80,6 +81,7 @@ class TickLoad(TypedDict):
     gpus: tuple[GpuReading, ...]
     on_battery: bool
     prepare: TickPrepare
+    host_environment: dict[str, str] | None
 
 
 class RunnerTick(TypedDict):
@@ -123,7 +125,7 @@ def encode_runner_tick(tick: RunnerTick) -> JSONObject:
     }
     load = tick["load"]
     if load is not None:
-        encoded["load"] = {
+        encoded_load: JSONObject = {
             "runs": load["runs"],
             "workers": load["workers"],
             "freeRamGb": load["free_ram_gb"],
@@ -133,6 +135,10 @@ def encode_runner_tick(tick: RunnerTick) -> JSONObject:
             "onBattery": load["on_battery"],
             "prepare": encode_tick_prepare(load["prepare"]),
         }
+        host_env = encode_host_environment(load["host_environment"])
+        if host_env is not None:
+            encoded_load["hostEnvironment"] = host_env
+        encoded["load"] = encoded_load
     return encoded
 
 
@@ -180,6 +186,9 @@ def decode_runner_tick(value: JSONValue) -> RunnerTick:
             gpus=decode_gpus(raw_load["gpus"]),
             on_battery=require_bool(raw_load, "onBattery"),
             prepare=decode_tick_prepare(raw_load["prepare"]),
+            host_environment=decode_host_environment(
+                raw_load.get("hostEnvironment"), field="load.hostEnvironment"
+            ),
         )
     return RunnerTick(
         node=require_str(value, "node"),

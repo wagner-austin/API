@@ -225,7 +225,11 @@ class TestSourceRemotes:
             source(slime_https, "slime"),
             source(slime_ssh, "slime"),
             declared.DeclaredProject(
-                project="loose", required_tags=(), dispatch_nodes=(), source=None
+                project="loose",
+                required_tags=(),
+                dispatch_nodes=(),
+                source=None,
+                reads_host=False,
             ),
         )
 
