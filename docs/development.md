@@ -1,72 +1,58 @@
 # Development
 
+This repository holds the fleet stack's tools, the HPC3 submitter and the two
+libraries they share. Its services and ML research packages were archived:
+the ML research on 2026-12-08 (tag `archive/2026-12-08-ml-research`, MCPs
+board task 067cc19d), after earlier waves at `archive/api-packages-2026-11-01`
+and `archive/2026-12-02-api-second-wave`. Read code from those tags; nothing
+here runs it.
+
 ## Prerequisites
 
 - Python 3.11+
-- Poetry (dependency management)
-- Docker + Docker Compose
-- Make
-- NVIDIA GPU + CUDA 12.4 (for Model-Trainer)
+- Poetry
+- Docker and Docker Compose, only for `make infra`
 
-## Quick Start
+## Project structure
 
-```bash
-# Clone the repository
-git clone https://github.com/wagner-austin/API.git
-cd API
-
-# Start shared infrastructure (Redis + PostgreSQL + Traefik)
-make infra
-
-# Start a specific service
-make up-trainer       # Model-Trainer (GPU)
-make up-covenant      # covenant-radar-api
-
-# Start all services
-make up-all
-
-# Stop everything
-make down
-
-# Stop all services and prune Docker volumes
-make clean
-
-# View running containers
-make status
-
-# Stream logs
-make logs
+```
+API/
+├── libs/
+│   ├── platform_core/       # Errors, config, JSON, logging, run records
+│   └── monorepo_guards/     # The guard rules every package's lint runs
+├── tools/                   # fleet, hpc3, maketools, the wake bridges and their execution suites
+├── clients/                 # README only since the second wave
+├── scripts/                 # CI package selection and repository maintenance
+├── wiki/                    # The API wiki
+└── docs/                    # This directory and the research index
 ```
 
-## Local Development
+The directories whose children are packages are declared once, in
+`scripts/make/project-roots.json`, which CI's package selection, MCPs'
+pushed-tests and tools/fleet's registry coverage test all read.
 
-### Setting Up a Service
-
-```bash
-cd services/Model-Trainer
-
-# Install dependencies (creates .venv)
-poetry install --with dev
-
-# Run checks
-make check   # lint + test
-make lint    # just linting
-make test    # just tests
-```
-
-### Running Checks Across Everything
-
-From the repository root:
+## Running a package's checks
 
 ```bash
-make check   # Run lint + test on all libs/services/clients
-make lint    # Lint only
-make test    # Test only
+cd libs/platform_core
+poetry install
+make check
 ```
 
-## Code Standards
+On a session host, where local `make check` and `make test` are refused, run
+the package's check on the fleet instead:
 
-### Type Safety
+```bash
+make -C libs/platform_core check-fleet TASK=<board task id>
+```
+
+Every package with a `check:` target must be a project in
+`tools/fleet/registry/`, which `tools/fleet/tests/test_registry_covers_packages.py`
+enforces.
+
+## Code standards
+
+### Type safety
 
 All code uses strict mypy with no `Any` types:
 
@@ -77,7 +63,7 @@ disallow_any_generics = true
 disallow_subclassing_any = true
 ```
 
-### Test Coverage
+### Test coverage
 
 100% test coverage is required:
 
@@ -86,7 +72,8 @@ disallow_subclassing_any = true
 fail_under = 100
 ```
 
-See [Testing Patterns](testing-patterns.md) for techniques to achieve 100% coverage without mocks.
+See [Testing Patterns](testing-patterns.md) for techniques to achieve 100%
+coverage without mocks.
 
 ### Linting
 
@@ -97,173 +84,38 @@ poetry run ruff check .
 poetry run ruff format .
 ```
 
-## Project Structure
+## Adding a library or tool
 
-```
-API/
-├── libs/                    # Shared libraries
-│   ├── cleargbm/            # Pure-Python gradient boosting
-│   ├── cleargbm_rs/         # Rust core for ClearGBM (PyO3)
-│   ├── covenant_domain/     # Covenant domain models & rules
-│   ├── covenant_ml/         # Pluggable ML framework (classifiers + regressors)
-│   ├── covenant_nn/         # PyTorch neural backends (MLP, LSTM)
-│   ├── covenant_persistence/# PostgreSQL repositories
-│   ├── monorepo_guards/     # Static analysis
-│   ├── platform_core/       # Config, logging, HTTP
-│   ├── platform_ml/         # ML artifacts
-│   └── platform_workers/    # RQ job infrastructure
-├── services/                # Microservices
-│   ├── covenant-radar-api/
-│   └── Model-Trainer/
-├── clients/                 # Client applications (every one archived; see its README)
-├── tools/                   # The fleet, maketools, hpc3 and the other repo tools
-├── docs/                    # Documentation
-├── docker-compose.yml       # Shared infrastructure
-├── Makefile                 # Root orchestration
-└── README.md
-```
-
-## Docker Workflow
-
-### Starting Services
-
-```bash
-# Infrastructure first (required)
-make infra
-
-# Individual services
-make up-trainer
-make up-covenant
-
-# All services
-make up-all
-
-# Stop everything
-make down
-```
-
-### Viewing Logs
-
-```bash
-# All infrastructure logs
-make logs
-
-# Specific service logs
-cd services/Model-Trainer
-docker compose logs -f
-```
-
-### Rebuilding
-
-```bash
-# Rebuild a specific service
-cd services/Model-Trainer
-docker compose up -d --build
-
-# Clean rebuild (remove volumes)
-make down
-make clean
-make up-all
-```
-
-## Adding a New Service
-
-1. Create directory under `services/`:
-   ```
-   services/new-service/
-   ├── src/new_service/
-   │   ├── __init__.py
-   │   └── main.py
-   ├── tests/
-   ├── Dockerfile
-   ├── docker-compose.yml
-   ├── pyproject.toml
-   └── Makefile
-   ```
-
-2. Add path dependencies in `pyproject.toml`:
-   ```toml
-   [tool.poetry.dependencies]
-   platform-core = { path = "../../libs/platform_core", develop = true }
-   ```
-
-3. Configure `docker-compose.yml` with external network:
-   ```yaml
-   networks:
-     platform-network:
-       external: true
-   ```
-
-4. Add to root `Makefile`:
-   ```makefile
-   up-newservice: infra
-   	Set-Location services/new-service; docker compose up -d --build
-   ```
-
-5. Update `up-all` target to include new service.
-
-## Adding a New Library
-
-1. Create directory under `libs/`:
+1. Create the package under `libs/` or `tools/`:
    ```
    libs/new-lib/
    ├── src/new_lib/
    │   └── __init__.py
    ├── tests/
+   ├── scripts/guard.py     # the canonical shim, byte for byte
    ├── pyproject.toml
    └── Makefile
    ```
 
-2. Reference from services:
+2. Reference it from a consumer:
    ```toml
    [tool.poetry.dependencies]
    new-lib = { path = "../../libs/new-lib", develop = true }
    ```
 
-## Environment Variables
+3. Register it as a fleet project so its check can run on the fleet.
 
-Services use `.env` files (git-ignored). Copy from examples:
+## Shared infrastructure
 
-```bash
-cp .env.example .env
-```
-
-Common variables:
-- `REDIS_URL` - Redis connection string
-- `DATA_BANK_URL` - data-bank-api endpoint
-- `LOG_LEVEL` - Logging verbosity (DEBUG, INFO, WARNING, ERROR)
+`docker-compose.yml` declares Redis, Kafka, PostgreSQL and a gateway, which
+`make infra` starts and `make down`, `make status` and `make logs` manage. No
+package in this tree uses them since the services were archived.
 
 ## Troubleshooting
-
-### Poetry can't find dependencies
-
-```bash
-# Ensure you're in the right directory
-cd services/Model-Trainer
-
-# Reinstall
-poetry install --with dev
-```
-
-### Docker network not found
-
-```bash
-# Start infrastructure first
-make infra
-```
-
-### GPU not detected (Model-Trainer / Art-Trainer)
-
-1. Verify NVIDIA Container Toolkit is installed
-2. Check Docker GPU access: `docker run --rm --gpus all nvidia/cuda:12.4-base nvidia-smi`
-3. Restart Docker daemon
 
 ### Tests failing with import errors
 
 ```bash
-# Install in development mode
-poetry install --with dev
-
-# Run tests through poetry
+poetry install
 poetry run pytest
 ```

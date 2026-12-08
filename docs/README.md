@@ -1,32 +1,12 @@
 # Documentation
 
-## Overview
-
-- [Architecture](architecture.md) - System design and component interactions
-- [Services](services.md) - Detailed service documentation
-- [Development](development.md) - Development workflow and conventions
+- [Development](development.md) - The packages left here, running their checks, and adding one
 - [Testing Patterns](testing-patterns.md) - Test hooks and 100% coverage patterns
+- [Research index](RESEARCH.md) - Every registered body of research and where its record lives
 
-## Planning & Refactoring
-
-- [Async Platform Migration](ASYNC_PLATFORM_MIGRATION.md)
-- [Role-Based Token System](REFACTOR_ROLE_BASED_TOKEN_SYSTEM.md)
-- [Char-LSTM Integration Plan](char_lstm_integration_plan.md)
-- [Covenant Radar Implementation Plan](covenant-radar-plan.md)
-- [Handwriting-AI Refactor](handwriting-ai-refactor.md)
-- [Model Trainer Refactor](model-trainer-refactor.md)
-- [Model Trainer Refactor Status](model-trainer-refactor-status.md)
-- [TensorBoard Integration](phase8-tensorboard-integration.md)
-
-## Service-Specific Docs
-
-Each service has its own documentation:
-
-| Service | Docs |
-|---------|------|
-| covenant-radar-api | [README](../services/covenant-radar-api/README.md), [API](../services/covenant-radar-api/docs/api.md) |
-| Model-Trainer | [README](../services/Model-Trainer/README.md), [API](../services/Model-Trainer/docs/api.md), [Design](../services/Model-Trainer/DESIGN.md) |
-
-The other services this table once listed were archived: seven on 2026-11-01
-(tag `archive/api-packages-2026-11-01`) and four on 2026-12-04 (tag
-`archive/2026-12-02-api-second-wave`).
+The services, their plans and the documents that described them were
+archived: seven services on 2026-11-01 (tag `archive/api-packages-2026-11-01`),
+four on 2026-12-04 (tag `archive/2026-12-02-api-second-wave`), and
+Model-Trainer, covenant-radar-api and the ML research libraries on 2026-12-08
+(tag `archive/2026-12-08-ml-research`, MCPs board task 067cc19d), with the
+architecture, services and refactor-plan documents this index once listed.
