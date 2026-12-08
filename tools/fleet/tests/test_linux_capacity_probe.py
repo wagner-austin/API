@@ -32,6 +32,11 @@ from fleet.core.linux_capacity_probe import (
 )
 from fleet.core.linux_egress_probe import EGRESS_PROBE_PART, TARGETS, read_egress
 from fleet.core.linux_gpu_probe import GPU_PROBE_PART, read_gpus
+from fleet.core.linux_host_env_probe import (
+    DOCKER_ENGINE_FIELD,
+    HOST_ENV_PROBE_PART,
+    SYSTEM_GENERATION_FIELD,
+)
 from fleet.core.linux_store_probe import OBSERVED_FIELD, STORE_PROBE_PART
 from tests.test_dialect_linux import fields_of
 
@@ -67,6 +72,7 @@ def test_the_dialect_runs_the_body_after_its_prologue() -> None:
         + EGRESS_PROBE_PART
         + RESERVATIONS_PART
         + GPU_PROBE_PART
+        + HOST_ENV_PROBE_PART
         + STORE_PROBE_PART
     )
     assert BATTERY_PART.startswith(POWER_SUPPLY_LINE)
@@ -129,8 +135,11 @@ def test_the_unaltered_probe_reports_this_host_s_numbers(tmp_path: pathlib.Path)
         # directory with no cache, so it prints no inventory (MCPs board
         # task 5d55c2e1).
         OBSERVED_FIELD,
+        # Active NixOS system generation (MCPs board task 97d8a313).
+        SYSTEM_GENERATION_FIELD,
     }
-    assert set(fields) == reported | counted | devices | asked | (
+    host_docker = {DOCKER_ENGINE_FIELD} if DOCKER_ENGINE_FIELD in fields else set()
+    assert set(fields) == reported | counted | devices | asked | host_docker | (
         {"ci_slice_current_gb", "ci_slice_high_gb"} if sliced else set()
     )
     # MemAvailable, which the kernel never reports below zero.

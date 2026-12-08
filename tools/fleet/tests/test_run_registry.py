@@ -22,6 +22,7 @@ from fleet.core import dialect, names, run_registry, verdict
 from fleet.core.check_results import sh_failures_line, sh_results_digest_line, sh_totals_line
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION
 from fleet.core.lane_budget import stopping_path, tail_line
+from fleet.core.linux_host_env_probe import sh_host_environment_tail_line
 from fleet.core.linux_unit_end import unit_end_path
 from fleet.core.run_summary import UNREAD
 from tests._roll_reads import NEXT_COMMIT, ROLLED_COMMIT
@@ -130,6 +131,7 @@ class TestTheTailReadPrintsTheCommit:
             f"{sh_results_digest_line(TARGET)}\n"
             f"{sh_failures_line(TARGET)}\n"
             f"{sh_totals_line(TARGET)}\n"
+            f"{sh_host_environment_tail_line(TARGET)}\n"
             f"{tail_line(TARGET)}\n"
         )
 

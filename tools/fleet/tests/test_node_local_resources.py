@@ -281,6 +281,7 @@ def _staging(directories: tuple[str, ...], *, exclusive: tuple[str, ...] = ()) -
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
 
 

@@ -13,18 +13,37 @@
     "install": [
       {
         "phase": "install",
-        "argv": ["make", "-s", "-C", "scripts/fleet-prepare", "install"]
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "install"
+        ]
       },
       {
         "phase": "workspace-build",
-        "argv": ["make", "-s", "-C", "scripts/fleet-prepare", "workspace-build"]
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "workspace-build"
+        ]
       },
       {
         "phase": "served-lane",
-        "argv": ["make", "-s", "-C", "scripts/fleet-prepare", "served-lane"]
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "served-lane"
+        ]
       }
     ],
     "companions": [],
     "base_branch": "main"
-  }
+  },
+  "reads_host": true
 }

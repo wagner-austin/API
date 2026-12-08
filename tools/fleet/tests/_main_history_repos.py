@@ -129,6 +129,7 @@ def source(remote: str, repository: str) -> declared.DeclaredProject:
         required_tags=(),
         dispatch_nodes=(),
         source=declared.DeclaredSource(repository=repository, directory="pkg", remote=remote),
+        reads_host=False,
     )
 
 

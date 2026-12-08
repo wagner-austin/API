@@ -40,6 +40,10 @@ from fleet.core.check_results import sh_failures_line, sh_results_digest_line, s
 from fleet.core.commit_tree import COMMIT_PATTERN
 from fleet.core.dialect import PROLOGUE
 from fleet.core.lane_budget import stopping_path, stopping_script, tail_line
+from fleet.core.linux_host_env_probe import (
+    sh_host_environment_tail_line,
+    sh_record_host_environment,
+)
 from fleet.core.linux_unit_end import unit_end_path, unit_end_script
 from fleet.core.run_summary import UNREAD
 
@@ -96,7 +100,13 @@ def require_registry_commit(registry_commit: str) -> str:
     return registry_commit
 
 
-def launch_script(*, target: str, run_id: str, registry_commit: str) -> str:
+def launch_script(
+    *,
+    target: str,
+    run_id: str,
+    registry_commit: str,
+    project_path: str | None = None,
+) -> str:
     """Record the registry commit, start the build as a transient unit, prove it began.
 
     The helper's ``start`` (:mod:`fleet.contracts.check_unit`) runs
@@ -133,6 +143,9 @@ def launch_script(*, target: str, run_id: str, registry_commit: str) -> str:
     build = f"{target}/{names.BUILD_STEM}.sh"
     ended = unit_end_path(target)
     stopping = stopping_path(target)
+    host_env_record = (
+        "" if project_path is None else sh_record_host_environment(target, project_path)
+    )
     return (
         f'{PROLOGUE}user="$(id -un)"\n'
         f'if [ "$(loginctl show-user "$user" -p Linger --value)" != yes ]; then\n'
@@ -142,6 +155,7 @@ def launch_script(*, target: str, run_id: str, registry_commit: str) -> str:
         f"  exit 1\n"
         f"fi\n"
         f"printf '%s\\n' '{recorded}' > '{registry_commit_path(target)}'\n"
+        f"{host_env_record}"
         f"cat > '{ended}' <<'{UNIT_END_DELIMITER}'\n"
         f"{unit_end_script(target=target, unit=unit, prologue=PROLOGUE)}"
         f"{UNIT_END_DELIMITER}\n"
@@ -182,6 +196,7 @@ def log_tail_script(target: str, lines: int) -> str:
         f"{sh_results_digest_line(target)}\n"
         f"{sh_failures_line(target)}\n"
         f"{sh_totals_line(target)}\n"
+        f"{sh_host_environment_tail_line(target)}\n"
         f"{tail_line(target)}\n"
     )
 

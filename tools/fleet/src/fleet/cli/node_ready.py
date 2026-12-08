@@ -200,6 +200,7 @@ def tick_load(state: NodeState, workspace: FleetWorkspace) -> TickLoad:
         gpus=state["gpus"],
         on_battery=state["on_battery"],
         prepare=tick_prepare(state["store"], named),
+        host_environment=state["host_environment"],
     )
 
 

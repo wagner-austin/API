@@ -136,6 +136,7 @@ def _state(
         egress=egress,
         gpus=(),
         store=EMPTY_STORE,
+        host_environment=None,
     )
 
 
@@ -179,6 +180,7 @@ def _project(
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
 
 

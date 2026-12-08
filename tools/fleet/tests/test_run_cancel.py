@@ -73,6 +73,7 @@ def _plan() -> ProjectConfig:
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
 
 
