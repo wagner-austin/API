@@ -24,7 +24,7 @@ from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import leases, run_lease, toolchain
 from tests._registry import idle_state, shipped_workspace
-from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
+from tests._toolchain_fixtures import UBUNTU_READY
 from tests.conftest import DEMO_NOW, pin_clock
 
 #: Why the case's gate leaves a project out.
@@ -106,7 +106,7 @@ def _gate(loaded: LoadedWorkspace, withhold: Withholding) -> tuple[Gate, NodeSta
         alias="lavender",
         node=loaded.workspace["nodes"]["lavender"],
         state=state,
-        answered=toolchain.read_reports(DIPHTHERIA_2026_09_23),
+        answered=toolchain.read_reports(UBUNTU_READY),
         launching_projects=frozenset(),
         withhold=withhold,
     )

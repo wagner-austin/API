@@ -27,7 +27,7 @@ from tests._node_agent_fixtures import (
 from tests._queue_fakes import FakeQueue, tick_body
 from tests._roll_reads import roll_read
 from tests._store_fixtures import EMPTY_STORE_WIRE
-from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23, NO_PYTHON
+from tests._toolchain_fixtures import NO_PYTHON, UBUNTU_READY
 from tests.conftest import CALM, DEMO_PROJECT, PROBE_OK, FakeRun, failed, ok
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
@@ -139,7 +139,7 @@ class TestATickThatClaimsNothing:
                 ok(""),
                 ok(f"free_ram_gb={free}\nfree_disk_gb=860.0\nreserved_cores=0\n{CALM}"),
                 ok(""),
-                ok(DIPHTHERIA_2026_09_23),
+                ok(UBUNTU_READY),
             ],
             [dump_json_str({"jobs": []})],
         )
@@ -170,7 +170,7 @@ class TestATickThatClaimsNothing:
                 ok(""),
                 ok(PROBE_OK.replace("on_battery=no", "on_battery=yes")),
                 ok(""),
-                ok(DIPHTHERIA_2026_09_23),
+                ok(UBUNTU_READY),
             ],
             [dump_json_str({"jobs": []})],
         )
@@ -192,7 +192,7 @@ class TestATickThatClaimsNothing:
         lost = PROBE_OK.replace("egress_0=0 ", "egress_0=6 ").replace("egress_1=0 ", "egress_1=6 ")
         endpoint, tick = _ticked(
             sourced_config,
-            [ok(""), ok(lost), ok(""), ok(DIPHTHERIA_2026_09_23)],
+            [ok(""), ok(lost), ok(""), ok(UBUNTU_READY)],
             [dump_json_str({"jobs": []})],
         )
 

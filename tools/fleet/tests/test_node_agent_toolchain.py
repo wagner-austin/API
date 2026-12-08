@@ -32,7 +32,6 @@ from tests._roll_reads import roll_read
 from tests._toolchain_fixtures import (
     CHROME_APT,
     CHROME_REASON,
-    DIPHTHERIA_2026_09_23,
     FFMPEG_REASON,
     HOOKS_REASON,
     NIXOS_TEST_NO_INSTALL,
@@ -40,15 +39,17 @@ from tests._toolchain_fixtures import (
     OLD_NODE,
     PDFTOTEXT_APT,
     PDFTOTEXT_REASON,
+    UBUNTU_READY,
     WRONG_PYTHON,
 )
 from tests.conftest import PROBE_OK, FakeRun, failed, ok
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
 
-#: What every ready summary of :data:`DIPHTHERIA_2026_09_23` begins with.
+#: What every ready summary of :data:`UBUNTU_READY` begins with.
 READY_HEAD = (
-    "lavender toolchain ready: python 3.11.15; node v24.21.0; poetry, git, make, tar present; "
+    "lavender toolchain ready: python 3.11.15; python3.14 3.14.10; node v24.21.0; "
+    "poetry, git, make, tar present; "
 )
 
 #: The hooks entry of a gap on a node whose managers are apt-get and pipx:
@@ -97,7 +98,7 @@ class TestTheToolTagsAClaimCarries:
                 ok(""),
                 ok(PROBE_OK),
                 ok(""),
-                ok(DIPHTHERIA_2026_09_23 + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"),
+                ok(UBUNTU_READY + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"),
                 *roll_read(sourced_config),
             ]
         )
@@ -145,7 +146,7 @@ class TestTheToolTagsAClaimCarries:
                 ok(""),
                 ok(PROBE_OK),
                 ok(""),
-                ok(DIPHTHERIA_2026_09_23 + found),
+                ok(UBUNTU_READY + found),
                 *roll_read(sourced_config),
             ]
         )
@@ -199,7 +200,7 @@ class TestTheToolTagsAClaimCarries:
                 ok(""),
                 ok(PROBE_OK),
                 ok(""),
-                ok(DIPHTHERIA_2026_09_23 + found),
+                ok(UBUNTU_READY + found),
                 *roll_read(sourced_config),
             ]
         )
@@ -273,7 +274,8 @@ class TestAToolchainThatCannotBuild:
         assert any(
             m.startswith(
                 "lavender cannot build; claiming nothing: NODE_PYTHON_MISMATCH: "
-                "lavender (lavender) reports Python 'Python 3.12.3' where 3.11 is required"
+                "lavender (lavender) reports python 'Python 3.12.3' where 3.11 is required; "
+                "each project resolves its lockfile against the minor version it declares"
             )
             for m in messages
         )

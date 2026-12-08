@@ -40,7 +40,7 @@ from tests._node_agent_fixtures import (
     prebuilt_export,
 )
 from tests._queue_fakes import DEFAULT_SHA, FakeQueue, queue_job
-from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
+from tests._toolchain_fixtures import UBUNTU_READY
 from tests.conftest import CALM, DEMO_PROJECT, DEMO_RUN_ID, FakeRun, failed, ok
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
@@ -321,7 +321,7 @@ class TestClaimingNothing:
                 ok(""),
                 ok(f"free_ram_gb=2.2\nfree_disk_gb=243.0\nreserved_cores=0\n{CALM}"),
                 ok(""),
-                ok(DIPHTHERIA_2026_09_23),
+                ok(UBUNTU_READY),
             ]
         )
         endpoint = FakeQueue([dump_json_str({"jobs": []})])

@@ -31,7 +31,7 @@ from tests._node_agent_fixtures import (
 from tests._queue_fakes import FakeQueue, tick_body
 from tests._registry import write_registry
 from tests._roll_reads import roll_read
-from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
+from tests._toolchain_fixtures import UBUNTU_READY
 from tests.conftest import CALM, DEMO_NOW, DEMO_PROJECT, FakeRun, ok
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
@@ -113,7 +113,7 @@ def test_a_node_with_room_for_one_worker_but_no_project_s_minimum_claims_nothing
             ok(""),
             ok(f"free_ram_gb=6.0\nfree_disk_gb=860.0\nreserved_cores=0\n{CALM}"),
             ok(""),
-            ok(DIPHTHERIA_2026_09_23),
+            ok(UBUNTU_READY),
         ]
     )
     endpoint = FakeQueue([dump_json_str({"jobs": []})])

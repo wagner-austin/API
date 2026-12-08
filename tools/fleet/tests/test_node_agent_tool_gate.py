@@ -30,7 +30,7 @@ from tests._queue_fakes import FakeQueue
 from tests._registry import shipped_document, write_registry
 from tests._roll_reads import roll_read
 from tests._roster_fixtures import dispatch_document, machine_document
-from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
+from tests._toolchain_fixtures import UBUNTU_READY
 from tests.conftest import CALM, DEMO_PROJECT, FakeRun, ok
 
 __all__ = ["_credentials_in_env"]
@@ -122,7 +122,7 @@ def test_pendragon_without_ffmpeg_asks_the_queue_for_every_project_but_grandma_a
             ok(""),
             ok(PENDRAGON_ROOM),
             ok(""),
-            ok(DIPHTHERIA_2026_09_23),
+            ok(UBUNTU_READY),
             *roll_read(pendragon_config),
         ]
     )
@@ -158,7 +158,7 @@ def test_the_same_pendragon_with_ffmpeg_found_also_asks_for_grandma_api(
 ) -> None:
     """The control: the only difference is the ffmpeg line, so it is what
     kept grandma-api out of the pass above."""
-    found = DIPHTHERIA_2026_09_23 + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
+    found = UBUNTU_READY + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
     _test_hooks.run = FakeRun(
         [ok(""), ok(PENDRAGON_ROOM), ok(""), ok(found), *roll_read(pendragon_config)]
     )

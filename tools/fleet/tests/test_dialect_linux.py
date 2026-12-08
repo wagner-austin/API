@@ -384,6 +384,7 @@ class TestForRealUnderSh:
 
         assert set(fields) == {
             "python",
+            "python3.14",
             "poetry",
             "git",
             "make",

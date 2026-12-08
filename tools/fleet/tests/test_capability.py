@@ -34,6 +34,8 @@ from tests._toolchain_fixtures import (
     DIPHTHERIA_2026_09_23,
     DIPHTHERIA_2026_09_27,
     DIPHTHERIA_2026_09_27_CXX,
+    UBUNTU_READY,
+    carrying_python314,
     node,
 )
 
@@ -277,25 +279,28 @@ class TestTheNodeContractCarriesBoth:
 
 
 class TestTheReadinessGate:
+    """Each reading carries python3.14 (:func:`carrying_python314`), as a
+    ready node must since MCPs board task 8a223bb7."""
+
     def test_a_node_whose_declarations_match_is_ready_and_says_both(self) -> None:
-        reports = toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)
+        reports = toolchain.read_reports(carrying_python314(DIPHTHERIA_2026_09_27_CXX))
         declared = node("diphtheria", rust="1.98.1", cxx="13.3.0")
         assert toolchain.readiness_gap("diphtheria", declared, reports) is None
         assert toolchain.ready_summary(reports) == (
-            "python 3.11.15; node v24.21.0; poetry, git, make, tar present; cargo 1.98.1; "
-            "cxx 13.3.0; ffmpeg absent; hooks absent; chrome absent; pdftotext absent; "
-            "nixos-test absent"
+            "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
+            "cargo 1.98.1; cxx 13.3.0; ffmpeg absent; hooks absent; chrome absent; "
+            "pdftotext absent; nixos-test absent"
         )
 
     def test_a_node_without_either_says_nothing_of_them(self) -> None:
-        assert toolchain.ready_summary(toolchain.read_reports(DIPHTHERIA_2026_09_23)) == (
-            "python 3.11.15; node v24.21.0; poetry, git, make, tar present; ffmpeg absent; "
-            "hooks absent; chrome absent; pdftotext absent; nixos-test absent"
+        assert toolchain.ready_summary(toolchain.read_reports(UBUNTU_READY)) == (
+            "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
+            "ffmpeg absent; hooks absent; chrome absent; pdftotext absent; nixos-test absent"
         )
 
     def test_a_disagreeing_declaration_closes_no_gate(self) -> None:
         """It used to refuse the node for every job (MCPs board task 939ec5c7)."""
-        reports = toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)
+        reports = toolchain.read_reports(carrying_python314(DIPHTHERIA_2026_09_27_CXX))
         assert (
             toolchain.readiness_gap(
                 "diphtheria", node("diphtheria", rust="1.97.0", cxx="13.3.0"), reports
@@ -306,7 +311,7 @@ class TestTheReadinessGate:
             toolchain.readiness_gap(
                 "lavender",
                 node("lavender", cxx="15.3.0"),
-                toolchain.read_reports(DIPHTHERIA_2026_09_27),
+                toolchain.read_reports(carrying_python314(DIPHTHERIA_2026_09_27)),
             )
             is None
         )

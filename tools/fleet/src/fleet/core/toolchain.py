@@ -26,6 +26,7 @@ from fleet.contracts.tagged_tools import TAGGED_TOOLS
 from fleet.contracts.toolchain import (
     PACKAGE_MANAGERS,
     REQUIRED_NODE_MAJOR,
+    REQUIRED_PYTHONS,
     REQUIRED_TOOLS,
     ToolReport,
     available_managers,
@@ -241,23 +242,26 @@ def ready_summary(reports: tuple[ToolReport, ...]) -> str:
     same for a node that reported six tools and for one whose probe named
     one, and only the first is a pass.
 
-    Only python's and node's versions are printed because only theirs are
-    judged; the trailing-token rule that reads them would call bsdtar's
-    banner ``libb2/bundled``, so the other tools are named, not versioned.
+    Only each required Python's and node's versions are printed because
+    only theirs are judged; the trailing-token rule that reads them would
+    call bsdtar's banner ``libb2/bundled``, so the other tools are named,
+    not versioned.
 
     Args:
         reports: What a node answered, already judged ready.
 
     Returns:
-        ``python <number>; node <number>; <tool>, <tool> present``, the other
-        required tools in the contract's order, e.g. ``python 3.11.9; node
-        v24.20.0; poetry, git, make, tar present``, followed by ``; cargo
+        ``<python> <number>; node <number>; <tool>, <tool> present``, each
+        of :data:`REQUIRED_PYTHONS` by its name, then the other required
+        tools in the contract's order, e.g. ``python 3.11.18; python3.14
+        3.14.10; node v24.22.1; poetry, git, make, tar present``, followed by ``; cargo
         <answer>`` and ``; cxx <answer>`` for each declared toolchain the
         probe found, so a node that has one and declares none is visible on
         every tick, and ``; ffmpeg present`` or ``; ffmpeg absent`` for each
         tagged tool, so the tag a runner claims with is visible beside it.
     """
-    judged = {"python", "node"}
+    pythons = [required["name"] for required in REQUIRED_PYTHONS]
+    judged = {*pythons, "node"}
     present = [
         tool["name"]
         for tool in REQUIRED_TOOLS
@@ -274,8 +278,11 @@ def ready_summary(reports: tuple[ToolReport, ...]) -> str:
         f"; {tool['name']} {'absent' if tool['name'] in lacking else 'present'}"
         for tool in TAGGED_TOOLS
     )
+    versioned = "".join(
+        f"{name} {version_number(reported_version(reports, name))}; " for name in pythons
+    )
     return (
-        f"python {version_number(reported_version(reports, 'python'))}; "
+        f"{versioned}"
         f"node {version_number(reported_version(reports, 'node'))}; "
         f"{', '.join(present)} present{found}{tagged}"
     )

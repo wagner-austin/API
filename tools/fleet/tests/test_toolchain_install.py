@@ -24,9 +24,9 @@ from fleet.contracts.toolchain import (
 )
 from fleet.core import _test_hooks, toolchain, toolchain_install
 from tests._toolchain_fixtures import (
-    DIPHTHERIA_2026_09_23,
     NO_MAKE,
     NO_PYTHON,
+    UBUNTU_READY,
     node,
 )
 from tests.conftest import FakeRun, failed, ok
@@ -35,7 +35,7 @@ from tests.conftest import FakeRun, failed, ok
 class TestManagerSelection:
     def test_it_reports_only_the_managers_a_node_has(self) -> None:
         """diphtheria, 2026-09-23: apt-get and pipx, and no pip line."""
-        reports = toolchain.parse_probe(DIPHTHERIA_2026_09_23)
+        reports = toolchain.parse_probe(UBUNTU_READY)
 
         assert available_managers(reports) == ("pipx", "apt-get")
 
@@ -114,7 +114,7 @@ class TestInstall:
         assert toolchain_install.installable(reports) == ()
 
     def test_todays_node_needs_nothing(self) -> None:
-        reports = toolchain.parse_probe(DIPHTHERIA_2026_09_23)
+        reports = toolchain.parse_probe(UBUNTU_READY)
 
         assert toolchain_install.installable(reports) == ()
         assert missing(reports) == ()
@@ -164,14 +164,14 @@ class TestInstall:
 
     def test_installing_runs_the_command_and_re_probes_to_verify_it(self) -> None:
         """An install that ran is not an install that worked."""
-        runner = FakeRun([ok(""), ok("installing make"), ok(""), ok(DIPHTHERIA_2026_09_23)])
+        runner = FakeRun([ok(""), ok("installing make"), ok(""), ok(UBUNTU_READY)])
         _test_hooks.run = runner
 
         after = toolchain_install.install_missing(
             node("diphtheria"), toolchain.parse_probe(NO_MAKE), writer=WRITER
         )
 
-        assert after == toolchain.parse_probe(DIPHTHERIA_2026_09_23)
+        assert after == toolchain.parse_probe(UBUNTU_READY)
         assert runner.stdin[0] == (
             b"printf '%s\\n' 'installing make'\nsudo apt-get install -y make\n"
         )
@@ -184,7 +184,7 @@ class TestInstall:
     def test_a_node_with_nothing_installable_is_left_alone(self) -> None:
         """No ssh call at all, which is what the empty reply list asserts."""
         _test_hooks.run = FakeRun([])
-        reports = toolchain.parse_probe(DIPHTHERIA_2026_09_23)
+        reports = toolchain.parse_probe(UBUNTU_READY)
 
         assert toolchain_install.install_missing(node(), reports, writer=WRITER) is reports
 
@@ -280,7 +280,7 @@ WRITER = "fleet-bootstrap"
 
 
 def _half(*, poetry: bool) -> str:
-    """DERIVED from :data:`DIPHTHERIA_2026_09_23`: make absent and, unless
+    """DERIVED from :data:`UBUNTU_READY`: make absent and, unless
     ``poetry``, poetry too.
 
     pipx installs poetry and apt-get make, so an install of both can land one.

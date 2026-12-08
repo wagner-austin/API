@@ -20,7 +20,7 @@ from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import leases, run_lease, toolchain
 from tests._registry import idle_state, shipped_workspace
 from tests._served_fixtures import nothing_withheld
-from tests._toolchain_fixtures import DIPHTHERIA_2026_09_23
+from tests._toolchain_fixtures import UBUNTU_READY
 from tests.conftest import DEMO_NOW, pin_clock
 
 
@@ -62,7 +62,7 @@ def _gate(loaded: LoadedWorkspace, state: NodeState, *, gpu: bool = True) -> Gat
     Returns:
         The gate's exact launch permissions and capacity offers.
     """
-    reports = DIPHTHERIA_2026_09_23 + ("gpu=yes=Test CUDA, 8.6\n" if gpu else "")
+    reports = UBUNTU_READY + ("gpu=yes=Test CUDA, 8.6\n" if gpu else "")
     return _claimable(
         loaded,
         alias="lavender",

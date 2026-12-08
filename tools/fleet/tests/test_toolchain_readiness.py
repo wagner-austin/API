@@ -12,26 +12,32 @@ from platform_core.errors import FleetErrorCode
 from fleet.contracts.toolchain import ToolReport, describe_gap, is_ready, node_is_right
 from fleet.core import _test_hooks, toolchain
 from tests._toolchain_fixtures import (
-    DIPHTHERIA_2026_09_23,
     NO_PYTHON,
     OLD_NODE,
+    SEDONA_2026_12_08,
+    UBUNTU_READY,
     node,
 )
 from tests.conftest import FakeRun, failed, ok
 
-#: What every summary of :data:`DIPHTHERIA_2026_09_23` begins with.
-READY_HEAD = "python 3.11.15; node v24.21.0; poetry, git, make, tar present; "
+#: What every summary of :data:`UBUNTU_READY` begins with: each judged
+#: interpreter's version, the 3.11.15 diphtheria answered and the 3.14.10
+#: sedona did, then Node.js, then the other required tools by name.
+READY_HEAD = (
+    "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
+)
 
 
 class TestAttemptToolchain:
     def test_a_ready_answer_comes_back_as_its_reports(self) -> None:
-        _test_hooks.run = FakeRun([ok(""), ok(DIPHTHERIA_2026_09_23)])
+        _test_hooks.run = FakeRun([ok(""), ok(UBUNTU_READY)])
 
         answered = toolchain.attempt_toolchain(node(), writer="lavender")
 
-        assert answered == toolchain.read_reports(DIPHTHERIA_2026_09_23)
-        assert [report["name"] for report in toolchain.read_reports(DIPHTHERIA_2026_09_23)] == [
+        assert answered == toolchain.read_reports(UBUNTU_READY)
+        assert [report["name"] for report in toolchain.read_reports(UBUNTU_READY)] == [
             "python",
+            "python3.14",
             "poetry",
             "git",
             "make",
@@ -64,8 +70,17 @@ class TestAttemptToolchain:
 
 
 class TestReadySummary:
+    def test_a_switched_nixos_node_s_summary_versions_both_interpreters(self) -> None:
+        """sedona's verbatim reading after its switch: 3.11.18 and 3.14.10,
+        each printed since each is judged (MCPs board task 8a223bb7)."""
+        summary = toolchain.ready_summary(toolchain.read_reports(SEDONA_2026_12_08))
+
+        assert summary.startswith(
+            "python 3.11.18; python3.14 3.14.10; node v24.22.1; poetry, git, make, tar present; "
+        )
+
     def test_it_names_what_a_ready_node_was_judged_on(self) -> None:
-        assert toolchain.ready_summary(toolchain.read_reports(DIPHTHERIA_2026_09_23)) == (
+        assert toolchain.ready_summary(toolchain.read_reports(UBUNTU_READY)) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent"
         )
@@ -74,7 +89,7 @@ class TestReadySummary:
         """A node once ffmpeg is installed (MCPs board task 939ec5c7): the
         tag its runner claims with is on the same line."""
         found = toolchain.read_reports(
-            DIPHTHERIA_2026_09_23 + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
+            UBUNTU_READY + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
         )
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg present; hooks absent; chrome absent; pdftotext absent"
@@ -85,7 +100,7 @@ class TestReadySummary:
         """A node once its interpreter carries the claude-hooks check's tools
         (MCPs board task ec895824)."""
         found = toolchain.read_reports(
-            DIPHTHERIA_2026_09_23 + "hooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
+            UBUNTU_READY + "hooks=yes=/home/corvis/.claude/corvis-hooks.json\n"
         )
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks present; chrome absent; pdftotext absent"
@@ -99,9 +114,9 @@ class TestReadySummary:
         change does, answers a go line that is read past: no report carries
         it and the summary is the one without it."""
         found = toolchain.read_reports(
-            DIPHTHERIA_2026_09_23 + "go=yes=go version go1.27.1 linux/amd64\n"
+            UBUNTU_READY + "go=yes=go version go1.27.1 linux/amd64\n"
         )
-        assert found == toolchain.read_reports(DIPHTHERIA_2026_09_23)
+        assert found == toolchain.read_reports(UBUNTU_READY)
         assert "go" not in {report["name"] for report in found}
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
@@ -113,7 +128,7 @@ class TestReadySummary:
         its runner claims with chrome, and the summary says so on the same
         line, so the tag web-scraper's check waits for is visible each tick."""
         found = toolchain.read_reports(
-            DIPHTHERIA_2026_09_23 + "chrome=yes=Google Chrome 155.0.8059.39\n"
+            UBUNTU_READY + "chrome=yes=Google Chrome 155.0.8059.39\n"
         )
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome present; pdftotext absent"
@@ -125,7 +140,7 @@ class TestReadySummary:
         claims with pdftotext, and the summary says so on the same line, so
         the tag wiki-check's check waits for is visible each tick."""
         found = toolchain.read_reports(
-            DIPHTHERIA_2026_09_23 + "pdftotext=yes=pdftotext version 24.02.0\n"
+            UBUNTU_READY + "pdftotext=yes=pdftotext version 24.02.0\n"
         )
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext present"
@@ -136,7 +151,7 @@ class TestReadySummary:
         """lavender on 2026-11-03 (MCPs board task 3268afdf): its runner claims
         with nixos-test, and the summary says so on the same line, so the tag
         the NixOS flake check waits for is visible each tick."""
-        found = toolchain.read_reports(DIPHTHERIA_2026_09_23 + "nixos-test=yes=nix (Nix) 2.31.2\n")
+        found = toolchain.read_reports(UBUNTU_READY + "nixos-test=yes=nix (Nix) 2.31.2\n")
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test present"
@@ -145,7 +160,7 @@ class TestReadySummary:
 
 class TestReadinessGap:
     def test_the_node_that_answered_ready_has_no_gap(self) -> None:
-        reports = toolchain.read_reports(DIPHTHERIA_2026_09_23)
+        reports = toolchain.read_reports(UBUNTU_READY)
 
         assert toolchain.readiness_gap("diphtheria", node("diphtheria"), reports) is None
 
@@ -198,7 +213,7 @@ class TestNodeIsRight:
 
     def test_an_absent_node_is_named_once_by_its_install_not_again_by_the_floor(self) -> None:
         reports = toolchain.read_reports(
-            DIPHTHERIA_2026_09_23.replace("node=yes=v24.21.0", "node=no=")
+            UBUNTU_READY.replace("node=yes=v24.21.0", "node=no=")
         )
 
         described = describe_gap("lavender", reports)

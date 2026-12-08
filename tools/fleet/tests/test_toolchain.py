@@ -37,7 +37,6 @@ from tests._toolchain_fixtures import (
     CHROME_NO_INSTALL,
     CHROME_REASON,
     DIPHTHERIA,
-    DIPHTHERIA_2026_09_23,
     FFMPEG_REASON,
     HOOKS_INSTALL,
     HOOKS_REASON,
@@ -46,15 +45,17 @@ from tests._toolchain_fixtures import (
     PDFTOTEXT_APT,
     PDFTOTEXT_NO_INSTALL,
     PDFTOTEXT_REASON,
+    SEDONA_2026_12_08,
+    UBUNTU_READY,
     WRONG_PYTHON,
     node,
 )
 from tests.conftest import FakeRun, failed, ok
 
-#: DERIVED from :data:`DIPHTHERIA_2026_09_23`: poetry, git and make absent,
+#: DERIVED from :data:`UBUNTU_READY`: poetry, git and make absent,
 #: three tools two managers install.
 MISSING_THREE = (
-    DIPHTHERIA_2026_09_23.replace("poetry=yes=Poetry (version 2.5.1)\n", "poetry=no=\n")
+    UBUNTU_READY.replace("poetry=yes=Poetry (version 2.5.1)\n", "poetry=no=\n")
     .replace("git=yes=git version 2.43.0\n", "git=no=\n")
     .replace("make=yes=GNU Make 4.3\n", "make=no=\n")
 )
@@ -160,7 +161,7 @@ class TestReadiness:
         """ffmpeg is a tag (MCPs board task 939ec5c7), so a node without it is
         ready, and the tagged gap names the tool, who needs it and the
         install here."""
-        reports = toolchain.parse_probe(DIPHTHERIA_2026_09_23 + "ffmpeg=no=\n")
+        reports = toolchain.parse_probe(UBUNTU_READY + "ffmpeg=no=\n")
 
         assert missing(reports) == ()
         assert describe_gap("diphtheria", reports) == "diphtheria: ready"
@@ -284,8 +285,9 @@ class TestVersionNumber:
 
 class TestDescribeGap:
     def test_a_ready_node_says_so(self) -> None:
-        assert describe_gap("diphtheria", toolchain.parse_probe(DIPHTHERIA_2026_09_23)) == (
-            "diphtheria: ready"
+        """sedona's reading after its switch to 3.14 beside 3.11, verbatim."""
+        assert describe_gap("sedona", toolchain.parse_probe(SEDONA_2026_12_08)) == (
+            "sedona: ready"
         )
 
     def test_it_names_the_install_command(self) -> None:
@@ -315,7 +317,7 @@ class TestDescribeGap:
 class TestRequireReady:
     def test_a_ready_node_passes(self) -> None:
         toolchain.require_ready(
-            "diphtheria", node("diphtheria"), toolchain.parse_probe(DIPHTHERIA_2026_09_23)
+            "diphtheria", node("diphtheria"), toolchain.parse_probe(UBUNTU_READY)
         )
 
     def test_a_missing_tool_names_every_one_and_why(self) -> None:
@@ -339,7 +341,7 @@ class TestRequireReady:
     def test_a_node_that_reported_no_python_says_unknown(self) -> None:
         reports = tuple(
             report
-            for report in toolchain.parse_probe(DIPHTHERIA_2026_09_23)
+            for report in toolchain.parse_probe(UBUNTU_READY)
             if report["name"] != "python"
         )
 
@@ -396,19 +398,19 @@ class TestToolReportCodec:
 class TestBootstrapCommand:
     def test_a_ready_fleet_exits_zero(self, config_path: pathlib.Path) -> None:
         _test_hooks.run = FakeRun(
-            [ok(""), ok(DIPHTHERIA_2026_09_23), ok(""), ok(DIPHTHERIA_2026_09_23)]
+            [ok(""), ok(UBUNTU_READY), ok(""), ok(UBUNTU_READY)]
         )
 
         assert bootstrap.main([_config.CONFIG_FLAG, str(config_path)]) == 0
 
     def test_an_unready_node_exits_one(self, config_path: pathlib.Path) -> None:
         """Usable as a gate in front of a dispatch, not something to read."""
-        _test_hooks.run = FakeRun([ok(""), ok(DIPHTHERIA_2026_09_23), ok(""), ok(MISSING_THREE)])
+        _test_hooks.run = FakeRun([ok(""), ok(UBUNTU_READY), ok(""), ok(MISSING_THREE)])
 
         assert bootstrap.main([_config.CONFIG_FLAG, str(config_path)]) == 1
 
     def test_a_named_node_is_asked_alone(self, config_path: pathlib.Path) -> None:
-        runner = FakeRun([ok(""), ok(DIPHTHERIA_2026_09_23)])
+        runner = FakeRun([ok(""), ok(UBUNTU_READY)])
         _test_hooks.run = runner
 
         assert (
@@ -442,7 +444,7 @@ class TestBootstrapCommand:
         """Re-probed rather than assumed: an install that ran is not an
         install that worked."""
         _test_hooks.run = FakeRun(
-            [ok(""), ok(NO_MAKE), ok(""), ok("installing make"), ok(""), ok(DIPHTHERIA_2026_09_23)]
+            [ok(""), ok(NO_MAKE), ok(""), ok("installing make"), ok(""), ok(UBUNTU_READY)]
         )
 
         assert (

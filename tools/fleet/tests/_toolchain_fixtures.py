@@ -111,12 +111,26 @@ PYTHON314_LINE = next(
     if line.startswith("python3.14=")
 )
 
+def carrying_python314(answer: str) -> str:
+    """DERIVE an answer as its node gives it once it carries python3.14.
+
+    Args:
+        answer: A measured answer from before MCPs board task 8a223bb7, with
+            a ``poetry`` line and no ``python3.14`` one.
+
+    Returns:
+        The answer with :data:`PYTHON314_LINE` before its ``poetry`` line,
+        where the probe asks for it.
+    """
+    return answer.replace("poetry=", PYTHON314_LINE + "poetry=", 1)
+
+
 #: DERIVED from :data:`DIPHTHERIA_2026_09_23` and :data:`SEDONA_2026_12_08`:
 #: the Ubuntu node with apt-get and pipx, carrying the python3.14 sedona
 #: answered beside its 3.11, which every node must since MCPs board task
 #: 8a223bb7. Ready. The managers' installs are what a ready NixOS reading
 #: cannot show, since it has none.
-UBUNTU_READY = DIPHTHERIA_2026_09_23.replace("poetry=", PYTHON314_LINE + "poetry=", 1)
+UBUNTU_READY = carrying_python314(DIPHTHERIA_2026_09_23)
 
 #: DERIVED from :data:`UBUNTU_READY`: the same node with make absent, the
 #: one tool apt-get installs that a ready node can lack.
@@ -289,5 +303,6 @@ __all__ = [
     "SEDONA_2026_12_08",
     "UBUNTU_READY",
     "WRONG_PYTHON",
+    "carrying_python314",
     "node",
 ]
