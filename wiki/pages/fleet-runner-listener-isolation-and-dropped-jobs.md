@@ -23,8 +23,9 @@ source_git_blobs:
   "tools/fleet/tests/test_runner_placement_host.py": 04b55c10f12ad279b5d1ee39a9db6423fb98157d
   "tools/fleet/registry/machines/lavender.json": b9eeb799121795b0cf9586d49c351983b5f9d15f
   "tools/fleet/registry/projects/tools/fleet-execution-runners.json": baeefbb12b207d6e5b71acd6fc7f60f8c6f99858
-  "tools/fleet/runners.json": 6103fde819959b7d88caccb799ab3a1a4172a8d6
+  "tools/fleet/runners.json": 98017390ddb71af95db8e56ce83f98fe46ea5e87
 provenance:
+  - "2026-12-08 runner pin review: board task 1f72b0ec retired the archived wagner-austin/chat lavender install (4 -> 3, now lines 11-33 of runners.json); board task 1f72b0ec-f6a3-4dd2-b1ce-c4fab7632092."
   - "2026-12-07 runner pin review: board task 609e83f4 retired three dead/duplicate lavender installs (7 -> 4, now lines 11-40 of runners.json) and lowered lavender.json reserved_cores to 2 and reserved_ram_gb to 2.0 while its notes at line 27 stand verbatim; board task 8942c0ed-ef14-42f8-8017-494cb4721ecf."
   - "2026-11-01 lavender pin review: the registry now declares Rust 1.98.1 and appends its measurement to the existing notes. The cited reimage/WSL history remains verbatim; board task c6bc5d05-22f5-4462-a1f7-eb40de1f28f1."
   - "2026-11-02 lavender pin review: the machine file's dispatch gained models null as its last key; the cited lines are unchanged; board task b9235198-f688-4eb2-8068-71377481e1d9."
@@ -34,14 +35,14 @@ provenance:
   - "2026-12-03 runner pin review: runners.json's base dropped go from its nix packages with the retired Go module; lavender's seven installs still sit at lines 11-61, the one claim the page rests on the file for; board task e4187d58-e3aa-4cf2-ba4b-68428501fa61."
   - "2026-12-04 lavender pin review: lavender.json gained an operatorClaude false line after standby (MCPs 17f5d424), which moves its notes from line 26 to line 27; both quoted passages of the notes stand verbatim there, and no other claim of the page rests on the file."
   - "2026-12-06 runner pin review: runners.json updated lavender's disk ceiling_gb to 250 and baseline_gb to 206; lavender's seven installs still sit at lines 11-61, the one claim this page rests on the file for; board task b7478eee-841a-46de-9a4c-5c5489cd350e."
-fact_checked: "2026-12-07"
+fact_checked: "2026-12-08"
 confidence: high
 hubs: [infrastructure]
 ---
 
 # Runner listeners sit outside their jobs' budget, and the hub ends a job GitHub dropped
 
-lavender runs four self-hosted GitHub Actions runner installs (lowered from seven on 2026-12-07 in board task 609e83f4) whose jobs share one bounded systemd slice, `runners.slice`.[^ci-slice] They ran in its WSL guest, lavender-wsl, until lavender was reimaged to Ubuntu on 2026-10-19 and the guest went with the Windows install, and since 2026-11-03 lavender runs the fleet's NixOS.[^reimage] Until MCPs board task 715b9ec5 the runner units sat in that slice too, `Runner.Listener` included, and the listener is the process that holds each job's lease with GitHub. On 2026-10-02 and 2026-10-16 the slice sat at its `MemoryHigh`, the listeners' calls to GitHub timed out, GitHub dropped the jobs, and their Workers ran on unseen for 1 h 45 min.[^why]
+lavender runs three self-hosted GitHub Actions runner installs (lowered from seven to four on 2026-12-07 in board task 609e83f4, and to three on 2026-12-08 in board task 1f72b0ec when chat was archived) whose jobs share one bounded systemd slice, `runners.slice`.[^ci-slice] They ran in its WSL guest, lavender-wsl, until lavender was reimaged to Ubuntu on 2026-10-19 and the guest went with the Windows install, and since 2026-11-03 lavender runs the fleet's NixOS.[^reimage] Until MCPs board task 715b9ec5 the runner units sat in that slice too, `Runner.Listener` included, and the listener is the process that holds each job's lease with GitHub. On 2026-10-02 and 2026-10-16 the slice sat at its `MemoryHigh`, the listeners' calls to GitHub timed out, GitHub dropped the jobs, and their Workers ran on unseen for 1 h 45 min.[^why]
 
 ## Why no memory protection could have saved the listener
 
@@ -66,7 +67,7 @@ Every hub tick runs a reap pass that reads the roster **at the rolled ref**, rea
 
 **Offline is not dropped.** The first rolled pass, at 18:26:33Z on 2026-10-17, counted `offline busy=true` as dropped and ended two Workers GitHub still held, each failing on GitHub within two seconds. A listener out of touch reconnects and its job outlives it, so a runner GitHub reads busy is never reaped.[^offline]
 
-[^ci-slice]: `tools/fleet/src/fleet/contracts/runner_slice.py:44` -- `CI_SLICE_NAME = "runners.slice"`; `tools/fleet/runners.json:11-40` -- lavender's `"installs": [`, four entries.
+[^ci-slice]: `tools/fleet/src/fleet/contracts/runner_slice.py:44` -- `CI_SLICE_NAME = "runners.slice"`; `tools/fleet/runners.json:11-33` -- lavender's `"installs": [`, three entries.
 [^reimage]: `tools/fleet/registry/machines/lavender.json:27` -- the machine's notes: "Reinstalled with the fleet's NixOS by the netboot installer from MCPs fleet-mcp/nixos at a192b06c3271 and adopted at 100.85.53.111 on 2026-11-03T05:57:14.156Z", and of the reimage before: "replacing the Windows machine and its WSL guest lavender-wsl, which no longer exist".
 [^why]: `tools/fleet/src/fleet/core/runner_job_scope_render.py:3-8` -- module docstring: "the slice sat at its ``MemoryHigh`` and every listener's calls to"
 [^low]: `tools/fleet/src/fleet/contracts/runner_slice.py:46-56` -- comment on `LISTENER_SLICE_NAME`: "the budget its jobs fill timed out its calls to GitHub (2026-10-02 and"

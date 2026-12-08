@@ -20,14 +20,15 @@ source_git_blobs:
   "tools/fleet/tests/test_runner_hygiene_host.py": 16c5ae8a97684784b9c63810196c10089d418c3b
   "tools/fleet/tests/test_runner_audit_host.py": 9cb400df0deed94ea83aeb9dfbab27bb3b2691af
   "tools/fleet/tests/test_runner_disk_host.py": c4d503617359533a0fdfeefb70dc4b5157461aa1
-  "tools/fleet/runners.json": 6103fde819959b7d88caccb799ab3a1a4172a8d6
+  "tools/fleet/runners.json": 98017390ddb71af95db8e56ce83f98fe46ea5e87
 provenance:
+  - "2026-12-08 runner pin review: board task 1f72b0ec retired the archived wagner-austin/chat lavender install (4 -> 3), moving lavender's four assets to lines 34-63 and disk ceiling_gb: 250 to line 72; board task 1f72b0ec-f6a3-4dd2-b1ce-c4fab7632092."
   - "2026-12-07 runner pin review: board task 609e83f4 retired three dead/duplicate lavender installs (7 -> 4) and tightened lavender's ci_slice and work/cache ceilings, moving lavender's four assets to lines 41-70 and disk ceiling_gb: 250 to line 79; board task 8942c0ed-ef14-42f8-8017-494cb4721ecf."
   - "2026-11-05 runner pin review after the Ubuntu runner recipe was deleted (API 04c8dcf69): the provision's restart of an idle unit lacking a hook (render_hooks_live_lines) is gone, so that sentence is withdrawn and the reaper's between-jobs restart stands alone; the chown -R sentence is now the Ubuntu-era history ci_clean.py records; runners.json's assets lost their provision_command; locators moved with the files; board task 1b7a7624-e767-42b4-a1d9-888b87d6fd32."
   - "2026-11-12 runner pin review: runners.json's base gained pipx among its nix packages, so lavender's disk ceiling moved from line 100 to 101; two lavender MCPs runners gained the mcps-fleet-ci label and a sedona host was appended, neither of which this page's claims rest on; the four assets still sit at 62-91; board task 96ef0809-a111-4120-9d24-5b35bdc408bc."
   - "2026-12-03 runner pin review: runners.json's base dropped go from its nix packages with the retired Go module, so lavender's disk ceiling moved from line 101 to 100; the four assets still sit at 62-91 and no other claim of the page rests on the base packages; board task e4187d58-e3aa-4cf2-ba4b-68428501fa61."
   - "2026-12-06 runner pin review: operator raised lavender's disk ceiling_gb to 250 and recalibrated baseline_gb to 206 after NixOS, CUDA shared venvs, hub test images and execdocker grew lavender's live root state past the 2026-10-20 150 GB figure; board task b7478eee-841a-46de-9a4c-5c5489cd350e."
-fact_checked: "2026-12-07"
+fact_checked: "2026-12-08"
 confidence: high
 hubs: [infrastructure]
 ---
@@ -62,7 +63,7 @@ ci-clean removes only the runners' unpacked self-updates (682 MB in each install
 
 The hygiene case requires every unit's drop-in to name the hook and the installed hook to be the render. It also requires no file in the job trees of any idle install whose hook ran after its last job started.[^hygiene] Fleet job 3e2ab692 (`tools/fleet-execution-runners` at API 796767077 on lavender) passed all 12 cases. lavender's root used 128 GB of its 150 GB, both MCPs installs read 0 files after their hook, the audit's 52 host rows read OK, and the reinstated jar read exactly 2 DRIFT rows.[^job]
 
-[^ceiling]: `tools/fleet/tests/test_runner_disk_host.py:6` -- "2026-10-30 that row failed lavender at 190 GB against 150 while every"; `tools/fleet/runners.json:79` -- `"ceiling_gb": 250,`.
+[^ceiling]: `tools/fleet/tests/test_runner_disk_host.py:6` -- "2026-10-30 that row failed lavender at 190 GB against 150 while every"; `tools/fleet/runners.json:72` -- `"ceiling_gb": 250,`.
 [^disk-case]: `tools/fleet/tests/test_runner_disk_host.py:36` -- `assert used <= disk["ceiling_gb"]`.
 [^measured]: `tools/fleet/src/fleet/core/runner_work_clear.py:3-12` -- module docstring: "seven installs' ``_work`` trees held 29437 MB. 12095 MB of it was two venvs"
 [^unread]: `tools/fleet/src/fleet/core/runner_work_clear.py:14-22` -- "None of it is read again. Every workflow of every repository a runner here"
@@ -78,6 +79,6 @@ The hygiene case requires every unit's drop-in to name the hook and the installe
 [^sweep]: `tools/fleet/src/fleet/core/ci_clean.py:65-66` -- "WHAT IT DELIBERATELY KEEPS: hashed poetry venvs whose source project still"; `:111` -- "``venv-sweep: removed <n> of <total> (<mb> MB)``."
 [^audit]: `tools/fleet/tests/test_runner_audit_host.py:41-65` -- `_audit_here` and the first case: `assert _drifted(findings) == []`
 [^control]: `tools/fleet/tests/test_runner_audit_host.py:32-38` and `:76-82` -- `DROPPED_ASSET` and `assert drifted == [f"asset:{DROPPED_ASSET['path']}", f"sha256:{DROPPED_ASSET['path']}"]`
-[^assets]: `tools/fleet/runners.json:41-70` -- `"assets": [`, four entries, each `"manual": false`.
+[^assets]: `tools/fleet/runners.json:34-63` -- `"assets": [`, four entries, each `"manual": false`.
 [^hygiene]: `tools/fleet/tests/test_runner_hygiene_host.py:363-404` -- `assert [f"{name}: {trees[name].files} files" for name in owed if trees[name].files] == []`
 [^job]: [synthesis] -- the `host reading:` lines of fleet job 3e2ab692 (tools/fleet-execution-runners at API 796767077, node lavender, 12 passed), in its log `/home/corvis/fleet/stage/logs/tools-fleet-execution-runners-lavender-1793398407.log` on lavender; the repo carries the cases that print them, not the figures.
