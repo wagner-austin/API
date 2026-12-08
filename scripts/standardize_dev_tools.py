@@ -138,7 +138,7 @@ def main(argv: list[str]) -> int:
     else:
         targets = [
             manifest.parent
-            for root in ("clients", "services", "libs", "tools")
+            for root in ("clients", "libs", "tools")
             for manifest in sorted((repo / root).glob("*/pyproject.toml"))
         ]
 
