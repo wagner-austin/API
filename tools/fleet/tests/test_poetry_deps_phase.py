@@ -73,17 +73,6 @@ RECIPE_POETRY: Final[str] = "\tpoetry "
 #: The poetry command that syncs the package's venv from its committed lock.
 RECIPE_VERBS: Final[frozenset[str]] = frozenset({"sync"})
 
-#: The packages measured overrunning, or found by hand on 2026-11-01, which the scan must find.
-MEASURED: Final[frozenset[str]] = frozenset(
-    {
-        "libs/covenant_ml",
-        "libs/covenant_nn",
-        "libs/platform_ml",
-        "services/Model-Trainer",
-        "services/covenant-radar-api",
-        "tools/code-style-eval",
-    }
-)
 
 
 def _api_installs() -> dict[str, tuple[InstallStep, ...]]:
@@ -146,8 +135,15 @@ def _recipe_deps(path: str) -> tuple[InstallStep, ...]:
     )
 
 
-def test_the_scan_finds_every_measured_package() -> None:
-    assert frozenset(HEAVY_PACKAGES) >= MEASURED, sorted(MEASURED - frozenset(HEAVY_PACKAGES))
+def test_no_registered_api_package_pulls_a_heavy_wheel_since_the_ml_archive() -> None:
+    """The six packages measured or found pulling one on 2026-11-01 were
+    libs/covenant_ml, libs/covenant_nn, libs/platform_ml,
+    services/Model-Trainer, services/covenant-radar-api and
+    tools/code-style-eval, and all six left with API's ML research on
+    2026-12-08 (MCPs board task 067cc19d, tag archive/2026-12-08-ml-research).
+    The scan still runs over every registered project, so a package that
+    pulls one later is found here and held to the sync below."""
+    assert HEAVY_PACKAGES == ()
 
 
 @pytest.mark.parametrize("path", HEAVY_PACKAGES)

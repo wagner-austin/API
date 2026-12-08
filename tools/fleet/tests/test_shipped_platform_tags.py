@@ -45,11 +45,11 @@ LINUX_PROJECTS = (
     "Dashboards",
     "Dashboards/rabbit",
     "LSTM",
-    "libs/cleargbm_rs",
-    "libs/covenant_nn",
     "metabolomics-dashboard",
-    "services/Model-Trainer",
 )
+# libs/cleargbm_rs, libs/covenant_nn and services/Model-Trainer were here
+# until API's ML research was archived on 2026-12-08 (MCPs board task
+# 067cc19d) and their registry rows left with them.
 
 #: Every project the grant case reads, both groups above.
 GRANTED_PROJECTS: tuple[str, ...] = (*FORMERLY_WINDOWS, *LINUX_PROJECTS)

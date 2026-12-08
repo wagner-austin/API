@@ -418,7 +418,7 @@ class TestTheStagedTreeItself:
     """
 
     def test_the_tree_holds_every_package_s_manifest_and_guard_shim(self) -> None:
-        """``libs/monorepo_guards`` asserts at least twenty-four package roots
+        """``libs/monorepo_guards`` asserts at least twelve package roots
         and no unshimmed package, over the whole monorepo. If a scope ever
         stops carrying the shape, that package fails on a node and this says
         why. The floor was forty until data-bank-api was archived on
@@ -426,12 +426,13 @@ class TestTheStagedTreeItself:
         bots clients/TankpitBot and clients/RustedWarfareBot were archived on
         2026-12-02 (MCPs board task 6eca3783, test claim 70944ee8), and
         thirty-seven until API's second wave took thirteen packages out on
-        2026-12-04 (MCPs board task e990a28b)."""
+        2026-12-04 (MCPs board task e990a28b), and twenty-four until API's ML
+        research took twelve more on 2026-12-08 (MCPs board task 067cc19d)."""
         manifests = list(REPO_ROOT.glob("*/*/pyproject.toml"))
         shims = list(REPO_ROOT.glob("*/*/scripts/guard.py"))
 
-        assert len(manifests) >= 24
-        assert len(shims) >= 24
+        assert len(manifests) >= 12
+        assert len(shims) >= 12
 
     def test_the_tree_holds_the_workflows_that_package_parses(self) -> None:
         # Six until tankpitbot.yml left with clients/TankpitBot on 2026-12-02
@@ -481,19 +482,20 @@ class TestTheArchiveItKeeps:
     def test_it_keeps_every_package_s_manifest_and_guard_shim(self, names: frozenset[str]) -> None:
         """WHY THIS IS NOT AN INCLUDE LIST, asserted rather than explained.
 
-        ``libs/monorepo_guards`` asserts at least twenty-four package roots and
+        ``libs/monorepo_guards`` asserts at least twelve package roots and
         no unshimmed package, over the whole monorepo. Its dispatched check sees
         exactly this tar, so if the scope ever stops carrying the shape, that
         package fails on a node and the reason is here. Thirty-nine until the
         game bots were archived on 2026-12-02 (MCPs board task 6eca3783), and
         thirty-seven until API's second wave on 2026-12-04 (MCPs board task
-        e990a28b).
+        e990a28b), and twenty-four until API's ML research left on
+        2026-12-08 (MCPs board task 067cc19d).
         """
         manifests = [n for n in names if n.endswith("/pyproject.toml")]
         shims = [n for n in names if n.endswith("/scripts/guard.py")]
 
-        assert len(manifests) >= 24
-        assert len(shims) >= 24
+        assert len(manifests) >= 12
+        assert len(shims) >= 12
 
     def test_it_keeps_the_workflows_that_package_parses(self, names: frozenset[str]) -> None:
         workflows = [

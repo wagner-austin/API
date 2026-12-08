@@ -213,9 +213,10 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 
 #: The suites lenovold refuses, each measured over the budget there with
 #: every test passing (the module docstring), and each declaring a minimum
-#: its 2 spare cores cannot afford: 3 workers, or libs/covenant_ml's and
+#: its 2 spare cores cannot afford: 3 workers, or
 #: MCPs/packages/claude-hooks-linux's 4, the fewest each was measured inside
-#: the budget at. Every other node carrying its tags admits it, demure too
+#: the budget at. libs/covenant_ml's row, also 4, left with API's ML research
+#: on 2026-12-08 (MCPs board task 067cc19d). Every other node carrying its tags admits it, demure too
 #: since MCPs board task 843ed108 (it checks only its pinned suites no
 #: longer). demure carries no testdb tag, so MCPs/packages/db never reaches it, and no docker
 #: tag since MCPs board task ae130923 (it has no rootless execdocker lane), so
@@ -233,7 +234,6 @@ LENOVOLD_REFUSED = {
     "MCPs/execution-linux": (2, 3, 7),
     "MCPs/mcp-shared": (1, 3, 3),
     "MCPs/packages/db": (2, 3, 7),
-    "libs/covenant_ml": (2, 4, 7),
     "MCPs/packages/claude-hooks-linux": (2, 4, 7),
 }
 
@@ -266,7 +266,7 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
     }
     # serendipity leaves the fewest cores of the nodes that admit these
     # suites, 6; 3 is the smallest minimum lenovold's 2 cores refuse, and
-    # libs/covenant_ml declares 4 for its own measurement; serendipity, which
+    # MCPs/packages/claude-hooks-linux declares 4 for its own measurement; serendipity, which
     # carries one check at once, grants every worker its 6 cores hold (MCPs
     # board task b96f9da1), at the cores each worker is charged.
     serendipity = workspace["nodes"]["serendipity"]
