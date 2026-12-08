@@ -83,9 +83,7 @@ def decode_host_environment(
     decoded: dict[str, str] = {}
     for key in keys:
         if HOST_FACT_KEY_PATTERN.fullmatch(key) is None:
-            raise JSONTypeError(
-                f"{field} key {key!r} must match {HOST_FACT_KEY_PATTERN.pattern!r}"
-            )
+            raise JSONTypeError(f"{field} key {key!r} must match {HOST_FACT_KEY_PATTERN.pattern!r}")
         raw_val = value[key]
         if not isinstance(raw_val, str):
             raise JSONTypeError(f"{field}.{key} must be a string, got {type(raw_val).__name__}")

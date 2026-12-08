@@ -218,7 +218,7 @@ def sh_record_host_environment(target: str, project_path: str) -> str:
         + 'else host_env_gen="$(uname -sr)"; fi\n'
         + '  host_env_docker="$(sh -c "$host_env_docker_cmd" | head -n 1 | tr -d \'\\r\')"\n'
         + f"  python3 -c {shlex.quote(writer)} "
-        + f"'{out_path}' \"$host_env_gen\" \"$host_env_docker\" $host_env_spec\n"
+        + f'\'{out_path}\' "$host_env_gen" "$host_env_docker" $host_env_spec\n'
         + "fi\n"
     )
 
