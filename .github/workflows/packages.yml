@@ -28,21 +28,10 @@ name: packages
 # The selector is a plain script precisely so it can be run and checked
 # locally rather than debugged through pushes.
 #
-# WHAT THIS DOES NOT COVER, deliberately:
-#   * libs/covenant_ml keeps its own workflow on ubuntu-latest. Its encrypted
-#     WRDS/HPC3 evaluator requires Linux private-storage semantics; the entire
-#     suite, including those security cases, runs in covenant-ml.yml.
-#   * libs/cleargbm_rs is not a poetry project at all. It is a maturin/PEP-621
-#     Rust extension built with uv (`uv pip install -e ".[dev]"`), and its gate
-#     is cargo fmt, cargo clippy, cargo test and cargo llvm-cov at 100% SEGMENT
-#     coverage beside the Python suite. `poetry sync --with dev` fails on it
-#     with "Group(s) not found: dev" because it declares
-#     `[project.optional-dependencies]`, not a poetry group. Forcing it through
-#     this matrix would be pretending it is something it is not; it needs its
-#     own workflow, which is filed rather than guessed at here.
-#   * A first run of this is expected to find red packages. That is the point
-#     and not a regression: a suite nothing has ever executed is not known to
-#     pass, it is only unobserved. Anything it finds was already broken.
+# WHAT THIS DOES NOT COVER, deliberately: a first run of this was expected
+# to find red packages. That is the point and not a regression: a suite
+# nothing has ever executed is not known to pass, it is only unobserved.
+# Anything it finds was already broken.
 #
 # WHAT THE FIRST RUN ACTUALLY FOUND, since the sentence above promised to
 # look. Sixteen red of thirty-nine. Four were already fixed on main by the
@@ -133,14 +122,11 @@ jobs:
           fi
           echo "diffing $base..${{ github.sha }}"
           git diff --name-only "$base" "${{ github.sha }}" > changed.txt || true
-          # Packages with a dedicated workflow are checked there, not here.
           # The fleet's execution suites (every directory named *-execution
           # or *-execution-*) never reach this list: the selection script
           # leaves them out by name, since each runs host cases against what
           # a hosted runner lacks (board tasks 465689f5, 46934cd6, 715b9ec5).
-          selected="$(python scripts/ci_select_packages.py < changed.txt \
-            | python -c "import json,sys; own={'libs/cleargbm_rs','libs/covenant_ml'}; \
-                         print(json.dumps([p for p in json.load(sys.stdin) if p not in own]))")"
+          selected="$(python scripts/ci_select_packages.py < changed.txt)"
           echo "selected: $selected"
           echo "packages=$selected" >> "$GITHUB_OUTPUT"
           # The venvs the cache step must skip -- every package that installs
@@ -178,55 +164,15 @@ jobs:
     needs: discover
     if: needs.discover.outputs.packages != '[]'
     # ONE BOUND COVERS EVERY MATRIX LEG, so it is sized to the slowest
-    # rather than the median. Measured across the last six runs:
-    # handwriting-ai 26m, Model-Trainer 20m, covenant_nn 7m,
-    # covenant-radar-api 6m, and the other ~25 packages under 2m. 60 gives
-    # the worst leg ~2.3x headroom while still being six times tighter
-    # than the 360-minute default a hung leg would otherwise hold.
-    #
-    # Deliberately NOT keyed to the heavy-package list in runs-on below:
-    # that list routes by whether a package needs the self-hosted pool,
-    # which is a different question from how long it takes. Two lists that
-    # look alike and mean different things drift, and the drift is silent.
+    # rather than the median. It was sized when Model-Trainer took 20m and
+    # covenant_nn 7m; both left with API's ML research on 2026-12-08 (MCPs
+    # board task 067cc19d, tag archive/2026-12-08-ml-research), and 60 stays
+    # six times tighter than the 360-minute default a hung leg would hold.
     timeout-minutes: 60
-    # Two packages run on the self-hosted pool and everything else stays on
-    # GitHub's. Labels copied verbatim from the runner registration -- a
-    # label that matches nothing does not fail, it queues silently forever.
-    #
-    # services/Model-Trainer joined it 2026-09-08 because its suite honestly
-    # requires the host -- real CUDA (the default hooks digest the actual
-    # card, lavender's GTX 1630), nvidia-smi (the
-    # driver-version fingerprint reads the real driver), a writable /data
-    # (the settings default APP__DATA_ROOT, the container convention), and a
-    # llama.cpp checkout at /opt/llama.cpp for the GGUF export tests. On a
-    # hosted CPU runner those are 28 failures that look like defects and are
-    # actually the machine.
-    #
-    # A game client (archived 2026-12-02) left it 2026-10-02 (board task 4f228608). It
-    # was the pool's first member, because its suite digested the REAL
-    # licensed game jar, which can never enter this public repo, its caches
-    # or a GitHub-hosted VM, and a step linked the operator's tree from
-    # /opt/corvis/rw-game. Since 642fbb989 every case builds a miniature
-    # tree in tmp_path and make check no longer runs agent-selftest, so a
-    # checkout with no game passes it, and the step only failed the job on
-    # every push from 2026-09-26 on, when lavender-wsl no longer held the
-    # tree. The check against the real jar is `make execution`, run where
-    # the pinned game is.
-    #
-    # On lavender every runner's job runs in the one CI slice tools/fleet
-    # runners.json declares: throttled at 16 GB and bounded at 18 GB with
-    # 2 GB of swap, out of the host's 31 GB. Every pool member is named
-    # twice -- here and in the make check step's worker cap, each at 8 --
-    # so a package joins the pool and takes its share of the box in
-    # one edit. services/handwriting-ai was the pool's other member until
-    # the operator had it archived on 2026-11-01 (MCPs board task a276f973).
-    #
-    # libs/covenant_nn joined it 2026-11-01 (MCPs board task 2c71e82c): its
-    # four train_on_cuda cases train the MLP and LSTM backends on CUDA in
-    # FP16, as covenant-radar-api does on its GPU, and assert a device rather
-    # than skip without one, so a hosted CPU runner fails all four (run at
-    # 18c0ee375) where lavender's card passes them.
-    runs-on: ${{ contains(fromJSON('["services/Model-Trainer", "libs/covenant_nn"]'), matrix.package) && fromJSON('["self-hosted", "lavender"]') || 'ubuntu-latest' }}
+    # Every package runs on GitHub's hosted pool. The self-hosted lavender
+    # pool served the suites that needed its GPU, Model-Trainer and
+    # covenant_nn, and no package left here does.
+    runs-on: ubuntu-latest
     strategy:
       # One package's failure must not cancel the rest: the first run of this
       # workflow is a survey, and a survey that stops at the first red tells
@@ -245,38 +191,6 @@ jobs:
       run:
         working-directory: ${{ matrix.package }}
         shell: bash
-    env:
-      # A PORTABLE CPU BASELINE, BECAUSE THE RUNNER THAT BUILDS A BINARY IS
-      # NOT ALWAYS THE RUNNER THAT LOADS IT.
-      #
-      # libs/cleargbm path-depends on libs/cleargbm_rs, so `poetry sync`
-      # compiles a Rust extension through maturin. That build reads
-      # libs/cleargbm_rs/.cargo/config.toml, which sets
-      # `-C target-cpu=native` and says in its own comment that the result
-      # "is not portable across CPU generations" -- acceptable for a
-      # locally-installed wheel, which is all it was ever used for.
-      #
-      # Then this workflow started caching `.venv`, and the two met.
-      # GitHub's hosted pool is heterogeneous (Xeon Platinum 8272CL / 8370C,
-      # EPYC 7763), so a `.so` built with one runner's feature set gets
-      # restored onto a runner that lacks those instructions. The result was
-      # `Fatal Python error: Illegal instruction` inside `create_module`
-      # while importing cleargbm_rs -- every xdist worker dying at import,
-      # `no tests ran`, and a coverage report of 18.15% that looked like a
-      # missing test suite rather than a binary the CPU could not execute.
-      #
-      # `RUSTFLAGS` REPLACES `[build] rustflags` from .cargo/config.toml
-      # rather than appending to it, so setting it here is what scopes the
-      # native flag to local builds. The package's config file is untouched
-      # on purpose: `docs/RESEARCH.md` registers `cleargbm`, and its
-      # benchmark numbers were measured against the native build. Changing
-      # what a developer's `make check` compiles would silently change the
-      # artifact those numbers describe.
-      #
-      # x86-64-v2 rather than v3: CI answers "does it work", not "how fast",
-      # and the widest floor is the one least likely to strand a future
-      # runner. Verified locally -- 1685 Rust tests pass under this flag.
-      RUSTFLAGS: -C target-cpu=x86-64-v2
     steps:
       - uses: actions/checkout@v7
 
@@ -287,18 +201,6 @@ jobs:
       - name: Install Poetry
         run: pipx install poetry==2.3.4
 
-      # The key covers the Rust sources as well as the lock file, and that is
-      # not belt-and-braces. A `.venv` holds COMPILED output from path
-      # dependencies -- cleargbm_rs's extension module -- and editing Rust
-      # changes none of the poetry.lock hashes. Keyed on the lock alone, a
-      # Rust change would restore the previously built `.so` and the suite
-      # would pass against code that is no longer in the tree, which is the
-      # stale-artifact failure rather than a red build.
-      #
-      # It costs one cache miss across the matrix whenever the Rust changes.
-      # Rust changes here are rare; a green run against the wrong binary is
-      # not a trade worth making.
-      #
       # `github.workspace` is in the key because A VENV IS BOUND TO THE
       # ABSOLUTE PATH IT WAS BUILT AT, and the runner that saves a cache is
       # not always the runner that restores it. The self-hosted `lavender`
@@ -343,7 +245,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ matrix.package }}/.venv
-          key: pkg-${{ matrix.package }}-${{ hashFiles(format('{0}/poetry.lock', matrix.package), 'libs/cleargbm_rs/Cargo.lock', 'libs/cleargbm_rs/src/**') }}-${{ github.workspace }}
+          key: pkg-${{ matrix.package }}-${{ hashFiles(format('{0}/poetry.lock', matrix.package)) }}-${{ github.workspace }}
 
       - name: Keep each virtualenv in its project
         run: poetry config virtualenvs.in-project true
@@ -374,31 +276,6 @@ jobs:
         if: matrix.package == 'tools/fleet'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      # Model-Trainer only: assert the host assets its suite honestly
-      # requires, loudly and early, instead of 28 failures that read as code
-      # defects. /data is the settings
-      # default APP__DATA_ROOT (the container convention); /opt/llama.cpp
-      # feeds the GGUF export tests' script finder; nvidia-smi proves the
-      # GPU passthrough this runner exists to provide.
-      - name: Assert the training host assets
-        if: matrix.package == 'services/Model-Trainer'
-        run: |
-          set -euo pipefail
-          fail=0
-          if [ ! -w /data ]; then
-            echo "::error::/data is missing or not writable -- Model-Trainer's APP__DATA_ROOT default. Create it writable on this runner's host."
-            fail=1
-          fi
-          if [ ! -f /opt/llama.cpp/convert_lora_to_gguf.py ]; then
-            echo "::error::/opt/llama.cpp/convert_lora_to_gguf.py is missing -- the GGUF export tests need a llama.cpp checkout there."
-            fail=1
-          fi
-          if ! nvidia-smi --query-gpu=name --format=csv,noheader; then
-            echo "::error::nvidia-smi failed -- this runner does not see a GPU, and Model-Trainer's suite digests the real card by design."
-            fail=1
-          fi
-          exit "$fail"
-
       # ONE STEP, THE SAME GATE AS LOCALLY. Until 2026-09-20 this job spelled
       # the four steps of `make check` itself -- guard, ruff, mypy, pytest --
       # and every one of them drifted from the Makefile in some package: a
@@ -409,33 +286,14 @@ jobs:
       # shared work, so the runner runs exactly what a developer runs, and a
       # gate that only CI knew about cannot exist.
       #
-      # Two things the old steps carried that `make check` does not, kept
-      # here: the worker cap and the GPU mask. `make lint` also runs `ruff
-      # check --fix` and `ruff format` rather than `--check`, which on a
-      # runner would silently pass unformatted code; the step after this one
-      # is what makes the commit itself the thing under test.
-      #
-      # HALF THE BOX PER JOB ON THE SELF-HOSTED POOL, because two runners
-      # share one 16-core / 26GB VM and `-n auto` claims all sixteen cores
-      # PER JOB. Run 34285840438 measured what 32 torch workers do to that
-      # machine: Model-Trainer -- green solo two hours earlier -- lost an
-      # xdist worker to the OOM killer mid-suite (INTERNALERROR after
-      # "replacing crashed worker gw4"). At 8 each, two co-tenant suites sum
-      # to exactly the worker count one green solo run used. Hosted runners
-      # keep `auto`: they are one job per VM by construction.
-      #
-      # The cap reaches pytest as PYTEST_XDIST_AUTO_NUM_WORKERS, which is
-      # what `-n auto` (the launcher's spelling) reads, and it is exported
-      # only when set: xdist reads the variable with int(), so an empty
-      # string would be a crash rather than "auto".
+      # `make lint` runs `ruff check --fix` and `ruff format` rather than
+      # `--check`, which on a runner would silently pass unformatted code;
+      # the step after this one is what makes the commit itself the thing
+      # under test. Every leg runs on a hosted runner, one job per VM, so
+      # the launcher's `-n auto` needs no cap: the self-hosted pool's cap of
+      # 8 workers per job left with Model-Trainer and covenant_nn.
       - name: make check
-        run: |
-          set -euo pipefail
-          workers='${{ contains(fromJSON('["services/Model-Trainer", "libs/covenant_nn"]'), matrix.package) && '8' || '' }}'
-          if [ -n "$workers" ]; then
-            export PYTEST_XDIST_AUTO_NUM_WORKERS="$workers"
-          fi
-          make check
+        run: make check
 
       # THE COMMIT IS WHAT IS GATED, NOT THE TREE `make lint` LEFT BEHIND.
       # `ruff check --fix` and `ruff format` rewrite files in place, so a
