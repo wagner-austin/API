@@ -330,7 +330,6 @@ class TestRunnerSpec:
             "wagner-austin/API": 1,
             "wagner-austin/MCPs": 1,
             "wagner-austin/corvis-stick": 1,
-            "wagner-austin/chat": 1,
         }
         assert [host["name"] for host in spec["hosts"]] == ["lavender", "sedona"]
         assert {label for install in lavender["installs"] for label in install["labels"]} == {

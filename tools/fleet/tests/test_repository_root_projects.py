@@ -64,7 +64,6 @@ MCPS_COMPANION = ProjectCompanion(
 @pytest.mark.parametrize(
     ("name", "tags", "install", "companions"),
     [
-        ("chat", (), (NPM_CI,), (MCPS_COMPANION,)),
         (
             "wiki",
             (NodeTag.TESTDB, NodeTag.CXX, NodeTag.PDFTOTEXT),

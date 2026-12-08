@@ -44,16 +44,6 @@
           "lavender"
         ],
         "tokenVariable": "RUNNER_TOKEN_CORVIS_STICK"
-      },
-      {
-        "service": "actions.runner.wagner-austin-chat.lavender.service",
-        "root": "/home/gharunner/actions-runner-chat-1",
-        "repo": "wagner-austin/chat",
-        "name": "lavender",
-        "labels": [
-          "lavender"
-        ],
-        "tokenVariable": "RUNNER_TOKEN_CHAT"
       }
     ],
     "files": [
@@ -145,7 +135,7 @@
       {
         "path": "/etc/systemd/system/fleet-action-cache-fill.service",
         "mode": "0644",
-        "text": "[Unit]\nDescription=Keep an archive of every action the runners' workflows use\nWants=network-online.target\nAfter=network-online.target\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/fleet-action-cache-fill /var/cache/fleet-actions /home/gharunner/actions-runner-api-1/_work /home/gharunner/actions-runner-mcps-1/_work /home/gharunner/actions-runner-corvis-stick-1/_work /home/gharunner/actions-runner-chat-1/_work\n"
+        "text": "[Unit]\nDescription=Keep an archive of every action the runners' workflows use\nWants=network-online.target\nAfter=network-online.target\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/fleet-action-cache-fill /var/cache/fleet-actions /home/gharunner/actions-runner-api-1/_work /home/gharunner/actions-runner-mcps-1/_work /home/gharunner/actions-runner-corvis-stick-1/_work\n"
       },
       {
         "path": "/etc/systemd/system/fleet-action-cache-fill.timer",
@@ -155,7 +145,7 @@
       {
         "path": "/etc/systemd/system/fleet-action-cache-adopt.service",
         "mode": "0644",
-        "text": "[Unit]\nDescription=Restart each idle runner unit running without the action cache\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/fleet-action-cache-adopt 15 actions.runner.wagner-austin-API.lavender.service actions.runner.wagner-austin-MCPs.lavender.service actions.runner.wagner-austin-corvis-stick.lavender.service actions.runner.wagner-austin-chat.lavender.service\nExecStart=/usr/local/sbin/fleet-action-cache-report actions.runner.wagner-austin-API.lavender.service actions.runner.wagner-austin-MCPs.lavender.service actions.runner.wagner-austin-corvis-stick.lavender.service actions.runner.wagner-austin-chat.lavender.service\n"
+        "text": "[Unit]\nDescription=Restart each idle runner unit running without the action cache\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/fleet-action-cache-adopt 15 actions.runner.wagner-austin-API.lavender.service actions.runner.wagner-austin-MCPs.lavender.service actions.runner.wagner-austin-corvis-stick.lavender.service\nExecStart=/usr/local/sbin/fleet-action-cache-report actions.runner.wagner-austin-API.lavender.service actions.runner.wagner-austin-MCPs.lavender.service actions.runner.wagner-austin-corvis-stick.lavender.service\n"
       },
       {
         "path": "/etc/systemd/system/fleet-action-cache-adopt.timer",
@@ -234,31 +224,6 @@
       },
       {
         "path": "/etc/systemd/system/actions.runner.wagner-austin-corvis-stick.lavender.service.d/fleet-slice.conf",
-        "mode": "0644",
-        "text": "[Service]\nSlice=listeners.slice\n"
-      },
-      {
-        "path": "/etc/systemd/system/actions.runner.wagner-austin-chat.lavender.service.d/fleet-restart.conf",
-        "mode": "0644",
-        "text": "[Service]\nRestart=always\nRestartSec=15\n"
-      },
-      {
-        "path": "/etc/systemd/system/actions.runner.wagner-austin-chat.lavender.service.d/fleet-kill.conf",
-        "mode": "0644",
-        "text": "[Service]\nKillMode=control-group\n"
-      },
-      {
-        "path": "/etc/systemd/system/actions.runner.wagner-austin-chat.lavender.service.d/fleet-job-scope.conf",
-        "mode": "0644",
-        "text": "[Service]\nEnvironment=ACTIONS_RUNNER_HOOK_JOB_STARTED=/usr/local/bin/fleet-runner-job-started.sh\nEnvironment=ACTIONS_RUNNER_HOOK_JOB_COMPLETED=/usr/local/bin/fleet-runner-job-completed.sh\n"
-      },
-      {
-        "path": "/etc/systemd/system/actions.runner.wagner-austin-chat.lavender.service.d/fleet-action-cache.conf",
-        "mode": "0644",
-        "text": "[Service]\nEnvironment=ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE=/var/cache/fleet-actions\n"
-      },
-      {
-        "path": "/etc/systemd/system/actions.runner.wagner-austin-chat.lavender.service.d/fleet-slice.conf",
         "mode": "0644",
         "text": "[Service]\nSlice=listeners.slice\n"
       }

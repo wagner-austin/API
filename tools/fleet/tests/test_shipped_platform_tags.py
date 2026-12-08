@@ -35,8 +35,6 @@ from tests._registry import idle_state, shipped_document, shipped_workspace
 #: Windows dependency it finds is removed from that project, never answered
 #: by giving the tag back.
 FORMERLY_WINDOWS = (
-    "chat",
-    "chat/execution",
     "corvis-stick",
     "tree-bot",
 )

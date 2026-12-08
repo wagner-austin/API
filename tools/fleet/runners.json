@@ -29,13 +29,6 @@
           "service": "actions.runner.wagner-austin-corvis-stick.lavender.service",
           "workdir": "/home/gharunner/actions-runner-corvis-stick-1/_work",
           "labels": ["lavender"]
-        },
-        {
-          "repo": "wagner-austin/chat",
-          "runner_name": "lavender",
-          "service": "actions.runner.wagner-austin-chat.lavender.service",
-          "workdir": "/home/gharunner/actions-runner-chat-1/_work",
-          "labels": ["lavender"]
         }
       ],
       "assets": [
