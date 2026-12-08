@@ -57,13 +57,20 @@ from platform_core.mcp_client import McpCredentials, McpPostProtocol, call_mcp_t
 #: running it.
 _SESSION_NAMESPACE: Final = uuid.NAMESPACE_URL
 
-#: The board room every bridge posts into.
+#: The board room every bridge posts into: the reserved room MCPs
+#: packages/board-registry/src/rooms.json keeps for standing event streams,
+#: where the standing wake tasks live and a board-level checkin lands by
+#: default.
 #:
-#: A constant rather than a parameter because there is one room and a bridge
-#: that posted into another would be invisible to the sessions watching this
-#: one. When a second room exists, this becomes an argument and every caller is
-#: forced to say which -- which is the point at which the choice is real.
-BOARD_ROOM: Final = "main"
+#: It was ``"main"`` until MCPs board task c4cb0276 retired that room; from
+#: 2026-12-08T10:18Z the board refused every bridge's checkin and post with
+#: TASK_ROOM_UNKNOWN, and ci-wake, lock-wake and fleet-health-wake published
+#: nothing (MCPs board task 70155f6b).
+#:
+#: A constant rather than a parameter because every bridge belongs in the one
+#: room and a bridge that posted into another would be invisible to the
+#: sessions watching this one.
+BOARD_ROOM: Final = "events"
 
 
 class BoardIdentity(TypedDict):

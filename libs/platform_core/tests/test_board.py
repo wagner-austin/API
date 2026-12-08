@@ -15,7 +15,6 @@ from __future__ import annotations
 import pytest
 
 from platform_core.board import (
-    BOARD_ROOM,
     BoardIdentity,
     encode_board_checkin,
     encode_board_post,
@@ -133,8 +132,10 @@ class TestEncodeBoardPost:
         )
 
         # MCPs board task 52017b1e: the recipients ride the notify list.
+        # MCPs board task 70155f6b: the room is the reserved one MCPs
+        # packages/board-registry/src/rooms.json keeps for standing services.
         assert arguments == {
-            "room": BOARD_ROOM,
+            "room": "events",
             "taskId": TASK_ID,
             "kind": "note",
             "body": "hello",
@@ -162,7 +163,7 @@ class TestEncodeBoardCheckin:
         arguments = encode_board_checkin(IDENTITY, harness="ci-wake", purpose="what it does.")
 
         assert arguments == {
-            "room": BOARD_ROOM,
+            "room": "events",
             "kind": "checkin",
             "harness": "ci-wake",
             "body": "bridge-example-0906 checking in: what it does.",
