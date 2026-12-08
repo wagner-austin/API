@@ -504,9 +504,13 @@ def observe_refusal(
     return call_mcp_tool(_test_hooks.http_post, credentials, "task_session_observe", arguments)
 
 
-#: The fleet's own room, where each runner registers with its check-in. A
-#: job's outcome is the queue's close to post (MCPs board task 52017b1e).
-RUNNER_ROOM: Final = "fleet"
+#: The room each runner registers in with its check-in: the board's reserved
+#: room for standing services, where a board-level checkin lands by default,
+#: since MCPs board task c4cb0276 retired the static room fleet, which the
+#: board has refused with TASK_ROOM_UNKNOWN since 2026-12-08 (MCPs board
+#: task 70155f6b). A job's outcome is the queue's close to post (MCPs board
+#: task 52017b1e).
+RUNNER_ROOM: Final = "events"
 
 #: What a runner tells the ledger it is, on its registering check-in.
 RUNNER_HARNESS: Final = "fleet-agent"

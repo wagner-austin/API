@@ -286,7 +286,9 @@ class TestAnnounceAndEntryPoints:
         assert checkin["kind"] == "checkin"
         assert checkin["harness"] == "fleet-agent"
         assert checkin["machine"] == f"{sys.platform}:demure"
-        assert checkin["room"] == "fleet"
+        # MCPs board task 70155f6b: the reserved room MCPs
+        # packages/board-registry/src/rooms.json keeps for standing services.
+        assert checkin["room"] == "events"
         assert checkin["agent"] == "fleet-node-lavender"
         assert narrow_json_to_str(checkin["body"]).endswith("carrying linux")
 

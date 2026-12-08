@@ -286,7 +286,9 @@ class TestAnnounce:
         assert checkin["kind"] == "checkin"
         assert checkin["harness"] == "fleet-agent"
         assert checkin["machine"] == f"{sys.platform}:diphtheria"
-        assert checkin["room"] == "fleet"
+        # MCPs board task 70155f6b: the reserved room MCPs
+        # packages/board-registry/src/rooms.json keeps for standing services.
+        assert checkin["room"] == "events"
         assert checkin["agent"] == "fleet-hub-diphtheria"
         assert checkin["sessionId"] == "33333333-cccc-4ccc-8ccc-333333333333"
         assert checkin["body"] == (
