@@ -216,7 +216,8 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 #: its 2 spare cores cannot afford: 3 workers, or
 #: MCPs/packages/claude-hooks-linux's 4, the fewest each was measured inside
 #: the budget at. libs/covenant_ml's row, also 4, left with API's ML research
-#: on 2026-12-08 (MCPs board task 067cc19d). Every other node carrying its tags admits it, demure too
+#: on 2026-12-08 (MCPs board task 067cc19d). Every other node carrying its
+#: tags admits it, demure too
 #: since MCPs board task 843ed108 (it checks only its pinned suites no
 #: longer). demure carries no testdb tag, so MCPs/packages/db never reaches it, and no docker
 #: tag since MCPs board task ae130923 (it has no rootless execdocker lane), so
