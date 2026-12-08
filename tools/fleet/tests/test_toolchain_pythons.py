@@ -23,7 +23,9 @@ from fleet.contracts.toolchain import (
 from fleet.core import toolchain
 from tests._toolchain_fixtures import (
     DIPHTHERIA_2026_09_23,
+    PYTHON314_LINE,
     SEDONA_2026_12_08,
+    UBUNTU_READY,
     WRONG_PYTHON,
     node,
 )
@@ -102,10 +104,28 @@ class TestWrongPythons:
 
 
 class TestTheGap:
-    def test_a_node_without_python3_14_is_told_to_install_it_by_hand(self) -> None:
-        """No manager installs it: a NixOS node's switch or an Ubuntu node's
-        provision does (scripts/host/lib/fleet-node.sh)."""
+    def test_a_probe_that_never_asked_for_python3_14_reads_as_unknown(self) -> None:
+        """diphtheria's 2026-09-23 probe predates the python3.14 line: the
+        interpreter is unreported, not reported absent, so it is a mismatch
+        found unknown, as an unreported python is."""
         reports = toolchain.read_reports(DIPHTHERIA_2026_09_23)
+
+        assert describe_gap("diphtheria", reports) == (
+            "diphtheria: missing python3.14 3.14 (found unknown)"
+        )
+        gap = toolchain.readiness_gap("diphtheria", node("diphtheria"), reports)
+        stated = ("", "") if gap is None else (gap.code.value, gap.message)
+        assert stated == (
+            FleetErrorCode.NODE_PYTHON_MISMATCH.value,
+            f"diphtheria (diphtheria) reports python3.14 'unknown' where 3.14 is required; "
+            f"{RESOLVING}",
+        )
+
+    def test_a_node_without_python3_14_is_told_to_install_it_by_hand(self) -> None:
+        """DERIVED from :data:`UBUNTU_READY`: today's probe answering no on
+        the Ubuntu node. No manager installs it: a NixOS node's switch or an
+        Ubuntu node's provision does (scripts/host/lib/fleet-node.sh)."""
+        reports = toolchain.read_reports(UBUNTU_READY.replace(PYTHON314_LINE, "python3.14=no=\n"))
 
         assert describe_gap("diphtheria", reports) == (
             "diphtheria: missing python3.14 (install by hand)"
