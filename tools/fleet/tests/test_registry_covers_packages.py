@@ -10,7 +10,8 @@ month before. This test makes the next one fail here instead.
 
 WHAT IT READS. Each directory directly under the nested roots
 ``scripts/make/project-roots.json`` declares whose Makefile has a ``check:``
-target, against every path a project sourced from this repository declares. No package is excused: the one that was, tools/hpc3-execution, whose
+target, against every path a project sourced from this repository declares.
+No package is excused: the one that was, tools/hpc3-execution, whose
 check no fleet node had the route to run, was deleted with its never-built
 ``hpc3`` tag on 2026-12-08 (MCPs board task 6409eeb5).
 """
