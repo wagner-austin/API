@@ -6,6 +6,7 @@ import re
 import shlex
 import subprocess
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ from fleet.contracts.check_unit import CHECK_UNIT_HELPER
 from fleet.core import _test_hooks, names
 from fleet.core.build_steps import PREBUILD_LOG_RELATIVE, read_build_steps
 from fleet.core.dialect import PROLOGUE, SH_INVOCATION
-from fleet.core.lane_budget import receipt_path, stopping_script, timeout_path
+from fleet.core.lane_budget import receipt_path, stopped_path, stopping_script, timeout_path
 from fleet.core.linux_isolated_build import EXEC_LANE_CGROUP
 from fleet.core.linux_unit_end import unit_end_script
 from fleet.core.phase_markers import sh_phase_lines
@@ -51,6 +52,22 @@ STORE_LINES = (
     "fleet-prepare: fleet-store install built key 75c2a2b68766\n"
     "fleet-prepare: fleet-store build seeded key 164fc4f9d937"
 )
+
+
+def _stamp_seconds(transcript: str, phase: str) -> int:
+    """The epoch second a phase's started line names, read with datetime.
+
+    Args:
+        transcript: The settle's tail read.
+        phase: The phase whose ``fleet-phase <phase> started <UTC stamp>`` line is read.
+
+    Returns:
+        That stamp's whole seconds since the epoch.
+    """
+    started = re.search(rf"^fleet-phase {phase} started (\S+)$", transcript, re.M)
+    assert started is not None, f"no {phase} started line"
+    stamp = datetime.strptime(started.group(1), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    return int(stamp.timestamp())
 
 
 def _require_check_unit_helper() -> None:
@@ -187,8 +204,12 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         # task 61dd2bd4), so it wrote no stop line into the transcript.
         assert STOP_PHASES_MARKER not in Path(log).read_text(encoding="utf-8")
         # Its phases are read off its own phase lines: install by its ended
-        # line, and check, still running, up to the stop; together they are
-        # the lane the manager charged, to the whole second either rounds to.
+        # line, and check, still running, from its started line's instant to
+        # the stop's, both whole seconds of wall clock (`date +%s`,
+        # phase_markers.sh_phase_lines and lane_budget.stopping_script). Those
+        # floors are not the receipt's microseconds: a lane of 1.004 s read
+        # 0 + 0 in fleet job a9d25a40 (board task c2d2b096), so each phase is
+        # held to its own stamps, worked here with datetime, not to elapsed.
         # The settle's tail read prints them, after the unit is gone.
         tail_script = tmp_path / "tail.sh"
         tail_script.write_text(log_tail_script(target, LOG_TAIL_LINES), encoding="utf-8")
@@ -209,7 +230,14 @@ def test_native_manager_retains_whole_elapsed_and_timeout_before_cleanup(
         assert (summary["generation"], summary["began"]) == (UNREAD, UNREAD)
         assert [entry["phase"] for entry in phases] == ["install", "check"]
         assert [phases[0]["seconds"]] == [int(seconds) for seconds in installed]
-        assert abs(phases[0]["seconds"] + phases[1]["seconds"] - elapsed) <= 1
+        stopped_at = int(Path(stopped_path(target)).read_text(encoding="utf-8"))
+        assert phases[1]["seconds"] == stopped_at - _stamp_seconds(transcript, "check")
+        # The two phases lie inside the lane's wall clock, from install's start
+        # to the stop, which began after the unit left active by less than its
+        # 1 s stop grace; each floor adds under a second, so neither the span
+        # nor the phases in it can pass elapsed by 2 s or more.
+        span = stopped_at - _stamp_seconds(transcript, "install")
+        assert phases[0]["seconds"] + phases[1]["seconds"] <= span < elapsed + 2
         # A1: ExecStop captured cgroup pressure stalls before the unit cgroup went.
         stalls = read_run_pressure(transcript, (CHECK_CGROUP, EXEC_LANE_CGROUP))
         assert re.sub(r"\d+", "N", stalls) == "check:Ns-cpu/Ns-io/Ns-memory", stalls
