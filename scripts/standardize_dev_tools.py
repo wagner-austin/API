@@ -25,9 +25,10 @@ a tool to a package that never asked for one, and it does not touch runtime
 dependencies.
 
 TWO SPELLINGS OF A DEV GROUP. A Poetry package lists its tools under
-``[tool.poetry.group.dev.dependencies]`` as carets; a PEP 621 package such as
-libs/cleargbm_rs (built by maturin, installed by uv) lists them as ``>=``
-floors in ``[project.optional-dependencies]``'s ``dev`` array. Both are
+``[tool.poetry.group.dev.dependencies]`` as carets; a PEP 621 package (such
+as libs/cleargbm_rs was, built by maturin and installed by uv, until API's ML
+research was archived on 2026-12-08) lists them as ``>=`` floors in
+``[project.optional-dependencies]``'s ``dev`` array. Both are
 rewritten to the same STANDARD release, each in its own spelling, so no
 package's toolchain is left behind for being declared the other way.
 """
