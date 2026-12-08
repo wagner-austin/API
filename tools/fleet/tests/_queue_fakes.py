@@ -292,6 +292,7 @@ def queue_job(**overrides: JSONValue) -> JSONObject:
         "taskId": None,
         "messageId": None,
         "testFilter": None,
+        "liveRunRequest": None,
         "claimedAt": None,
         "leaseExpiresAt": None,
     }

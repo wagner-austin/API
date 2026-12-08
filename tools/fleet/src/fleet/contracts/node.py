@@ -15,6 +15,8 @@ measurement is about to be pinned to a card.
 
 from __future__ import annotations
 
+from typing import NotRequired
+
 from platform_core.json_utils import (
     JSONObject,
     JSONTypeError,
@@ -33,6 +35,11 @@ from fleet.contracts.build_store import StoreReading
 from fleet.contracts.capability import Capability, decode_capability
 from fleet.contracts.egress_reading import EgressAttempt
 from fleet.contracts.gpu_reading import GpuReading
+from fleet.contracts.live_run import (
+    LiveRunDesktopConfig,
+    decode_live_run_desktop,
+    encode_live_run_desktop,
+)
 from fleet.contracts.model_host import NodeModels, decode_node_models, encode_node_models
 
 
@@ -160,6 +167,7 @@ class NodeConfig(TypedDict):
     netns: str | None
     budget: NodeBudget
     models: NodeModels | None
+    live_run_desktop: NotRequired[LiveRunDesktopConfig]
 
 
 class SliceMemory(TypedDict):
@@ -342,7 +350,7 @@ def encode_node_config(node: NodeConfig) -> JSONObject:
         ``enabled`` are the machine's own facts, so neither is here.
     """
     gpu = node["gpu"]
-    return {
+    encoded: JSONObject = {
         "stage_root": node["stage_root"],
         "logical_cores": node["logical_cores"],
         "ram_gb": node["ram_gb"],
@@ -356,6 +364,10 @@ def encode_node_config(node: NodeConfig) -> JSONObject:
         "budget": encode_node_budget(node["budget"]),
         "models": encode_node_models(node["models"]),
     }
+    live_run_desktop = node.get("live_run_desktop")
+    if live_run_desktop is not None:
+        encoded["live_run_desktop"] = encode_live_run_desktop(live_run_desktop)
+    return encoded
 
 
 def decode_node_config(value: JSONValue, *, host: str, enabled: bool) -> NodeConfig:
@@ -409,7 +421,8 @@ def decode_node_config(value: JSONValue, *, host: str, enabled: bool) -> NodeCon
     if not stage_root:
         raise JSONTypeError("stage_root must not be empty; it is where the working tree lands")
     gpu_value = value["gpu"]
-    return NodeConfig(
+    live_run_desktop = decode_live_run_desktop(value.get("live_run_desktop"))
+    config = NodeConfig(
         host=host,
         stage_root=stage_root,
         logical_cores=logical_cores,
@@ -425,6 +438,9 @@ def decode_node_config(value: JSONValue, *, host: str, enabled: bool) -> NodeCon
         budget=decode_node_budget(require_dict(value, "budget")),
         models=decode_node_models(value["models"]),
     )
+    if live_run_desktop is not None:
+        config["live_run_desktop"] = live_run_desktop
+    return config
 
 
 def declared_capability(node: NodeConfig, capability: Capability) -> str | None:

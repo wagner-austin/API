@@ -162,6 +162,7 @@ class TestClaim:
             "claimed_unix": None,
             "lease_expires_unix": None,
             "research_request": None,
+            "live_run_request": None,
             "model": None,
             "test_filter": None,
         }

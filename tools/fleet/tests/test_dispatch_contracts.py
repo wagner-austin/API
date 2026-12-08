@@ -352,11 +352,29 @@ class TestMalformedAnswers:
                 if command in MODEL_COMMANDS
                 else None
             )
+            live_run: JSONValue = (
+                {
+                    "desktop": "osrs-manual-desktop-1",
+                    "runFile": "smithing-15",
+                    "character": "aeroplane009",
+                    "objective": "PROGRESSION",
+                    "standSeconds": 300,
+                    "record": "controller",
+                    "profile": ["runelite.gpuplugin=true"],
+                    "world": 301,
+                    "runs": 1,
+                }
+                if command is DispatchCommand.LIVE_RUN
+                else None
+            )
             decoded = claimed_job(
                 answer(
                     {
                         "claimed": queue_job(
-                            command=command.value, researchRequest=reference, model=model
+                            command=command.value,
+                            researchRequest=reference,
+                            model=model,
+                            liveRunRequest=live_run,
                         )
                     }
                 )

@@ -96,6 +96,7 @@ from platform_core.report_line import emit_error_line, emit_line
 
 from fleet.cli import (
     _config,
+    node_live_run,
     node_memory,
     node_models,
     node_roll,
@@ -458,6 +459,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         hold=watch.hold,
     )
     roll = RollGuard(runs=runs, rolled=lambda: rolled.rolled_state(loaded.directory))
+    live_run_worker = node_live_run.LiveRunWorker(
+        loaded, credentials, identity, alias=alias, node=node, roll=roll
+    )
 
     queue_watch = node_serve_claim.QueueWatch(credentials, alias=alias)
 
@@ -474,6 +478,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         node_models.idle_pass(credentials, identity, alias=alias, node=node)
 
     def fill() -> None:
+        live_run_worker.raise_failed()
+        live_run_worker.poke()
         node_models.models_pass(credentials, identity, alias=alias, node=node)
         fill_pass(
             loaded,
@@ -487,9 +493,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
 
     def launching() -> int:
-        return launcher.launching()["load"]["runs"]
+        return launcher.launching()["load"]["runs"] + (1 if live_run_worker.busy() else 0)
 
-    with launcher:
+    with launcher, live_run_worker:
         node_serve.serve(
             watch,
             alias=alias,

@@ -29,6 +29,7 @@ from platform_core.json_utils import JSONValue
 from platform_core.members import find_member
 from typing_extensions import TypedDict
 
+from fleet.contracts.live_run import LiveRunRequest, decode_live_run_request
 from fleet.contracts.model_host import CatalogModel, decode_catalog_model
 from fleet.contracts.queue_answer import (
     envelope,
@@ -56,69 +57,28 @@ class DispatchStatus(StrEnum):
 
 
 class DispatchCommand(StrEnum):
-    """The commands a job may ask for. There is no free-command field.
-
-    ``build-bases`` (MCPs mig 497) runs on the hub itself, in
-    :mod:`fleet.core.rebuild`. The session verbs carry a target, and
-    :mod:`fleet.core.restart` maps each to one session-audit invocation.
-    """
+    """The commands a job may ask for. There is no free-command field."""
 
     CHECK = "check"
     LINT = "lint"
     TEST = "test"
-    # MCPs mig 1126, board task fbda6232: targeted diagnostic probe on the probe lane.
     PROBE = "probe"
+    LIVE_RUN = "live-run"
     BUILD_BASES = "build-bases"
     RESTART_SESSION = "restart-session"
-    # MCPs mig 525, board task 1fe89973: the twin of restart-session for a
-    # session with no pane; the same hub pins and the same session target.
     REVIVE_SESSION = "revive-session"
-    # MCPs mig 526, board task 660964d9: ending a live session on purpose,
-    # the graceful verb and its explicit hard successor.
     KILL_SESSION = "kill-session"
     KILL_SESSION_HARD = "kill-session-hard"
-    # MCPs mig 564, board task 01f31e4a: compacting a working session that
-    # got too big; the same hub pins, target and reason as a kill.
     COMPACT_SESSION = "compact-session"
-    # MCPs board task 5aa8ed06: a session's own approved exit. The runner
-    # performs it exactly as a graceful kill; the verb is what tells the
-    # ledger the session ended itself rather than being ended.
     EXIT_SESSION = "exit-session"
-    # MCPs mig 826, board task 4c26ab11: a session stopped at its
-    # subscription's usage limit, restarted in its pane through the account
-    # launcher, which leases the account with the most headroom.
     MOVE_SESSION = "move-session"
-    # MCPs mig 831, board task 553cc92f: a fresh worker started on a board
-    # task in the tree of the session that handed it over, which the row
-    # names as its target, with the task in taskId.
     HANDOFF_SESSION = "handoff-session"
-    # MCPs board task bea0264b: arm one machine of the roster to network-boot
-    # the installer, run by the machine holding the netboot duty. Decoded
-    # here before the queue admits one, since a command this reader does not
-    # know makes every listing raise QUEUE_ANSWER_MALFORMED.
     NETBOOT_ARM = "netboot-arm"
-    # MCPs mig 833, board task 7b7570c5: end one machine's live netboot arm
-    # whose install has failed, revoking its key, so it can be armed again;
-    # run by the same duty, carrying why in sessionReason.
     NETBOOT_RETIRE = "netboot-retire"
-    # Decode before MCPs migration 877 admits live research rows.
     RESEARCH = "research"
-    # MCPs mig 896, board task 62b1bb0a: start and end one model of the
-    # committed catalog on the node the queue placed it on, named as project
-    # models/<catalog id>. Decoded before the queue admits one, since a
-    # command this reader does not know fails every listing.
     MODEL_LOAD = "model-load"
     MODEL_UNLOAD = "model-unload"
-    # MCPs mig 987, board task dcf8b536: read one read-only probe of the
-    # committed catalog from the roster node in requestedNode, named as
-    # project probes/<catalog id> and run by the control-duty holder on the
-    # queue's inspect lane, which fleet-agent's inspect tick claims (MCPs
-    # board task 3e9c99af). Decoded before the queue admitted one, since a
-    # command this reader does not know fails every listing (MCPs board task
-    # 13d112bb).
     INSPECT = "inspect"
-    # MCPs board tasks d3d514aa and c088658f: post the board message in
-    # messageId to the target session's inbox; decoded before it is admitted.
     MESSAGE_SESSION = "message-session"
 
 
@@ -146,6 +106,7 @@ class DispatchLane(StrEnum):
     SESSIONS = "sessions"
     NODE = "node"
     PROBE = "probe"
+    LIVE_RUN = "live-run"
     NETBOOT = "netboot"
     RESEARCH = "research"
     MODELS = "models"
@@ -252,6 +213,7 @@ class DispatchJob(TypedDict):
     claimed_unix: int | None
     lease_expires_unix: int | None
     research_request: ResearchRequest | None
+    live_run_request: LiveRunRequest | None
     model: CatalogModel | None
     test_filter: str | None
 
@@ -369,6 +331,11 @@ def decode_job(value: JSONValue, *, answer: str) -> DispatchJob:
         research_request=(
             decode_research_request(value.get("researchRequest"))
             if command is DispatchCommand.RESEARCH
+            else None
+        ),
+        live_run_request=(
+            decode_live_run_request(value.get("liveRunRequest"), answer=answer)
+            if command is DispatchCommand.LIVE_RUN
             else None
         ),
         model=(
@@ -566,6 +533,8 @@ def encode_job_line(job: DispatchJob) -> str:
         verb = "retire netboot arm"
     elif job["command"] is DispatchCommand.RESEARCH:
         verb = f"research request {job['project']}"
+    elif job["command"] is DispatchCommand.LIVE_RUN:
+        verb = f"live-run {job['project']}{at}"
     elif job["command"] in CATALOG_COMMANDS:
         # A model job or an inspect names a catalog entry, not a make target
         # or a commit; an inspect's @where is the node it reads, not the
