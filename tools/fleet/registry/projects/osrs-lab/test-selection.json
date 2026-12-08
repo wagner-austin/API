@@ -2,6 +2,7 @@
   "worker_ram_gb": 1.5,
   "minimum_workers": 4,
   "expected_minutes": 10,
+  "probe_target": "probe",
   "required_tags": [
     "linux",
     "docker"
