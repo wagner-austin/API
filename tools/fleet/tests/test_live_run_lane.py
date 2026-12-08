@@ -502,7 +502,7 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
         )
         == ()
     )
-    _test_hooks.http_post = FakeQueue(["not-json"])
+    _test_hooks.http_post = FakeQueue(["{}"])
     with pytest.raises(AppError):
         drain_live_runs(
             loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
@@ -598,7 +598,7 @@ def test_live_run_worker_concurrency_one_and_failure_propagation(
     _test_hooks.executor = in_order_executor
 
     # Unhandled worker exception surfaces via __exit__ / raise_failed, and does not mask body err.
-    _test_hooks.http_post = FakeQueue(["not-json", "not-json"])
+    _test_hooks.http_post = FakeQueue(["{}", "{}"])
     with (
         pytest.raises(AppError),
         LiveRunWorker(
