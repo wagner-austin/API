@@ -23,9 +23,7 @@ from tests.conftest import FakeRun, failed, ok
 #: What every summary of :data:`UBUNTU_READY` begins with: each judged
 #: interpreter's version, the 3.11.15 diphtheria answered and the 3.14.10
 #: sedona did, then Node.js, then the other required tools by name.
-READY_HEAD = (
-    "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
-)
+READY_HEAD = "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
 
 
 class TestAttemptToolchain:
@@ -88,9 +86,7 @@ class TestReadySummary:
     def test_it_names_a_tagged_tool_the_probe_found(self) -> None:
         """A node once ffmpeg is installed (MCPs board task 939ec5c7): the
         tag its runner claims with is on the same line."""
-        found = toolchain.read_reports(
-            UBUNTU_READY + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
-        )
+        found = toolchain.read_reports(UBUNTU_READY + "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n")
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg present; hooks absent; chrome absent; pdftotext absent"
             "; nixos-test absent"
@@ -113,9 +109,7 @@ class TestReadySummary:
         A node still running a probe that asks go, as one rolled before the
         change does, answers a go line that is read past: no report carries
         it and the summary is the one without it."""
-        found = toolchain.read_reports(
-            UBUNTU_READY + "go=yes=go version go1.27.1 linux/amd64\n"
-        )
+        found = toolchain.read_reports(UBUNTU_READY + "go=yes=go version go1.27.1 linux/amd64\n")
         assert found == toolchain.read_reports(UBUNTU_READY)
         assert "go" not in {report["name"] for report in found}
         assert toolchain.ready_summary(found) == (
@@ -127,9 +121,7 @@ class TestReadySummary:
         """diphtheria after its 2026-10-09 install (MCPs board task 2f596185):
         its runner claims with chrome, and the summary says so on the same
         line, so the tag web-scraper's check waits for is visible each tick."""
-        found = toolchain.read_reports(
-            UBUNTU_READY + "chrome=yes=Google Chrome 155.0.8059.39\n"
-        )
+        found = toolchain.read_reports(UBUNTU_READY + "chrome=yes=Google Chrome 155.0.8059.39\n")
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome present; pdftotext absent"
             "; nixos-test absent"
@@ -139,9 +131,7 @@ class TestReadySummary:
         """diphtheria on 2026-10-11 (MCPs board task 6dd73ada): its runner
         claims with pdftotext, and the summary says so on the same line, so
         the tag wiki-check's check waits for is visible each tick."""
-        found = toolchain.read_reports(
-            UBUNTU_READY + "pdftotext=yes=pdftotext version 24.02.0\n"
-        )
+        found = toolchain.read_reports(UBUNTU_READY + "pdftotext=yes=pdftotext version 24.02.0\n")
         assert toolchain.ready_summary(found) == (
             READY_HEAD + "ffmpeg absent; hooks absent; chrome absent; pdftotext present"
             "; nixos-test absent"
@@ -212,9 +202,7 @@ class TestNodeIsRight:
         assert not is_ready(toolchain.read_reports(OLD_NODE))
 
     def test_an_absent_node_is_named_once_by_its_install_not_again_by_the_floor(self) -> None:
-        reports = toolchain.read_reports(
-            UBUNTU_READY.replace("node=yes=v24.21.0", "node=no=")
-        )
+        reports = toolchain.read_reports(UBUNTU_READY.replace("node=yes=v24.21.0", "node=no="))
 
         described = describe_gap("lavender", reports)
 

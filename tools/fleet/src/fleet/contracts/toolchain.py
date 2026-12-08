@@ -167,6 +167,7 @@ REQUIRED_TOOLS: Final[tuple[RequiredTool, ...]] = (
 #: (board task e705f08c).
 PACKAGE_MANAGERS: Final[tuple[str, ...]] = ("pip", "pipx", "apt-get")
 
+
 class RequiredPython(TypedDict):
     """One interpreter a project's environment may be built from.
 
@@ -277,9 +278,7 @@ def wrong_pythons(reports: tuple[ToolReport, ...]) -> tuple[RequiredPython, ...]
         is unusable.
     """
     carried = {
-        report["name"]: version_number(report["version"])
-        for report in reports
-        if report["present"]
+        report["name"]: version_number(report["version"]) for report in reports if report["present"]
     }
     return tuple(
         required

@@ -106,10 +106,9 @@ SEDONA_2026_12_08 = (
 
 #: The python3.14 line :data:`SEDONA_2026_12_08` answered, taken from it.
 PYTHON314_LINE = next(
-    line
-    for line in SEDONA_2026_12_08.splitlines(keepends=True)
-    if line.startswith("python3.14=")
+    line for line in SEDONA_2026_12_08.splitlines(keepends=True) if line.startswith("python3.14=")
 )
+
 
 def carrying_python314(answer: str) -> str:
     """DERIVE an answer as its node gives it once it carries python3.14.

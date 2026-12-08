@@ -286,9 +286,7 @@ class TestVersionNumber:
 class TestDescribeGap:
     def test_a_ready_node_says_so(self) -> None:
         """sedona's reading after its switch to 3.14 beside 3.11, verbatim."""
-        assert describe_gap("sedona", toolchain.parse_probe(SEDONA_2026_12_08)) == (
-            "sedona: ready"
-        )
+        assert describe_gap("sedona", toolchain.parse_probe(SEDONA_2026_12_08)) == ("sedona: ready")
 
     def test_it_names_the_install_command(self) -> None:
         """The reader's next question is always how to fix it."""
@@ -340,9 +338,7 @@ class TestRequireReady:
 
     def test_a_node_that_reported_no_python_says_unknown(self) -> None:
         reports = tuple(
-            report
-            for report in toolchain.parse_probe(UBUNTU_READY)
-            if report["name"] != "python"
+            report for report in toolchain.parse_probe(UBUNTU_READY) if report["name"] != "python"
         )
 
         with pytest.raises(AppError, match="unknown"):
@@ -397,9 +393,7 @@ class TestToolReportCodec:
 
 class TestBootstrapCommand:
     def test_a_ready_fleet_exits_zero(self, config_path: pathlib.Path) -> None:
-        _test_hooks.run = FakeRun(
-            [ok(""), ok(UBUNTU_READY), ok(""), ok(UBUNTU_READY)]
-        )
+        _test_hooks.run = FakeRun([ok(""), ok(UBUNTU_READY), ok(""), ok(UBUNTU_READY)])
 
         assert bootstrap.main([_config.CONFIG_FLAG, str(config_path)]) == 0
 

@@ -32,6 +32,9 @@ from tests._toolchain_fixtures import (
 #: link left pointing at the minor before it would.
 STALE_314 = SEDONA_2026_12_08.replace("Python 3.14.10", "Python 3.13.9")
 
+#: Each required interpreter's name, the id of its parametrized case.
+PYTHON_NAMES = [required["name"] for required in REQUIRED_PYTHONS]
+
 #: The reason every NODE_PYTHON_MISMATCH ends with.
 RESOLVING = (
     "each project resolves its lockfile against the minor version it declares, so a build "
@@ -41,10 +44,10 @@ RESOLVING = (
 
 class TestWhatIsRequired:
     def test_python_3_11_and_python3_14_each_by_their_name_on_path(self) -> None:
-        assert REQUIRED_PYTHONS == (
-            RequiredPython(name="python", minor="3.11"),
-            RequiredPython(name="python3.14", minor="3.14"),
-        )
+        assert [(required["name"], required["minor"]) for required in REQUIRED_PYTHONS] == [
+            ("python", "3.11"),
+            ("python3.14", "3.14"),
+        ]
 
 
 class TestWrongPythons:
@@ -62,7 +65,7 @@ class TestWrongPythons:
         assert not python_is_right(reports)
         assert not is_ready(reports)
 
-    @pytest.mark.parametrize("required", REQUIRED_PYTHONS, ids=lambda r: r["name"])
+    @pytest.mark.parametrize("required", REQUIRED_PYTHONS, ids=PYTHON_NAMES)
     def test_dropping_any_one_interpreter_names_exactly_it(self, required: RequiredPython) -> None:
         """DERIVED from :data:`SEDONA_2026_12_08`, one interpreter's line removed."""
         answer = "".join(
@@ -73,7 +76,7 @@ class TestWrongPythons:
 
         assert wrong_pythons(toolchain.read_reports(answer)) == (required,)
 
-    @pytest.mark.parametrize("required", REQUIRED_PYTHONS, ids=lambda r: r["name"])
+    @pytest.mark.parametrize("required", REQUIRED_PYTHONS, ids=PYTHON_NAMES)
     def test_an_interpreter_present_but_not_found_is_wrong(self, required: RequiredPython) -> None:
         """DERIVED from :data:`SEDONA_2026_12_08`: the line answering no."""
         answer = "".join(
