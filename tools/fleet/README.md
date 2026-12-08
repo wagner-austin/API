@@ -1850,15 +1850,13 @@ The premise no longer holds. A node-lane check now ships `git archive` of
 the submitted commit, and since board task 140e7042 that archive is the
 WHOLE tracked tree less the data directories `data_paths` declares
 (`fleet.core.archive_scope`): every package's source under `libs`,
-`services`, `clients` and `tools` travels, and the 139 GB was untracked
-working-tree data that was never going to. The readers
-`test_exported_env_readers.py` walks for and the `model_trainer` modules
-`test_committed_specs.py` resolves are tracked source, so they are on the
-node, and `tools/hpc3/artifacts`, the one declared data directory the suite
-could want, is hpc3's own and so is kept. It was re-declared on 2026-10-02
-for board task 0b3591d7, beside a game client since archived, because that
-task's close needs a fleet verdict of both at the commits that moved the
-sweep, stage and layout contracts into `platform_core`.
+`clients` and `tools` travels, and the 139 GB was untracked working-tree
+data that was never going to. The readers `test_exported_env_readers.py`
+walks for and the `platform_core` modules `test_committed_specs.py`
+resolves are tracked source, so they are on the node. API declares no data
+directory since 2026-12-08: `tools/hpc3/artifacts`, the last one, was the
+ML research's run output and left with its archive (MCPs board task
+067cc19d; tag `archive/2026-12-08-ml-research`).
 
 ## Cancelling
 

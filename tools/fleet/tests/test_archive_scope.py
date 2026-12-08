@@ -314,20 +314,21 @@ class TestAgainstThisRepository:
         nobody knows why, which is a moment nothing else here rehearses. A
         walk whose heuristics quietly stopped matching would return nothing
         and read exactly like a clean repository. Handed an empty
-        declaration it must name the data directory the registry declares,
-        with the weight git reports for it. libs/instrument_io's fixtures
-        left the repository on 2026-11-01 (MCPs board task a276f973), and
-        covenant-radar's external data, once the heaviest of all, with the
-        ML research archive on 2026-12-08 (MCPs board task 067cc19d); since
-        then ``tools`` itself outweighs its declared data, so the data
-        directory is named among the heavy ones rather than first.
+        declaration it must name the heaviest real directory, with the weight
+        git reports for it. libs/instrument_io's fixtures left the repository
+        on 2026-11-01 (MCPs board task a276f973), and covenant-radar's
+        external data and tools/hpc3/artifacts, the last declared data, with
+        the ML research archive on 2026-12-08 (MCPs board task 067cc19d).
+        Since then the heaviest directory is ``tools``, at 11.7 MB of a
+        13.9 MB tree, which is source rather than data, so the walk is
+        watched naming it and nothing is declared.
         """
         found = undeclared_heavy_directories(())
         weights = {path: weight for weight, path in found}
         tracked = _directory_weights(_tracked_sizes())
 
-        assert "tools/hpc3/artifacts" in weights
-        assert weights["tools/hpc3/artifacts"] == tracked["tools/hpc3/artifacts"]
+        assert found[0] == (tracked["tools"], "tools")
+        assert weights["tools"] == max(tracked.values())
 
     def test_the_scoped_payload_stays_small(self, scoped_tar: pathlib.Path) -> None:
         """THE DRIFT ALARM, and the only loud thing standing against the one
@@ -357,23 +358,17 @@ class TestAgainstThisRepository:
             "here and say why."
         )
 
-    def test_the_declared_directories_carry_real_weight(self) -> None:
-        """Non-vacuity. If the declarations stopped matching real paths this
-        would still be green with an empty exclusion doing nothing, so the
-        weight is asserted rather than the count.
-
-        The bar was three quarters of the repository while covenant-radar's
-        external data was declared beside tools/hpc3/artifacts. With that
-        data archived on 2026-12-08 (MCPs board task 067cc19d), the one
-        declared directory weighed 13,947,623 of the tree's 29,733,219
-        tracked bytes, 46.9 percent, measured with ``git ls-tree -r --long``;
-        two fifths keeps the check meaningful without passing a declaration
-        that matches nothing."""
-        sizes = _tracked_sizes()
-        weights = _directory_weights(sizes)
-        declared_bytes = sum(weights[path] for path in _declared())
-
-        assert declared_bytes > 0.4 * sum(sizes.values())
+    def test_this_repository_declares_no_data_directory(self) -> None:
+        """The declaration is empty, and says so rather than passing over
+        nothing. Until 2026-12-08 this asserted that the declared directories
+        carried real weight: covenant-radar's external data and
+        tools/hpc3/artifacts, the latter 46.9 percent of the tracked bytes.
+        Both were data of API's ML research and left with its archive (MCPs
+        board task 067cc19d; tag ``archive/2026-12-08-ml-research``), so no
+        directory is excluded and the ceiling in
+        :meth:`test_the_scoped_payload_stays_small` is what stands against a
+        heavy directory landing undeclared."""
+        assert _declared() == ()
 
 
 @pytest.fixture(scope="module")
@@ -436,12 +431,13 @@ class TestTheStagedTreeItself:
 
     def test_the_tree_holds_the_workflows_that_package_parses(self) -> None:
         # Six until tankpitbot.yml left with clients/TankpitBot on 2026-12-02
-        # (MCPs board task 6eca3783, test claim 180bffef), and five until
+        # (MCPs board task 6eca3783, test claim 180bffef), five until
         # navprobe.yml and grandma-pages.yml left with their packages on
-        # 2026-12-04 (MCPs board task e990a28b).
+        # 2026-12-04 (MCPs board task e990a28b), and three until covenant-ml.yml
+        # left with API's ML research on 2026-12-08 (MCPs board task 067cc19d).
         workflows = sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml"))
 
-        assert len(workflows) >= 3
+        assert [path.name for path in workflows] == ["packages.yml", "runner-reaper-proof.yml"]
 
     def test_the_tree_holds_the_build_files_every_makefile_reaches_for(self) -> None:
         """Neither is a poetry path dependency, and every project's Makefile

@@ -16,9 +16,7 @@
     "corvis-fleet-testdb"
   ],
   "data_paths": {
-    "https://github.com/wagner-austin/API.git": [
-      "tools/hpc3/artifacts"
-    ],
+    "https://github.com/wagner-austin/API.git": [],
     "https://github.com/wagner-austin/MCPs.git": []
   },
   "node_serve_seconds": 1200,

@@ -8,9 +8,9 @@ nowhere else, and nothing says so until a session's check sits queued: on
 found in the same state, tools/lock-wake among them with 24 commits in the
 month before. This test makes the next one fail here instead.
 
-WHAT IT READS. Each directory directly under those four whose Makefile has a
-``check:`` target, against every path a project sourced from this repository
-declares. No package is excused: the one that was, tools/hpc3-execution, whose
+WHAT IT READS. Each directory directly under the nested roots
+``scripts/make/project-roots.json`` declares whose Makefile has a ``check:``
+target, against every path a project sourced from this repository declares. No package is excused: the one that was, tools/hpc3-execution, whose
 check no fleet node had the route to run, was deleted with its never-built
 ``hpc3`` tag on 2026-12-08 (MCPs board task 6409eeb5).
 """
@@ -21,6 +21,8 @@ import re
 from pathlib import Path
 from typing import Final
 
+from platform_core.json_utils import load_json_str, narrow_json_to_dict, require_list, require_str
+
 from fleet.contracts.workspace import decode_fleet_workspace
 from tests._registry import shipped_document
 
@@ -30,8 +32,23 @@ ROOT: Final = Path(__file__).resolve().parents[3]
 #: This repository as the registry names it.
 API_REMOTE: Final = "https://github.com/wagner-austin/API.git"
 
-#: The directories the repository keeps its packages in, one level deep.
-PACKAGE_PARENTS: Final[tuple[str, ...]] = ("tools", "libs", "services", "clients")
+def _package_parents() -> list[str]:
+    """The directories the repository keeps its packages in, one level deep.
+
+    Read from ``scripts/make/project-roots.json``, the one declaration CI's
+    package selection and MCPs' pushed-tests read, rather than kept here as
+    a fourth copy: this test held ``services`` after the ML research archive
+    took the last service and the directory with it (MCPs board task
+    067cc19d), and walked a directory the tree no longer had.
+
+    Returns:
+        The declared nested roots, in declaration order.
+    """
+    declaration = narrow_json_to_dict(
+        load_json_str((ROOT / "scripts" / "make" / "project-roots.json").read_text("utf-8"))
+    )
+    roots = require_list(declaration, "nestedRoots")
+    return [require_str({"root": root}, "root") for root in roots]
 
 #: A Makefile's check target.
 CHECK_TARGET: Final = re.compile(r"^check:", re.MULTILINE)
@@ -44,7 +61,7 @@ def _checkable() -> list[str]:
         Repository-relative paths, sorted within each parent.
     """
     found: list[str] = []
-    for parent in PACKAGE_PARENTS:
+    for parent in _package_parents():
         for child in sorted((ROOT / parent).iterdir()):
             makefile = child / "Makefile"
             if makefile.is_file() and CHECK_TARGET.search(makefile.read_text(encoding="utf-8")):
