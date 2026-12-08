@@ -58,7 +58,8 @@ from tests._node_agent_fixtures import (
     prebuilt_export,
 )
 from tests._queue_fakes import FakeQueue, queue_job
-from tests.conftest import CALM, DEMO_PROJECT, DEMO_RUN_ID, FakeRun, ok, retire_replies
+from tests._registry import idle_state
+from tests.conftest import DEMO_PROJECT, DEMO_RUN_ID, FakeRun, ok, retire_replies
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
 
@@ -158,7 +159,7 @@ def test_dispatch_project_and_verdict_contracts_carry_probe_fields() -> None:
         sha="a" * 40,
         node="sedona",
         exit_code=0,
-        banner="no",
+        banner=False,
         tests="3p/0f",
         coverage="unread",
         budget="within:8s/300s",
@@ -246,7 +247,7 @@ def test_admit_refuses_undeclared_or_invalid_probe_and_accepts_valid_probe(
 ) -> None:
     loaded = _config.load_workspace({_config.CONFIG_FLAG: str(sourced_config)})
     node = loaded.workspace["nodes"]["lavender"]
-    ready = Ready(state=CALM, tags=frozenset(), fits=(DEMO_PROJECT,), widths=(4,))
+    ready = Ready(state=idle_state(node), tags=frozenset(), fits=(DEMO_PROJECT,), widths=())
     probe_job = decode_job(
         queue_job(command="probe", testFilter="tests/a.test.ts"),
         answer="{}",
@@ -270,7 +271,9 @@ def test_node_runner_claims_probe_lane_first_and_launches_probe_recipe(
 ) -> None:
     _set_probe_target(sourced_config, "probe")
     payload = prebuilt_export(sourced_config)
-    runner = FakeRun(claim_replies(staging.digest(payload), registry=sourced_config))
+    runner = FakeRun(
+        claim_replies(staging.digest(payload), registry=sourced_config, commit_present=True)
+    )
     _test_hooks.run = runner
     probe_row = queue_job(
         command="probe",
