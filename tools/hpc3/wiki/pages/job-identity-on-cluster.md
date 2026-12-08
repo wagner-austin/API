@@ -19,7 +19,7 @@ source_git_blobs:
   "src/hpc3/cli/submit.py": "bb14dad3f27e50ad5331a1e3dc295429b420684f"
   "src/hpc3/cli/chain.py": "e5dcc40ed100ffa62c4ecda4dbc08ca2f0c86906"
   "src/hpc3/contracts/job.py": "9defe2ae9f5f195b2f7d466765669df7ff1977c5"
-  "src/hpc3/contracts/job_rules.py": "9e417bd97f7ea4a62543b8299217e7401e88d7f0"
+  "src/hpc3/contracts/job_rules.py": "29124c29e447f63dfd81958085ba5cbfba14380b"
   "src/hpc3/contracts/preflight.py": "a3803d6b7ab3f3f9de77343d92dcd056ec86f111"
   "src/hpc3/cli/preflight.py": "4bb9e9bcbe89d6b04cf3c531beb67601b94f3776"
   "tests/test_exported_env_readers.py": "eec447f00167b7ed32c5c5861531431809de2887"

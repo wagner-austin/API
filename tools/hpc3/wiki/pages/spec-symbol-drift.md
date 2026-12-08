@@ -7,7 +7,7 @@ source_paths:
   - "tests/test_committed_specs.py"
   - "src/hpc3/contracts/image_spec.py"
 source_git_blobs:
-  "tests/test_committed_specs.py": "6de85126912111f818440366c667a96af7f78472"
+  "tests/test_committed_specs.py": "c61c82f15d782ca2ac8da6e758745c3a339bef00"
   "src/hpc3/contracts/image_spec.py": "700f96a66f104da1401405b8b32bb76c02dec51d"
 provenance:
   - "specs/abl-image.json, blob b9d8948d2bd4ec6a6f51b001d9e419e556b23d15, and tests/test_committed_image_spec.py, read at API tag archive/2026-12-08-ml-research since the ML research archive deleted both (MCPs board task 067cc19d)"

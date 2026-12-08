@@ -8,7 +8,7 @@ source_paths:
   - "src/hpc3/core/image_capture.py"
   - "src/hpc3/core/env_probe.py"
 source_git_blobs:
-  "src/hpc3/cli/image_capture.py": "a1156a46c02c71fc42a56c885a1709eb28b9acc7"
+  "src/hpc3/cli/image_capture.py": "32fcb0323d2421d71f590511635e288168865ca9"
   "src/hpc3/core/image_capture.py": "93694214e390085f1920ccd78d7aaa4fcb836bd5"
   "src/hpc3/core/env_probe.py": "19d41901aac9ea756003760b58338d1b163a9c47"
 provenance:

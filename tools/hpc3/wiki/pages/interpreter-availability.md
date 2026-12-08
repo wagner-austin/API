@@ -22,7 +22,7 @@ source_git_blobs:
   "pyproject.toml": "2d3a65bb840d9ee22e500c4bc36e1516ae31779d"
   "src/hpc3/core/preflight.py": "940f3f7520a93221b6718b3310e0eaa651f96465"
   "src/hpc3/contracts/project.py": "15b3d07f26da9ce297998d980b67ce47103b466b"
-  "src/hpc3/cli/image_capture.py": "a1156a46c02c71fc42a56c885a1709eb28b9acc7"
+  "src/hpc3/cli/image_capture.py": "32fcb0323d2421d71f590511635e288168865ca9"
 provenance:
   - "specs/tankpit-image.json at the tag archive/2026-12-02-game-bots (blob c3a092ed8c92c034037ccd48cab524951d8d072e), removed from this workspace when the operator archived TankpitBot on 2026-12-02 (MCPs board task 6eca3783)"
   - "module -t avail python on hpc3 login-i15, 2026-09-03: python/2.7.17, 3.8.0, 3.10.2, 3.14.3"
