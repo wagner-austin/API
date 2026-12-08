@@ -430,7 +430,8 @@ def describe_gap(node: str, reports: tuple[ToolReport, ...]) -> str:
         if name in wanted
     ]
     parts.extend(
-        f"{required['name']} {required['minor']} (found {reported_version(reports, required['name'])})"
+        f"{required['name']} {required['minor']} "
+        f"(found {reported_version(reports, required['name'])})"
         for required in wrong_pythons(reports)
         if required["name"] not in absent
     )

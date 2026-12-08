@@ -95,7 +95,8 @@ SEDONA_2026_12_08 = (
     "gpu=yes=NVIDIA GeForce RTX 3070 Ti Laptop GPU, 8.6\n"
     "testdb=yes=pgvector/pgvector:pg16-bookworm\n"
     "hooks=yes=Python 3.11.18\n"
-    "chrome=yes=[1208/071339.443016:WARNING:chrome/app/chrome_main_linux.cc:84] Read channel stable from /opt/google/chrome/CHROME_VERSION_EXTRA\n"
+    "chrome=yes=[1208/071339.443016:WARNING:chrome/app/chrome_main_linux.cc:84] "
+    "Read channel stable from /opt/google/chrome/CHROME_VERSION_EXTRA\n"
     "pdftotext=yes=pdftotext version 26.06.0\n"
     "nixos-test=yes=nix (Nix) 2.34.9\n"
     "netns=yes=rootlesskit version 2.3.6\n"
@@ -103,29 +104,43 @@ SEDONA_2026_12_08 = (
     "pipx=no=\n"
 )
 
-#: DERIVED from :data:`DIPHTHERIA_2026_09_23`: the same node with make
-#: absent, the one tool apt-get installs that a ready node can lack.
-NO_MAKE = DIPHTHERIA_2026_09_23.replace("make=yes=GNU Make 4.3\n", "make=no=\n")
+#: The python3.14 line :data:`SEDONA_2026_12_08` answered, taken from it.
+PYTHON314_LINE = next(
+    line
+    for line in SEDONA_2026_12_08.splitlines(keepends=True)
+    if line.startswith("python3.14=")
+)
 
-#: DERIVED from :data:`DIPHTHERIA_2026_09_23`: the interpreter gone from the
-#: build account's PATH, and poetry and pipx with it, which is what a node
-#: met when the build account's PATH lost ``/usr/bin/python3``.
+#: DERIVED from :data:`DIPHTHERIA_2026_09_23` and :data:`SEDONA_2026_12_08`:
+#: the Ubuntu node with apt-get and pipx, carrying the python3.14 sedona
+#: answered beside its 3.11, which every node must since MCPs board task
+#: 8a223bb7. Ready. The managers' installs are what a ready NixOS reading
+#: cannot show, since it has none.
+UBUNTU_READY = DIPHTHERIA_2026_09_23.replace("poetry=", PYTHON314_LINE + "poetry=", 1)
+
+#: DERIVED from :data:`UBUNTU_READY`: the same node with make absent, the
+#: one tool apt-get installs that a ready node can lack.
+NO_MAKE = UBUNTU_READY.replace("make=yes=GNU Make 4.3\n", "make=no=\n")
+
+#: DERIVED from :data:`UBUNTU_READY`: the interpreter gone from the build
+#: account's PATH, and poetry and pipx with it, which is what a node met
+#: when the build account's PATH lost ``/usr/bin/python3``.
 NO_PYTHON = (
-    DIPHTHERIA_2026_09_23.replace("python=yes=Python 3.11.15\n", "python=no=\n")
+    UBUNTU_READY.replace("python=yes=Python 3.11.15\n", "python=no=\n")
     .replace("poetry=yes=Poetry (version 2.5.1)\n", "poetry=no=\n")
     .replace("pipx=yes=1.4.3\n", "pipx=no=\n")
 )
 
-#: DERIVED from :data:`DIPHTHERIA_2026_09_23`: every tool present and Node.js
+#: DERIVED from :data:`UBUNTU_READY`: every tool present and Node.js
 #: v18.13.0, the version serendipity answered on 2026-09-25, which the
 #: contract called ready until that day. It claimed MCPs/packages/wiki-search
 #: (dispatch job de32d61e) and failed rebuilding hnswlib-node before any test
 #: ran.
-OLD_NODE = DIPHTHERIA_2026_09_23.replace("node=yes=v24.21.0\n", "node=yes=v18.13.0\n")
+OLD_NODE = UBUNTU_READY.replace("node=yes=v24.21.0\n", "node=yes=v18.13.0\n")
 
-#: DERIVED from :data:`DIPHTHERIA_2026_09_23`: the wrong interpreter, the
-#: 3.12.3 diphtheria answered on 2026-09-20 (:data:`DIPHTHERIA`).
-WRONG_PYTHON = DIPHTHERIA_2026_09_23.replace("Python 3.11.15", "Python 3.12.3")
+#: DERIVED from :data:`UBUNTU_READY`: the wrong interpreter, the 3.12.3
+#: diphtheria answered on 2026-09-20 (:data:`DIPHTHERIA`).
+WRONG_PYTHON = UBUNTU_READY.replace("Python 3.11.15", "Python 3.12.3")
 
 #: Why a node is told about ffmpeg, in the tagged gap's words (MCPs board
 #: tasks 939ec5c7 and a717fd3d).
@@ -270,6 +285,9 @@ __all__ = [
     "PDFTOTEXT_APT",
     "PDFTOTEXT_NO_INSTALL",
     "PDFTOTEXT_REASON",
+    "PYTHON314_LINE",
+    "SEDONA_2026_12_08",
+    "UBUNTU_READY",
     "WRONG_PYTHON",
     "node",
 ]
