@@ -105,6 +105,7 @@ SEDONA = RunnerTick(
         gpus=(SEDONA_GPU,),
         on_battery=False,
         prepare=SEDONA_PREPARE,
+        host_environment=None,
     ),
     claiming=True,
     verdict="sedona asked for 2 fitting project(s); nothing in the node lane matched",
@@ -124,6 +125,7 @@ LAVENDER = RunnerTick(
         gpus=(),
         on_battery=False,
         prepare=NO_INVENTORY,
+        host_environment=None,
     ),
     claiming=True,
     verdict="lavender-wsl asked for 1 fitting project(s)",
@@ -143,6 +145,7 @@ LOKI_ON_BATTERY = RunnerTick(
         gpus=(),
         on_battery=True,
         prepare=NO_INVENTORY,
+        host_environment=None,
     ),
     claiming=False,
     verdict=(

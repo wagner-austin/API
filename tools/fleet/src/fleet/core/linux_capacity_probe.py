@@ -101,6 +101,7 @@ from __future__ import annotations
 from fleet.core import reservations
 from fleet.core.linux_egress_probe import EGRESS_PROBE_PART
 from fleet.core.linux_gpu_probe import GPU_PROBE_PART
+from fleet.core.linux_host_env_probe import HOST_ENV_PROBE_PART
 from fleet.core.linux_store_probe import STORE_PROBE_PART
 
 #: Where the probe reads memory from; the test replaces it.
@@ -239,6 +240,7 @@ CAPACITY_PROBE_BODY = (
     + EGRESS_PROBE_PART
     + RESERVATIONS_PART
     + GPU_PROBE_PART
+    + HOST_ENV_PROBE_PART
     + STORE_PROBE_PART
 )
 

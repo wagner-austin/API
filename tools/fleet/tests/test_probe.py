@@ -82,6 +82,7 @@ class TestProbe:
             "egress": REACHED,
             "gpus": (),
             "store": EMPTY_STORE,
+            "host_environment": None,
         }
 
     def test_a_node_reports_its_cpu_and_io_pressure(self) -> None:
@@ -417,6 +418,7 @@ class TestDescribeNode:
         egress=REACHED,
         gpus=(),
         store=EMPTY_STORE,
+        host_environment=None,
     )
 
     def test_it_names_the_architecture_and_what_live_runs_hold(self) -> None:

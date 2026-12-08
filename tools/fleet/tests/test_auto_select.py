@@ -113,6 +113,7 @@ def _state(host: str, *, free_ram_gb: float = 27.0) -> NodeState:
         egress=REACHED,
         gpus=(),
         store=EMPTY_STORE,
+        host_environment=None,
     )
 
 
@@ -138,6 +139,7 @@ def _project() -> ProjectConfig:
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
 
 

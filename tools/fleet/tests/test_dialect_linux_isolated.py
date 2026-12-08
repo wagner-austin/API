@@ -103,6 +103,7 @@ def _plan(required_tags: tuple[NodeTag, ...]) -> ProjectConfig:
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
 
 

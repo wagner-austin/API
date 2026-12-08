@@ -483,7 +483,12 @@ def launch(
     remote.run_script(
         node["host"],
         dialect.script_path(target, names.LAUNCH_STEM),
-        run_registry.launch_script(target=target, run_id=run_id, registry_commit=registry_commit),
+        run_registry.launch_script(
+            target=target,
+            run_id=run_id,
+            registry_commit=registry_commit,
+            project_path=recipe["path"],
+        ),
     )
     row = started_row(lease=lease, host=node["host"], workers=workers, detail=f"staged to {target}")
     records.append_ledger(loaded_ledger, row)

@@ -49,6 +49,7 @@ _PROJECTS = {
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
     for project, worker_ram_gb, minimum_workers, worker_cores, measurement in (
         ("services/Model-Trainer", 1.5, 2, 1, None),
