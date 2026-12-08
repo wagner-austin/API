@@ -103,7 +103,9 @@ def run_probe(
         )
         if code != 0:
             return code
-    _test_hooks.write_line(f"probe: DIAGNOSTIC PASSED ({TESTS_VARIABLE}={raw}; not a closure check)")
+    _test_hooks.write_line(
+        f"probe: DIAGNOSTIC PASSED ({TESTS_VARIABLE}={raw}; not a closure check)"
+    )
     return 0
 
 
