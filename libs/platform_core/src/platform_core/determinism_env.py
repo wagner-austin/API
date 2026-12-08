@@ -1,17 +1,15 @@
 """The environment variable that has to be set before CUDA starts.
 
 This lives in ``platform_core`` rather than beside the code that applies
-determinism, because two things in different dependency tiers need the exact
-same string and they must never disagree:
+determinism, because a job submitter must write the exact string a torch
+pinner would set, and a submitter runs on a laptop that must not depend on
+torch. hpc3's batch-script renderer (``hpc3.core.sbatch``) writes it, so it is
+already in the environment when the payload starts. The in-process pinner that
+once read the same constant, ``platform_ml.determinism``, was archived on
+2026-12-08 at the tag ``archive/2026-12-08-ml-research``.
 
-* :mod:`platform_ml.determinism` sets it in-process, immediately before any
-  CUDA work, for a trainer that is about to run.
-* A job submitter writes it into a batch script, so it is already in the
-  environment when the payload starts. A submitter runs on a laptop and must
-  not depend on torch, which is what ``platform_ml`` pulls in.
-
-A duplicated literal here would be the worst kind: the two copies would drift,
-nothing would fail, and the runs would silently stop being comparable.
+A duplicated literal would be the worst kind: the copies would drift, nothing
+would fail, and the runs would silently stop being comparable.
 
 The timing constraint is the reason the value matters at all. ``cuBLAS`` reads
 this variable once, when its handle is created, which happens on first use.

@@ -1,9 +1,9 @@
 """Pinning determinism for a CPU numeric stack, and reporting what was pinned.
 
-The counterpart to :mod:`platform_ml.determinism`, for the research that is
-not torch. Most of this monorepo's is not: gradient boosting, transliteration
-and metabolomics pull no torch at all, and a future job may have no GPU to
-pin anything on.
+The counterpart, for research that is not torch, to the torch pinner
+``platform_ml.determinism`` (archived on 2026-12-08 at the tag
+``archive/2026-12-08-ml-research``). Much research pulls no torch at all, and
+a future job may have no GPU to pin anything on.
 
 WHAT THIS PINS, STATED AS MEASURED RATHER THAN AS ASSUMED. A multi-threaded
 BLAS splits a reduction across threads, and the thread COUNT decides the

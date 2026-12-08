@@ -88,7 +88,8 @@ class RunFingerprint(TypedDict):
             kernels.
         determinism: What numerical determinism was actually in force, from
             whatever pinner the run's stack uses, e.g.
-            :func:`platform_ml.determinism.apply_determinism` for torch.
+            :func:`~platform_core.determinism_cpu.apply_cpu_determinism` for
+            a CPU numeric stack.
         host: The machine, from
             :func:`~platform_core.environment_record.capture_host_record`.
             Present because the three axes above are ALL
