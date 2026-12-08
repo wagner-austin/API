@@ -37,12 +37,6 @@ input-policy's: on colossus at osrs-lab e33ff2b it passed 9 tests, 4 of its
 own and 5 of input-policy's, in 30 s, at lines 37/37 and branches 26/26, all
 input-policy's, since the directory holds no main source.
 
-mobile (MCPs board task 0ca06475) runs the official Android client's USB link,
-H.264 decoder and HUD locator's own make check in the same image, with JavaCPP's
-FFmpeg natives from Maven and real Pixel 8 recordings as fixtures: run with the
-same Makefile on diphtheria at osrs-lab 4e1a6837 it passed 82 tests, 75 of its
-own and 7 of input-policy's, at lines 592/592 and branches 278/278.
-
 mutation-history (MCPs board task 0546e41a) runs the check of osrs-lab's own
 PIT history plugin in the same image: open-source PIT has shipped no history
 since 1.23.0, and desktop-input/mutation.gradle puts these classes on PIT's
@@ -94,15 +88,9 @@ check in the same image since osrs-lab 6176e3d, whose packaged-classes.gradle
 the recorder and the observer's login plugin artifact apply: on colossus it
 passed 5 tests in 18 s at lines 37/37 and branches 26/26.
 
-phone-run (MCPs board task ea59fdca) is not a suite but a live run of the
-phone bot against the Pixel 8 on diphtheria's USB, and the queue is the only
-way one starts: on 2026-11-14 osrs-lab containers started by hand on
-diphtheria shared its four cores with doc-extract-api's check, which passed
-every test and overran its budget three times (fleet jobs 43d0f554, 926a22d4
-and 13af2e26). Its make check builds mobile's classes in the same image, then
-runs the run's main on the host, where adb's server and the phone are, so it
-is pinned there, holds the device lease MCPs' phone lanes hold, and is
-staged on main's history, from which it names the commit it runs.
+osrs-lab declares no phone project: on 2026-12-08 the operator ruled it full PC
+with no mobile (MCPs board task c75c1019), and osrs-lab removed its mobile and
+phone-run directories, so the registry declares neither.
 
 accounts (MCPs board task 0bd4fb82) is not a Gradle build but the Python
 registry of every character the bots or the operator play and the report of
@@ -137,7 +125,6 @@ DIRECTORIES: Final[tuple[str, ...]] = (
     "input-policy",
     "live-coverage",
     "manual-desktop",
-    "mobile",
     "mutation-history",
     "observer",
     "observer-input-coverage",
@@ -199,28 +186,16 @@ def test_only_the_release_gate_declares_the_jar_it_packs(directory: str) -> None
     assert project["release_artifact"] == expected
 
 
-def test_the_phone_run_is_pinned_to_the_pixel_s_host_and_holds_its_device_lease() -> None:
-    """The live run goes only to diphtheria, one at a time with the phone lanes.
+def test_osrs_lab_declares_its_pc_builds_and_accounts_and_no_phone_project() -> None:
+    """The registry's osrs-lab projects are the Gradle builds above and accounts.
 
-    Its build needs execdocker's daemon as every osrs-lab build does, its main
-    needs the host's adb server, which only diphtheria's USB reaches, and it
-    shares MCPs' phone lanes' lease. It is staged on main's history, so its
-    tree's parent is the commit it names in its trace.
+    osrs-lab is full PC (MCPs board task c75c1019), so neither mobile nor
+    phone-run is declared, and a directory added later must be listed here.
     """
-    project = require_project(decode_fleet_workspace(shipped_document()), "osrs-lab/phone-run")
+    projects = decode_fleet_workspace(shipped_document())["projects"]
+    declared = {name for name in projects if name.startswith("osrs-lab/")}
 
-    assert project["node"] == "diphtheria"
-    assert project["required_tags"] == (NodeTag.LINUX, NodeTag.DOCKER)
-    assert project["exclusive_resources"] == ("corvis-phone-device-tests",)
-    assert project["loopback_only"] is False
-    assert project["release_artifact"] is None
-    assert project["source"] == ProjectSource(
-        remote="https://github.com/wagner-austin/osrs-lab.git",
-        path="phone-run",
-        install=(),
-        companions=(),
-        base_branch="main",
-    )
+    assert declared == {f"osrs-lab/{directory}" for directory in (*DIRECTORIES, "accounts")}
 
 
 def test_the_accounts_registry_installs_beside_mcps_on_any_linux_node() -> None:

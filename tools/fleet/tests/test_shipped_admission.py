@@ -169,7 +169,6 @@ DIPHTHERIA_PINNED = (
     "MCPs/execution-served-diphtheria",
     "MCPs/phone-device-execution",
     "MCPs/phone-release-execution",
-    "osrs-lab/phone-run",
 )
 
 
