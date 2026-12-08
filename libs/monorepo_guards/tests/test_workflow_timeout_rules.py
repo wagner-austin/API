@@ -311,11 +311,12 @@ class TestThisRepository:
     def test_it_finds_this_repositorys_jobs(self) -> None:
         """Non-vacuity: the parse must still recognise real workflows."""
         jobs = [job for path in workflow_files(REPO_ROOT) for job in parse_workflow_jobs(path)]
-        # Five since API's second wave deleted navprobe.yml and
-        # grandma-pages.yml on 2026-12-04 (MCPs board task e990a28b): check in
-        # covenant-ml.yml, discover, lint-makefiles and check in packages.yml,
-        # and hold in runner-reaper-proof.yml.
-        assert len(jobs) >= 5
+        # Four since API's ML research archive deleted covenant-ml.yml on
+        # 2026-12-08 (MCPs board task 067cc19d), after the second wave took
+        # navprobe.yml and grandma-pages.yml (MCPs board task e990a28b):
+        # discover, lint-makefiles and check in packages.yml, and hold in
+        # runner-reaper-proof.yml.
+        assert len(jobs) >= 4
 
     def test_every_job_in_this_repository_is_bounded(self) -> None:
         """The property the rule exists to keep, asserted on the real files."""
@@ -368,6 +369,6 @@ class TestThisRepository:
             for path in workflow_files(REPO_ROOT)
         }
         assert all(lines == sorted(set(lines)) for lines in located.values())
-        # Every one of the five real jobs is bounded since API's second wave
-        # (MCPs board task e990a28b).
-        assert sum(len(lines) for lines in located.values()) >= 5
+        # Every one of the four real jobs is bounded since API's ML research
+        # archive took covenant-ml.yml's check (MCPs board task 067cc19d).
+        assert sum(len(lines) for lines in located.values()) >= 4
