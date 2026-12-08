@@ -26,14 +26,19 @@ identity and, under ``dispatch``, what dispatch may take from it:
   do not (emerald, a NixOS storage machine with no Docker, compiler or test
   database for a check to run on).
 
-A SERVER TAKES NO FLEET WORK (MCPs board task 4ec65b8f; the operator,
-2026-10-24: "so demure*will be dedicated as the server pc. not a worker."). A
-``server`` runs the corvis stack, so the fleet's pool is never offered to
-it: its ``dispatch`` is a reason, or a capacity whose budget declares
-``pinned_checks_only``, which leaves it only the checks pinned to it by
-name, the ones that read the server itself. Dispatch reads that budget flag
-and never the role, so the role is held to the flag here rather than
-spelled a second time in :mod:`fleet.core.capacity`.
+A SERVER SHARES WHAT ITS STACK LEAVES (MCPs board task 843ed108). A
+``server`` runs the corvis stack. From 2026-10-25 (MCPs board task 4ec65b8f;
+the operator, 2026-10-24: "so demure*will be dedicated as the server pc. not
+a worker.") this decoder refused a server whose budget would take any check
+but the ones pinned to it. The operator reversed that on 2026-12-08: "also,
+can we allcoate more of demure i  the mean time to spedd up overall
+development ?" and "we want ro ideally he using all pur compute avialble
+efdiciently not letting tons of ehsdroom go to waste", when demure's stack
+measured 2.76 busy cores in its busiest hour of 2026-12-07 against the 20 of
+24 it reserved. So a server's stack is protected the way any owner's work is,
+by its budget's ``reserved_cores`` and ``reserved_ram_gb`` sized from its
+measured load, and ``pinned_checks_only`` is a choice the budget makes, as it
+is on any node, not one the role forces.
 
 So ``enabled`` is said once, whether the machine is expected to answer, and
 a node dispatches exactly when it is enabled and not held. ``host`` is the
@@ -95,8 +100,8 @@ class MachineRole(StrEnum):
     VPN_JUMP = "vpn-jump"
     WORKER = "worker"
     SESSION_HOST = "session-host"
-    #: Runs the corvis stack and takes no fleet work but the checks pinned to
-    #: it by name (MCPs board task 4ec65b8f).
+    #: Runs the corvis stack (MCPs board task 4ec65b8f); the fleet's checks
+    #: take what its budget leaves the stack (MCPs board task 843ed108).
     SERVER = "server"
     CLIENT = "client"
     #: A machine the operator can reach but does not own (a relative's PC,
@@ -163,9 +168,7 @@ def decode_machine(name: str, value: JSONValue) -> Machine:
             ``dispatch`` is neither a non-empty reason nor an object,
             ``held`` is neither null nor a non-empty reason, a node held
             out of dispatch is not enabled (a machine that is off is held by
-            being off, and a reason on it would say a second thing), or a
-            server declares a capacity that would take checks not pinned to
-            it.
+            being off, and a reason on it would say a second thing).
     """
     if not isinstance(value, dict):
         raise JSONTypeError(f"machine {name!r} must be a JSON object, got {type(value).__name__}")
@@ -197,12 +200,6 @@ def decode_machine(name: str, value: JSONValue) -> Machine:
         )
     held = _decode_held(name, dispatch, enabled=enabled)
     node = decode_node_config(dispatch, host=name, enabled=enabled and held is None)
-    if role is MachineRole.SERVER and not node["budget"]["pinned_checks_only"]:
-        raise JSONTypeError(
-            f"machine {name!r} is a server, which takes no fleet work, and its dispatch would "
-            "take any check its tags fit: declare budget.pinned_checks_only true, so it takes "
-            "only the checks pinned to it, or give dispatch as the reason it takes none"
-        )
     return Machine(
         name=name,
         role=role,

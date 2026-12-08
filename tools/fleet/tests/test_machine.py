@@ -227,28 +227,27 @@ class TestMachine:
             "not the operator's machine",
         )
 
-    def test_a_server_takes_only_the_checks_pinned_to_it(self) -> None:
-        """MCPs board task 4ec65b8f: the stack host is offered none of the
-        fleet's pool, so a server reads only with pinned_checks_only."""
+    @pytest.mark.parametrize("pinned_checks_only", [True, False])
+    def test_a_server_offers_what_its_budget_declares(self, pinned_checks_only: bool) -> None:
+        """MCPs board task 843ed108: the stack host shares the cores its
+        budget leaves the stack, so a server decodes with the pool offered or
+        with only its pinned checks, as its budget chooses, as any node does."""
         declared = node(host="demure")
-        declared["budget"] = {**declared["budget"], "pinned_checks_only": True}
+        declared["budget"] = {**declared["budget"], "pinned_checks_only": pinned_checks_only}
         dispatch = {**encode_node_config(declared), "held": None}
 
         decoded = decode_machine("demure", _file(role="server", dispatch=dispatch))
-        reasoned = decode_machine("demure", _file(role="server", dispatch="the stack"))
 
         assert (decoded["role"], decoded["dispatch"]) == (MachineRole.SERVER, declared)
+
+    def test_a_server_may_take_no_dispatch_and_say_why(self) -> None:
+        reasoned = decode_machine("demure", _file(role="server", dispatch="the stack"))
+
         assert (reasoned["role"], reasoned["dispatch"], reasoned["held"]) == (
             MachineRole.SERVER,
             None,
             "the stack",
         )
-
-    def test_a_server_whose_dispatch_would_take_the_pool_is_refused(self) -> None:
-        dispatch = {**encode_node_config(node(host="demure")), "held": None}
-
-        with pytest.raises(JSONTypeError, match="machine 'demure' is a server, which takes no"):
-            decode_machine("demure", _file(role="server", dispatch=dispatch))
 
     def test_a_held_node_dispatches_nothing_and_says_why(self) -> None:
         dispatch = {**encode_node_config(node()), "held": "reinstalling as NixOS"}

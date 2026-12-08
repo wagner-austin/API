@@ -73,19 +73,18 @@ d577036f): one check at a time, it still ran 10 of its 341 checks in the 7
 days to 2026-10-18 past the budget with their tests passing, beside the
 production stack, against 3 of about 1,500 on the other nodes.
 
-demure carries both, one check at a time and only the projects pinned to it,
-for another reason than a measurement (MCPs board task c036582e): the corvis
-stack moves onto it from diphtheria, and the operator, 2026-10-24, "cuz
+demure carried both from 2026-10-24 (MCPs board task c036582e), when the
+corvis stack moved onto it from diphtheria and the operator said "cuz
 diptheria is too small. so demure*will be dedicated as the server pc. not a
-worker." Two projects are pinned to it, MCPs/execution-served-demure, whose
-case reads its provisioning as the stack host, and since MCPs board task
-43fa3a6c MCPs/execution-deployed-demure, whose case reads the deploy that
-migrates and keeps the database it hosts, so it checks those and none
-other. Its role is server since MCPs board task 4ec65b8f (the operator,
-2026-10-25: "isnt demute supposed to br msrked as a server node? not a
-worker snymore."), and the machine contract refuses a server whose budget
-would take the fleet's pool, so every server the roster ships is offered
-only what is pinned to it.
+worker." It carries neither since MCPs board task 843ed108: the operator,
+2026-12-08, "also, can we allcoate more of demure i  the mean time to spedd
+up overall development ?", and its stack measured 2.76 busy cores in its
+busiest hour of 2026-12-07 against the 20 of 24 it reserved. Its role is
+still server, and its budget leaves the stack 8 cores and 12 GB beyond
+MemAvailable while it takes any check its tags fit, beside the two pinned to
+it: MCPs/execution-served-demure, whose case reads its provisioning as the
+stack host, and MCPs/execution-deployed-demure (MCPs board task 43fa3a6c),
+whose case reads the deploy that migrates and keeps the database it hosts.
 
 MCPs/fleet-nixos, the fleet's NixOS flake, names no node and requires the
 ``nixos-test`` tool tag (MCPs board task 3268afdf): its checks build every
@@ -179,7 +178,7 @@ def test_the_measured_nodes_are_the_bounded_ones() -> None:
         if node["budget"]["checks_at_once"] is not None
     }
 
-    assert bounds == {"demure": 1, "diphtheria": 1, "lenovold": 1, "serendipity": 1}
+    assert bounds == {"diphtheria": 1, "lenovold": 1, "serendipity": 1}
 
 
 @pytest.mark.parametrize(("name", "measured"), sorted(BOUNDED_GRANTS.items()))
@@ -216,9 +215,9 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 #: every test passing (the module docstring), and each declaring a minimum
 #: its 2 spare cores cannot afford: 3 workers, or libs/covenant_ml's and
 #: MCPs/packages/claude-hooks-linux's 4, the fewest each was measured inside
-#: the budget at; beside each, the stack hosts
-#: that carry its tags and refuse it because it is not pinned to them. demure
-#: carries no testdb tag, so MCPs/packages/db never reaches it, and no docker
+#: the budget at. Every other node carrying its tags admits it, demure too
+#: since MCPs board task 843ed108 (it checks only its pinned suites no
+#: longer). demure carries no testdb tag, so MCPs/packages/db never reaches it, and no docker
 #: tag since MCPs board task ae130923 (it has no rootless execdocker lane), so
 #: neither does MCPs/execution-deploy, and no netns tag since MCPs board task
 #: 61983278 (it has no rootlesskit), so neither does MCPs/mcp-shared. Each
@@ -230,20 +229,20 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
 #: parsing and browsers do (MCPs board task 5cd7f739), each the registry row's
 #: worker_cores_measurement.
 LENOVOLD_REFUSED = {
-    "MCPs/execution-deploy": (1, 3, 3, ()),
-    "MCPs/execution-linux": (2, 3, 7, ("demure",)),
-    "MCPs/mcp-shared": (1, 3, 3, ()),
-    "MCPs/packages/db": (2, 3, 7, ()),
-    "libs/covenant_ml": (2, 4, 7, ()),
-    "MCPs/packages/claude-hooks-linux": (2, 4, 7, ()),
+    "MCPs/execution-deploy": (1, 3, 3),
+    "MCPs/execution-linux": (2, 3, 7),
+    "MCPs/mcp-shared": (1, 3, 3),
+    "MCPs/packages/db": (2, 3, 7),
+    "libs/covenant_ml": (2, 4, 7),
+    "MCPs/packages/claude-hooks-linux": (2, 4, 7),
 }
 
 
 @pytest.mark.parametrize(("project_name", "measured"), sorted(LENOVOLD_REFUSED.items()))
 def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
-    project_name: str, measured: tuple[int, int, int, tuple[str, ...]]
+    project_name: str, measured: tuple[int, int, int]
 ) -> None:
-    afforded, minimum, granted, unpinned = measured
+    afforded, minimum, granted = measured
     workspace = shipped_workspace()
     project = workspace["projects"][project_name]
     lenovold = workspace["nodes"]["lenovold"]
@@ -281,8 +280,9 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
     # property rather than by each node's worker count: a netboot reimage
     # rewrites a worker's roster file with what its provision measured (MCPs
     # board task 9fa23d42), and it should fail here only if it makes that
-    # node refuse. The stack hosts refuse because each checks only its pinned
-    # suites. lenovold's own refusal is the first assertion, read whether or
+    # node refuse. demure, the stack host, admits them too since it shares
+    # what its stack leaves (MCPs board task 843ed108). lenovold's own
+    # refusal is the first assertion, read whether or
     # not its dispatch is held: a held node decodes not enabled (MCPs board
     # task 73417df8 held it for its NixOS reinstall).
     refused = {
@@ -294,59 +294,50 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
         for verdict in (assess(node, idle_state(node), project, node_tags(node) | found),)
         if verdict["code"] is not None
     }
-    assert refused == dict.fromkeys(unpinned, FleetErrorCode.NODE_NOT_PINNED)
+    assert refused == {}
 
 
-def test_only_the_stack_hosts_check_only_their_pinned_projects() -> None:
+def test_no_shipped_node_checks_only_its_pinned_projects() -> None:
     declared = {
         name
         for name, node in shipped_workspace()["nodes"].items()
         if node["budget"]["pinned_checks_only"]
     }
 
-    assert declared == {"demure"}
+    assert declared == set()
 
 
-def test_demure_checks_its_served_and_deployed_lanes_and_no_other_project() -> None:
+def test_demure_shares_what_its_stack_leaves() -> None:
+    """MCPs board task 843ed108: the stack host takes any check its tags fit.
+
+    Its budget leaves the stack 8 of 24 cores and 12 GB beyond MemAvailable
+    (the roster note's measurement), so an idle demure with 24 GB free grants
+    a 1-core suite the 10 workers 12 GB holds at 1.1 GB each, clipped to its
+    project's own cap, and still refuses what it cannot run: a suite pinned
+    to another node, and one needing the test database it does not host.
+    """
     workspace = shipped_workspace()
     node = workspace["nodes"]["demure"]
-    codes = {
-        name: assess(node, idle_state(node), project, node_tags(node))["code"]
-        for name, project in workspace["projects"].items()
-    }
+    machine = workspace["machines"]["demure"]
 
-    # Every other project the registry ships is refused by the pin before its
-    # tags are read.
-    assert codes == {
-        **dict.fromkeys(workspace["projects"], FleetErrorCode.NODE_NOT_PINNED),
-        "MCPs/execution-deployed-demure": None,
-        "MCPs/execution-served-demure": None,
-    }
+    def code(project_name: str) -> FleetErrorCode | None:
+        project = workspace["projects"][project_name]
+        return assess(node, idle_state(node), project, node_tags(node))["code"]
 
-
-def test_no_server_is_offered_a_check_not_pinned_to_it() -> None:
-    workspace = shipped_workspace()
-    servers = sorted(
-        name
-        for name, machine in workspace["machines"].items()
-        if machine["role"] is MachineRole.SERVER
-    )
-    offered = {
-        (server, name)
-        for server in servers
-        for name, project in workspace["projects"].items()
-        if project["node"] != server
-        and assess(
-            workspace["nodes"][server],
-            idle_state(workspace["nodes"][server]),
-            project,
-            node_tags(workspace["nodes"][server]),
-        )["code"]
-        is not FleetErrorCode.NODE_NOT_PINNED
-    }
-
-    assert servers == ["demure"]
-    assert offered == set()
+    assert machine["role"] is MachineRole.SERVER
+    assert (node["budget"]["reserved_cores"], node["budget"]["reserved_ram_gb"]) == (8, 12.0)
+    assert admissible_workers(
+        node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1
+    ) == min(int((24.0 - 12.0) / 1.1), 24 - 8)
+    for project_name in (
+        "MCPs/execution-deployed-demure",
+        "MCPs/execution-served-demure",
+        "MCPs/execution-linux",
+        "MCPs/mcp-shared-py",
+    ):
+        assert code(project_name) is None, project_name
+    assert code("MCPs/execution-served-lacrymal") is FleetErrorCode.NODE_NOT_PINNED
+    assert code("MCPs/packages/db") is FleetErrorCode.NODE_LACKS_TAG
 
 
 def test_the_control_served_lane_is_admitted_only_on_lacrymal() -> None:
@@ -405,8 +396,9 @@ def test_any_pool_worker_whose_probe_found_nixos_test_checks_the_nixos_flake() -
     }
 
     # Every pool worker whose toolchain probe found the tag takes it when its
-    # owner leaves the cores its one worker occupies; the stack hosts still
-    # check only what is pinned to them.
+    # owner leaves the cores its one worker occupies, and a node declaring
+    # pinned_checks_only (none ships one since MCPs board task 843ed108)
+    # refuses it unpinned.
     roomy = {
         name
         for name in pool
