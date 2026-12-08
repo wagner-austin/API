@@ -5,9 +5,7 @@ This is the registration directory. Read the linked wiki pages for methods,
 results, limitations and corrections; use package READMEs for commands.
 
 Start with the [API wiki](../wiki/index.md) or the
-[HPC3 wiki](../tools/hpc3/wiki/index.md). The
-[WRDS research entry](../wiki/pages/wrds-equity-research-protocol.md)
-connects study design, extraction, admission, queueing, evaluation and readiness.
+[HPC3 wiki](../tools/hpc3/wiki/index.md).
 
 Workspace documents (`tools/hpc3/runs/hpc3*.json`) own project resources and
 images. `hpc3-research-index --check` verifies the generated table and counts
@@ -36,142 +34,10 @@ Rendered from `tools/hpc3/runs/hpc3*.json`. Regenerate with `hpc3-research-index
 
 | project | partition | gpu | cpus | mem GiB | minutes | image | deterministic | resumes |
 |---|---|---|---|---|---|---|---|---|
-| `cartridge-qa` | free-gpu | `A100` x1 | 8 | 64 | 720 | `890e444560d4` | yes | yes |
-| `cleargbm` | free | cpu | 4 | 16 | 60 | `0a525f532a9e` | yes | no |
 | `coax-drone` | free | cpu | 1 | 2 | 60 | `9d86f33feee1` | yes | no |
-| `code-style` | free-gpu | `A100` x1 | 8 | 32 | 240 | `5dfd78a7eb14` | yes | no |
-| `floor` | free-gpu | `A100` x1 | 8 | 32 | 60 | `df841c661b9e` | yes | no |
-| `mi` | free-gpu | `A100` x1 | 8 | 64 | 240 | `55651342e15d` | yes | no |
-| `mi-cu128` | free-gpu32 | `RTX6000` x1 | 8 | 64 | 55 | `6d9ba0baac40` | yes | no |
 | `turkic-lstm` | free-gpu | `A100` x1 | 4 | 16 | 150 | `6e034383e300` | no | yes |
 
 <!-- /generated: hpc3-projects -->
-
-### `mi` — Model-Trainer probes and benchmarks
-
-<!-- reviewed: tools/hpc3/runs/extraction-ablation-e2be2a3-scores/*.json = 44 -->
-<!-- reviewed: tools/hpc3/artifacts/gemm-*/*.json = 58 -->
-<!-- reviewed: tools/hpc3/artifacts/train-*/*.json = 30 -->
-<!-- reviewed: tools/hpc3/artifacts/trace-*/*.json = 12 -->
-
-Code: [Model-Trainer](../services/Model-Trainer/README.md).
-Runs:
-
-  `model_trainer.cli.{cartridge_base_lora_sweep, cartridge_benchmark,
-  cartridge_companion_sweep, cartridge_composition_sweep,
-  cartridge_content_lora_sweep, cartridge_diverse_companion_sweep,
-  cartridge_headroom, cartridge_solo_grid,
-  cartridge_solo_seeds, cartridge_trait_repair_sweep, cartridge_trait_sweep,
-  cartridge_varied_companion_sweep, continuations,
-  forward_benchmark, gemm_benchmark, gemm_probe, known_answer_probe,
-  known_answer_registry, legacy_gemm_probe, probe_ladder, probe_trace,
-  score_baseline, score_run, sdpa_benchmark, sdpa_probe, train_benchmark,
-  train_step_probe, triple_edit_benchmark, weight_space_lm_edit,
-  weight_space_policy_edit, weight_space_policy_train}`
-
-| Question | Authoritative record |
-|---|---|
-| Service, cluster and CLI entry points | [Service architecture](../wiki/pages/model-trainer-service-architecture.md) |
-| Fingerprints and comparable observations | [RunRecord provenance](../wiki/pages/model-trainer-run-record-provenance.md) |
-| Corpus adaptation programme | [Programme directory](../wiki/pages/corpus-attachment-program.md) |
-| Naive composition, leakage and controls | [Composition ceiling](../wiki/pages/model-trainer-composition-ceiling.md) |
-| Companions, LoRA, scale and the negative 7B result | [Companioned training](../wiki/pages/model-trainer-companioned-training-recipe.md) |
-| Trait expression, coherence, pilot and seed requirements | [Trait instrument](../wiki/pages/model-trainer-trait-composition-instrument.md) |
-| Numerical uncertainty | [Noise floor](../wiki/pages/model-trainer-noise-floor-is-a-range.md) |
-| Image contents and refusal before submission | [Image freshness](../tools/hpc3/wiki/pages/image-freshness.md) |
-
-The registered image does not establish that every command above is installed.
-Use the run's frozen image and preflight. Three-seed pilots are not the full
-trait grid; null results remain bounded by the recorded detectable effects.
-[Historical measurements and corrections, lines 77–1014](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L77-L1014)
-include the determinism campaign and the four-scale marker-effect correction.
-
-### `cartridge-qa` — can the model USE what the cartridge carries, and does it beat retrieval
-
-Code: [Model-Trainer](../services/Model-Trainer/README.md).
-Runs: `model_trainer.cli.cartridge_qa_benchmark`.
-
-- [Question-set construction](../wiki/pages/model-trainer-cartridge-question-set.md)
-- [Controlled axes](../wiki/pages/model-trainer-question-set-axes.md)
-- [Retraction and resolution limits](../wiki/pages/a-claim-four-times-below-its-instruments-floor.md)
-- [Historical protocols, submission failures and v56 staging](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L1015-L1216)
-
-The 32-item claim that cartridges beat retrieval was withdrawn. Passing the
-realised-item gate establishes falsifiability, not power or a successful run.
-Window changes compare within-cell gaps because they change the question set.
-
-### `mi-cu128` — the Blackwell determinism baseline
-
-<!-- reviewed: tools/hpc3/runs/*-cu128-*.json = 24 -->
-
-Code: the ordered kernels client, archived on 2026-12-04 at the tag
-`archive/2026-12-02-api-second-wave` (`clients/OrderedKernels/README.md`
-there); the HPC3 images build its wheel from the commit their specs pin.
-Runs: `ordered_kernels.cli.{attn_probe, gemm_probe, score, train_step}`.
-
-- [Determinism posture](../tools/hpc3/wiki/pages/determinism-posture.md)
-- [Image provenance](../tools/hpc3/wiki/pages/image-ledger-lessons.md)
-- [Historical Blackwell battery and power audit](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L1217-L1405)
-
-The September battery's 186 observations are not 186 independent shapes.
-Two of its 23 arms used an untracked bridge outside the frozen image; the
-historical record names the bridge digests and later fix. A one-repeat arm
-cannot establish repeatability, and shape-level bounds are not node-level bounds.
-
-### `cleargbm` — ClearGBM benchmarks and covenant-radar optimisation
-
-<!-- reviewed: libs/cleargbm/docs/BENCHMARK_MANIFEST_*.json = 41 -->
-
-Code: `libs/cleargbm`, `libs/cleargbm_rs`, `libs/covenant_ml`,
-`services/covenant-radar-api`. Runs: `scripts.optimize`,
-`scripts.benchmark_cleargbm_*`, `scripts.benchmark_paired_evaluation`,
-`scripts.benchmark_feature_ablation`, `scripts.research_proposals`,
-`scripts.research_trial`; isolated proposals enter through
-`fleet.cli.research_propose`.
-
-- [Optimisation paths and the discarded determinism pin](../wiki/pages/covenant-radar-optuna-optimisation.md)
-- [Paired comparisons, ablation and numerical contracts](../wiki/pages/evaluation-numerical-contracts.md)
-- [WRDS study and queue entry](../wiki/pages/wrds-equity-research-protocol.md)
-- [WRDS baseline readiness](../wiki/pages/wrds-baseline-readiness.md)
-- [Historical benchmark power audit and provenance corrections](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L1406-L1530)
-
-The substantive baseline has not run. The October 28–29 jobs concern the
-older one-security diagnostic; subsequent frozen-runtime rehearsals used
-synthetic encrypted data on HPC3 and WRDS, including one-shot final scoring
-on HPC3. They do not establish a substantive CRSP result.
-Evaluator-owned `research_proposals select` and
-`research_trial --ledger --final-manifest` enforce one-shot final scoring.
-The readiness page distinguishes implemented controls from deployment rehearsal.
-
-Benchmark manifests and shared `RunRecord`s already coexist; do not recreate
-the record writer. The older 3,068 optimisation rows explicitly recorded
-`fingerprint: null`. The optimiser wiki corrects this index's former claim
-that the applied CPU pin also reached its fingerprint.
-
-Market studies use the same evaluation and provenance layer:
-[market and forecast research](../libs/covenant_ml/docs/MARKET_RESEARCH.md),
-[execution rehearsal](../libs/covenant_ml/docs/EXECUTION_REHEARSAL.md),
-[demo preflight](../libs/covenant_ml/docs/KALSHI_DEMO.md) and
-[demo order trial](../libs/covenant_ml/docs/KALSHI_DEMO_ORDER.md).
-Their [historical acquisition and demo record](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L1531-L1607)
-distinguishes pending observations, synthetic rehearsals and demo fills from profit.
-
-### `floor` — cloze floor scoring
-
-<!-- reviewed: tools/hpc3/artifacts/floor*/*.json = 113 -->
-<!-- reviewed: tools/hpc3/runs/floor*.json = 100 -->
-
-Code: [Model-Trainer](../services/Model-Trainer/README.md).
-Runs: `model_trainer.cli.score_baseline` (`modeltrainer-score-baseline`).
-
-- [One scorer and decision-level digests](../wiki/pages/model-trainer-cloze-scoring-path.md)
-- [Known-answer registry](../wiki/pages/model-trainer-known-answer-registry.md)
-- [Comparability and experiment identity](../wiki/pages/model-trainer-run-record-provenance.md)
-- [Historical card measurements and uncertainty bounds](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L1608-L1762)
-
-Agreement on item decisions does not establish floating-point identity or
-universal hardware invariance. The historical per-item and per-card bounds
-answer different questions. Compare records under the same experiment name.
 
 ### `turkic-lstm` — character-level LSTM for Turkic languages
 
@@ -186,21 +52,10 @@ Results already on disk have no sidecar where none was emitted; later code
 cannot reconstruct one honestly. Corpus/transcription versions define distinct
 experiments. Single-card bit identity does not imply cross-card identity.
 
-### `code-style` — QLoRA on this monorepo, scored by this monorepo's own guards
-
-<!-- reviewed: tools/code-style-eval/runs/*/comparison.json = 6 -->
-
-Code: [Code-style evaluator](../tools/code-style-eval/README.md).
-Runs: `code_style_eval.cli.compare` (`code-style-eval-compare`).
-
-- [Measured termination and conformance](../wiki/pages/code-style-qlora-terminates-worse-conforms-better.md)
-- [Historical v1/v2 power analysis and replay limits](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L2311-L2464)
-
-Training, generation and scoring use shared records. Corpus identity and
-matching base quantisation matter. The wider v2 comparison does not
-retroactively give the v1 five-disagreement experiment adequate power.
-
 ### `coax-drone` — the lift aircraft's sizing and mission models under input uncertainty
+
+<!-- reviewed: tools/hpc3/runs/coax-drone-uncertainty-[0-9a-f]*.json = 10 -->
+<!-- reviewed: tools/hpc3/runs/coax-drone-challenge-uncertainty-*.json = 8 -->
 
 Code: [coax-drone calc/budget](https://github.com/wagner-austin/coax-drone/blob/main/calc/budget/README.md),
 a separate repository. Runs: `coax-uncertainty shard` (`calc.budget.uncertainty_cli`),
@@ -226,6 +81,11 @@ shared `RunRecord` yet (board task 33bdc088): coax-drone's pinned environment
 cannot import `platform_core`, and its results are compared only with each
 other.
 
+The two markers above were read on 2026-12-08 (MCPs board task 067cc19d)
+against this paragraph: all 18 run documents name `calc/budget`, and the
+two that set no `PYTHONPATH` (`coax-drone-uncertainty-8fac9bb.json` and
+`coax-drone-uncertainty-b942cc8.json`) are the first two sweeps it describes.
+
 ## Not registered anywhere
 
 ### `sirius` — declared as an example, never run
@@ -246,18 +106,33 @@ and [their sections of this index](https://github.com/wagner-austin/API/blob/arc
 A result either produced is read against that tag; neither can be re-run
 from this tree.
 
+### `mi`, `mi-cu128`, `cartridge-qa`, `floor`, `cleargbm` and `code-style`: archived with API's ML research
+
+The operator archived API's ML research on 2026-12-08 (MCPs board task
+067cc19d): services/Model-Trainer, which `mi`, `mi-cu128`, `cartridge-qa`
+and `floor` ran; libs/cleargbm, libs/covenant_ml and the WRDS study, which
+`cleargbm` ran; and tools/code-style-eval, which `code-style` ran. Their hpc3
+workspaces, image specs, run documents, results and artifacts left with them.
+The code, the API wiki pages and the sections this index carried for them,
+with their reviewed markers, stay at the git tag
+`archive/2026-12-08-ml-research`:
+[the packages](https://github.com/wagner-austin/API/tree/archive/2026-12-08-ml-research),
+[the hpc3 run records](https://github.com/wagner-austin/API/tree/archive/2026-12-08-ml-research/tools/hpc3/runs)
+and [their sections of this index](https://github.com/wagner-austin/API/blob/archive/2026-12-08-ml-research/docs/RESEARCH.md#mi--model-trainer-probes-and-benchmarks).
+A result any of them produced is read against that tag; none can be re-run
+from this tree.
+
 ## The shared record, and who uses it
 
 `hpc3.cli.execution_inspect` produces a shared record from a completed durable
 attempt's verified native execution evidence. It reports pending accounting
-without claiming a completed measurement. See the existing
-[installed-controller verification](../tools/hpc3/wiki/pages/wrds-installed-controller-verification.md).
+without claiming a completed measurement.
 
-Use [RunRecord and RunFingerprint](../wiki/pages/model-trainer-run-record-provenance.md),
-implemented in `libs/platform_core`, and each project's existing writer.
-The [historical adoption corrections](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L2495-L2562)
+Use `RunRecord` from `platform_core.run_record` and `RunFingerprint` from
+`platform_core.comparability` ([module table](../libs/platform_core/README.md)),
+and each project's existing writer. The
+[historical adoption corrections](https://github.com/wagner-austin/API/blob/4a145beef16d445e9f786da8ebcce9e3d2f5c2c8/docs/RESEARCH.md#L2495-L2562)
 withdraw the false claim that LSTM and RustedWarfareBot could not adopt it.
-The optimiser's actual recording boundary is documented in its wiki page above.
 
 ## Adding a research project
 
