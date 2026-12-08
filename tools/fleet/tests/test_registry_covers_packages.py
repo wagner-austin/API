@@ -10,10 +10,9 @@ month before. This test makes the next one fail here instead.
 
 WHAT IT READS. Each directory directly under those four whose Makefile has a
 ``check:`` target, against every path a project sourced from this repository
-declares. A package that cannot be checked on a fleet node is named in
-:data:`NOT_ON_FLEET` with the reason, and that list is held to the tree too:
-an excused package that disappears, loses its check or gets declared fails
-the test, so an excuse cannot outlive the thing it excused.
+declares. No package is excused: the one that was, tools/hpc3-execution, whose
+check no fleet node had the route to run, was deleted with its never-built
+``hpc3`` tag on 2026-12-08 (MCPs board task 6409eeb5).
 """
 
 from __future__ import annotations
@@ -36,16 +35,6 @@ PACKAGE_PARENTS: Final[tuple[str, ...]] = ("tools", "libs", "services", "clients
 
 #: A Makefile's check target.
 CHECK_TARGET: Final = re.compile(r"^check:", re.MULTILINE)
-
-#: Packages with a check that no fleet node can run, each with why.
-NOT_ON_FLEET: Final[dict[str, str]] = {
-    "tools/hpc3-execution": (
-        "its check is a real sbatch --test-only preflight over ssh to HPC3, which this "
-        "workstation reaches through sedona with its own key (ProxyJump "
-        "authenticates end to end), so no fleet node holds the route; the hpc3 "
-        "capability tag its Makefile names was never built"
-    ),
-}
 
 
 def _checkable() -> list[str]:
@@ -77,11 +66,11 @@ def _declared() -> set[str]:
     }
 
 
-def test_every_package_with_a_check_is_declared_or_excused() -> None:
+def test_every_package_with_a_check_is_declared() -> None:
     checkable = _checkable()
     declared = _declared()
 
-    undeclared = [name for name in checkable if name not in declared and name not in NOT_ON_FLEET]
+    undeclared = [name for name in checkable if name not in declared]
 
     assert undeclared == []
     # Not a pass over nothing: the tree carried 57 such packages on
@@ -95,8 +84,10 @@ def test_every_package_with_a_check_is_declared_or_excused() -> None:
     # clients/TankpitBot-execution and clients/RustedWarfareBot out (MCPs
     # board task 6eca3783, test claim 63b216f3), which left 42. API's second
     # wave on 2026-12-04 took four services, seven libraries and two clients
-    # out (MCPs board task e990a28b), which left 29.
-    assert len(checkable) >= 29
+    # out (MCPs board task e990a28b), which left 29. Deleting
+    # tools/fleet-execution-hub and tools/hpc3-execution on 2026-12-08 (MCPs
+    # board task 6409eeb5) left 27.
+    assert len(checkable) >= 27
 
 
 def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None:
@@ -123,15 +114,6 @@ def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None
     # 2026-11-04 (MCPs board task f19d66a5), and 41 once the game bots' four
     # rows left on 2026-12-02 (MCPs board task 6eca3783, test claim 3a3ac2d2),
     # and 28 once API's second wave took thirteen rows out on 2026-12-04 (MCPs
-    # board task e990a28b).
-    assert len(declared) >= 28
-
-
-def test_every_excuse_names_a_package_that_still_needs_one() -> None:
-    checkable = set(_checkable())
-    declared = _declared()
-
-    stale = sorted(name for name in NOT_ON_FLEET if name not in checkable or name in declared)
-
-    assert stale == []
-    assert all(len(reason) >= 40 for reason in NOT_ON_FLEET.values())
+    # board task e990a28b), and 27 once tools/fleet-execution-hub's row left
+    # on 2026-12-08 (MCPs board task 6409eeb5).
+    assert len(declared) >= 27

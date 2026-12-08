@@ -1,6 +1,6 @@
 include ../../scripts/make/shell.mk
 
-.PHONY: lint test check _check-unbudgeted execution execution-runners execution-hub render-documents
+.PHONY: lint test check _check-unbudgeted execution execution-runners render-documents
 
 lint:
 	$(PYTHON) ../../tools/maketools/scripts/run.py venv-check
@@ -62,15 +62,6 @@ execution:
 execution-runners:
 	poetry sync --no-cache --with dev
 	$(PYTHON) ../../tools/maketools/scripts/run.py test --host-execution --runner-host=lavender --no-cov
-
-# The hub's cases (MCPs board task 3d9eec0d): every enabled node's stage root,
-# read over the hub's ssh against the node runners' records in the API
-# checkout the hub's ticks run with. The fleet runs it as
-# tools/fleet-execution-hub, pinned to the hub; --fleet-hub names that
-# checkout, and no other run has its records.
-execution-hub:
-	poetry sync --no-cache --with dev
-	$(PYTHON) ../../tools/maketools/scripts/run.py test --host-execution --fleet-hub=$(HOME)/PROJECTS/API --no-cov
 
 # The committed JSON copies of the pins readers outside this package need:
 # the hooks check pins (fleet.core.hooks_check_document, MCPs board task
