@@ -158,7 +158,7 @@ def test_each_osrs_lab_build_runs_isolated_on_a_rootless_daemon(directory: str) 
     )
 
 
-@pytest.mark.parametrize("directory", DIRECTORIES)
+@pytest.mark.parametrize("directory", [name for name in DIRECTORIES if name != "build-runner"])
 def test_each_osrs_lab_build_holds_the_four_cores_and_six_gb_it_was_measured_in(
     directory: str,
 ) -> None:
@@ -167,6 +167,56 @@ def test_each_osrs_lab_build_holds_the_four_cores_and_six_gb_it_was_measured_in(
 
     assert project["minimum_workers"] == 4
     assert project["worker_ram_gb"] * project["minimum_workers"] == 6.0
+
+
+def test_the_build_runner_is_refused_a_node_that_cannot_grant_it_six_cores() -> None:
+    """build-runner's lanes overran their 300 s budget at a grant of four and fit at five to eight.
+
+    run-check-lanes.sh shares the grant among 22 lanes of mostly 2 cores each,
+    so at four only two run at once. Of the eight runs at four since
+    2026-12-05, five went over: lavender's 3e60fd9b and c51a1e17, then on
+    2026-12-08 pendragon's dd291197, lacrymal's 4eba49dd and loki's
+    eed9537d, the last stopped at 300 s with eight of its 22 lanes unfinished.
+    The three that passed took 241 to 272 s, before the probe lane added its
+    own. At five to eight they passed: pendragon 224 s at five, colossus
+    258 s and sedona 245 s at six, loki 211 s at eight, but colossus went over
+    at five (b15e7c4c) while its owner's load stalled the lanes, so six is the
+    fewest with every measured run inside the budget.
+    """
+    project = require_project(decode_fleet_workspace(shipped_document()), "osrs-lab/build-runner")
+
+    assert project["minimum_workers"] == 6
+    assert project["worker_ram_gb"] == 1.5
+
+
+GRADLE_BUILDS: Final[tuple[str, ...]] = (
+    "brain",
+    "character-site",
+    "desktop-input",
+    "input-policy",
+    "live-coverage",
+    "manual-desktop",
+    "mutation-history",
+    "observer",
+    "quest-reference",
+    "recorder",
+    "test-selection",
+)
+
+
+@pytest.mark.parametrize("directory", DIRECTORIES)
+def test_only_a_directory_with_its_own_gradle_build_declares_the_probe_target(
+    directory: str,
+) -> None:
+    """make probe runs Gradle's :test in the module, so it needs the module's own settings.gradle.
+
+    osrs-lab's build-runner/check-image.mk gives every module the probe target
+    (board task 078a80b0); build-runner, observer-input-coverage, quick-run,
+    recorder-release and watched-run build another directory's Gradle build.
+    """
+    project = require_project(decode_fleet_workspace(shipped_document()), f"osrs-lab/{directory}")
+
+    assert project["probe_target"] == ("probe" if directory in GRADLE_BUILDS else None)
 
 
 @pytest.mark.parametrize("directory", DIRECTORIES)

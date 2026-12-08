@@ -1533,7 +1533,12 @@ lines 725/951 and branches 461/646. Each declares 4 workers of 1.5 GB, the
 **`osrs-lab/build-runner`** (board task 7de1aee5, 2026-11-15) owns the
 shared container and Gradle runner's CPU-grant, cache reuse, invalidation,
 deliberate-fault and concurrent-reader checks. Its separate Docker-lane
-project uses the same minimum four workers and six GB as the Java modules.
+project holds workers of the Java modules' 1.5 GB, but at least six of them
+since board task 078a80b0: its 22 lanes, two cores each where the grant
+allows, share the grant two at a time at four, and five of its eight runs at
+four from 2026-12-05 to 2026-12-08 overran the 300 s budget, while every run
+at six to eight finished inside it (colossus 258 s and sedona 245 s at six,
+loki 211 s at eight).
 The OSRS package lift moves those shared checks out of desktop-input, whose
 own check continues verifying native input. The registry is published before
 the consuming repository moves its shared runner into this directory.
