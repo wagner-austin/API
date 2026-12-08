@@ -172,6 +172,7 @@ def write_fleet_workspace(tmp_path: pathlib.Path, *, project: str) -> pathlib.Pa
             release_artifact=None,
             mutation=None,
             host_target=None,
+            reads_host=False,
         )
     )
     # Laid out as fleet's registry is (fleet.core.workspace_files, MCPs board
