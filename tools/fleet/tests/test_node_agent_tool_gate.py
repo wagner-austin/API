@@ -127,15 +127,22 @@ def test_pendragon_without_ffmpeg_asks_the_queue_for_every_project_but_grandma_a
         ]
     )
     _test_hooks.run = runner
-    endpoint = FakeQueue([dump_json_str({"jobs": []}), dump_json_str({"claimed": None})])
+    endpoint = FakeQueue(
+        [
+            dump_json_str({"jobs": []}),
+            dump_json_str({"claimed": None}),
+            dump_json_str({"claimed": None}),
+        ]
+    )
     _test_hooks.http_post = endpoint
 
     argv = ["--config", str(pendragon_config), node_agent.NODE_FLAG, "pendragon"]
     with caplog.at_level("INFO"):
         assert node_agent.main(argv) == 0
 
-    assert endpoint.tools == ["dispatch_list", "dispatch_claim"]
-    claim = endpoint.arguments[1]
+    assert endpoint.tools == ["dispatch_list", "dispatch_claim", "dispatch_claim"]
+    assert endpoint.arguments[1]["lane"] == "probe"
+    claim = endpoint.arguments[2]
     assert claim["tags"] == ["linux"]
     assert claim["projects"] == [DEMO_PROJECT, *WAITING]
     messages = [record.getMessage() for record in caplog.records]
@@ -155,13 +162,20 @@ def test_the_same_pendragon_with_ffmpeg_found_also_asks_for_grandma_api(
     _test_hooks.run = FakeRun(
         [ok(""), ok(PENDRAGON_ROOM), ok(""), ok(found), *roll_read(pendragon_config)]
     )
-    endpoint = FakeQueue([dump_json_str({"jobs": []}), dump_json_str({"claimed": None})])
+    endpoint = FakeQueue(
+        [
+            dump_json_str({"jobs": []}),
+            dump_json_str({"claimed": None}),
+            dump_json_str({"claimed": None}),
+        ]
+    )
     _test_hooks.http_post = endpoint
 
     argv = ["--config", str(pendragon_config), node_agent.NODE_FLAG, "pendragon"]
     assert node_agent.main(argv) == 0
 
-    claim = endpoint.arguments[1]
+    assert endpoint.arguments[1]["lane"] == "probe"
+    claim = endpoint.arguments[2]
     assert claim["tags"] == ["ffmpeg", "linux"]
     assert claim["projects"] == [
         DEMO_PROJECT,

@@ -221,7 +221,7 @@ def test_build_scripts_render_probe_target_and_filter_across_all_modes() -> None
         test_filter=test_filter,
     )
     assert f"make probe TESTS={test_filter}" in plain_script
-    assert "fleet-phase probe began" in plain_script
+    assert "fleet-phase probe ended" in plain_script
 
     docker_script = dialect.build_script(
         target=target,
@@ -239,7 +239,7 @@ def test_build_scripts_render_probe_target_and_filter_across_all_modes() -> None
         test_filter=test_filter,
     )
     assert f"make probe TESTS={test_filter}" in docker_script
-    assert "fleet-phase probe began" in docker_script
+    assert "fleet-phase probe ended" in docker_script
 
 
 def test_admit_refuses_undeclared_or_invalid_probe_and_accepts_valid_probe(
@@ -303,7 +303,7 @@ def test_node_runner_claims_probe_lane_first_and_launches_probe_recipe(
     assert endpoint.tools == ["dispatch_list", "dispatch_claim", "dispatch_report"]
     assert endpoint.arguments[1]["lane"] == "probe"
     assert endpoint.arguments[1]["projects"] == [DEMO_PROJECT]
-    assert endpoint.arguments[1]["widths"] == []
+    assert "widths" not in endpoint.arguments[1]
     script = runner.stdin[-3 - len(PROBED)]
     if script is None:
         raise AssertionError("expected build script bytes on stdin")
@@ -314,7 +314,7 @@ def test_node_runner_falls_back_to_node_lane_when_probe_lane_is_empty(
     sourced_config: pathlib.Path,
 ) -> None:
     _set_probe_target(sourced_config, "probe")
-    _test_hooks.run = FakeRun(asked(sourced_config, fetch=True))
+    _test_hooks.run = FakeRun(asked(sourced_config))
     endpoint = FakeQueue(
         [
             dump_json_str({"jobs": []}),

@@ -223,9 +223,10 @@ class TestMalformedAnswers:
             decode_claim(answer({"claimed": queue_job(command="deploy")}))
 
         assert (
-            "command 'deploy' is not one of check, lint, test, build-bases, restart-session, "
-            "revive-session, kill-session, kill-session-hard, compact-session, exit-session, "
-            "move-session, handoff-session, netboot-arm, netboot-retire" in raised.value.message
+            "command 'deploy' is not one of check, lint, test, probe, build-bases, "
+            "restart-session, revive-session, kill-session, kill-session-hard, compact-session, "
+            "exit-session, move-session, handoff-session, netboot-arm, netboot-retire"
+            in raised.value.message
         )
 
     def test_an_arm_decodes_naming_the_machine_and_logs_as_an_arm_not_a_make(self) -> None:

@@ -54,6 +54,7 @@ def test_publishes_source_coordinates_from_the_commit_instead_of_keys_or_working
                 "dispatchNodes": ["sedona"],
                 "source": source,
                 "readsHost": False,
+                "probeTarget": None,
             }
         )
     repo = tmp_path / "registry"

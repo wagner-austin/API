@@ -515,6 +515,7 @@ class TestTheHubTickPublishes:
                 "dispatchNodes": ["sedona", "serendipity"],
                 "source": None,
                 "readsHost": False,
+                "probeTarget": None,
             },
             {
                 "project": "MCPs/packages/wiki-check",
@@ -522,6 +523,7 @@ class TestTheHubTickPublishes:
                 "dispatchNodes": ["sedona", "serendipity"],
                 "source": None,
                 "readsHost": False,
+                "probeTarget": None,
             },
             {
                 "project": "tools/fleet",
@@ -529,6 +531,7 @@ class TestTheHubTickPublishes:
                 "dispatchNodes": ["sedona", "serendipity"],
                 "source": None,
                 "readsHost": False,
+                "probeTarget": None,
             },
         ]
         assert endpoint.arguments[2]["runners"] == list(RUNNERS)

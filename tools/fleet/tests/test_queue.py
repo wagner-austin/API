@@ -163,6 +163,7 @@ class TestClaim:
             "lease_expires_unix": None,
             "research_request": None,
             "model": None,
+            "test_filter": None,
         }
         assert endpoint.tools == ["dispatch_claim"]
         assert endpoint.arguments[0] == {
