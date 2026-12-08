@@ -223,7 +223,7 @@ class TestMalformedAnswers:
             decode_claim(answer({"claimed": queue_job(command="deploy")}))
 
         assert (
-            "command 'deploy' is not one of check, lint, test, probe, build-bases, "
+            "command 'deploy' is not one of check, lint, test, probe, live-run, build-bases, "
             "restart-session, revive-session, kill-session, kill-session-hard, compact-session, "
             "exit-session, move-session, handoff-session, netboot-arm, netboot-retire"
             in raised.value.message

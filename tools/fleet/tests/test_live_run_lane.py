@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import pathlib
 import threading
+from collections.abc import Sequence
+from concurrent.futures import Executor, ThreadPoolExecutor
 
 import pytest
 from platform_core.errors import AppError
@@ -42,6 +44,7 @@ from fleet.contracts.node import decode_node_config, encode_node_config
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import _test_hooks
+from fleet.core._test_hooks import CommandResult
 from fleet.core.live_run_execute import execute_live_run
 from fleet.core.live_run_scripts import (
     TEARDOWN_OK_MARKER,
@@ -60,6 +63,7 @@ from tests._queue_fakes import (
     queue_job,
 )
 from tests._registry import shipped_workspace
+from tests._thread_fakes import in_order_executor
 from tests.conftest import FakeRun, failed, ok
 
 LOKI_DESKTOP = LiveRunDesktopConfig(
@@ -135,11 +139,37 @@ def _live_run_wire(job_id: str, status: str, *, sha: str | None = DEFAULT_SHA) -
     )
 
 
-def _stage_fake_tar(archives_root: pathlib.Path, job_id: str, sha: str) -> pathlib.Path:
-    tar_path = archives_root / f"live-run-{job_id[:8]}-{sha[:12]}.tar"
-    tar_path.parent.mkdir(parents=True, exist_ok=True)
-    tar_path.write_bytes(b"tar")
-    return tar_path
+class _ArchiveRun:
+    """Wrap :class:`FakeRun` so successful ``git archive -o <path>`` writes tar bytes."""
+
+    def __init__(self, responses: Sequence[CommandResult]) -> None:
+        self._inner = FakeRun(list(responses))
+
+    def __call__(
+        self,
+        argv: Sequence[str],
+        *,
+        timeout_seconds: int,
+        stdin_bytes: bytes | None = None,
+        unset_env: Sequence[str] = (),
+        set_env: Sequence[tuple[str, str]] = (),
+    ) -> CommandResult:
+        result = self._inner(
+            argv,
+            timeout_seconds=timeout_seconds,
+            stdin_bytes=stdin_bytes,
+            unset_env=unset_env,
+            set_env=set_env,
+        )
+        if result["returncode"] == 0 and "archive" in argv and "-o" in argv:
+            dest = pathlib.Path(argv[argv.index("-o") + 1])
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(b"tar")
+        return result
+
+
+def _threaded_executor(*, workers: int, name: str) -> Executor:
+    return ThreadPoolExecutor(max_workers=workers, thread_name_prefix=name)
 
 
 def test_loki_registry_declares_live_run_desktop_and_round_trips() -> None:
@@ -301,7 +331,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     )
     mirror_dir = tmp_path / "mirrors" / "wagner-austin-osrs-lab.git"
     mirror_dir.mkdir(parents=True)
-    _test_hooks.run = FakeRun(
+    _test_hooks.run = _ArchiveRun(
         [
             ok(""),  # git cat-file -e (mirror already has sha)
             ok(""),  # git archive
@@ -312,7 +342,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
             ok(TEARDOWN_OK_MARKER + "\n"),  # teardown script exec
         ]
     )
-    tar_path = _stage_fake_tar(tmp_path / "archives", JOB_1, DEFAULT_SHA)
+    tar_path = tmp_path / "archives" / f"live-run-{JOB_1[:8]}-{DEFAULT_SHA[:12]}.tar"
 
     outcome = execute_live_run(
         mirrors_root=tmp_path / "mirrors",
@@ -332,8 +362,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     assert not tar_path.exists()
 
     # 2. Failed run (e.g. stand timeout / exit 124) STILL executes teardown_script.
-    _stage_fake_tar(tmp_path / "archives", JOB_1, DEFAULT_SHA)
-    _test_hooks.run = FakeRun(
+    _test_hooks.run = _ArchiveRun(
         [
             ok(""),  # git cat-file
             ok(""),  # git archive
@@ -360,8 +389,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     assert "teardown=verified" in failed_outcome["detail"]
 
     # 3. Run exits 0 but teardown fails -> job fails and flags teardown=FAILED.
-    _stage_fake_tar(tmp_path / "archives", JOB_1, DEFAULT_SHA)
-    _test_hooks.run = FakeRun(
+    _test_hooks.run = _ArchiveRun(
         [
             ok(""),  # git cat-file
             ok(""),  # git archive
@@ -431,8 +459,6 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
     )
 
     # Two queued jobs drain back-to-back in FIFO order without sleeping between them.
-    _stage_fake_tar(loaded.archives, JOB_1, DEFAULT_SHA)
-    _stage_fake_tar(loaded.archives, JOB_2, DEFAULT_SHA)
     endpoint = FakeQueue(
         [
             dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}),
@@ -454,7 +480,7 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
         ok(""),
         ok(TEARDOWN_OK_MARKER + "\n"),
     ]
-    _test_hooks.run = FakeRun(one_run_cmds + one_run_cmds)
+    _test_hooks.run = _ArchiveRun(one_run_cmds + one_run_cmds)
 
     handled = drain_live_runs(
         loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
@@ -558,6 +584,7 @@ def test_live_run_worker_concurrency_one_and_failure_propagation(
         return inner(url, headers=headers, body=body, timeout_seconds=timeout_seconds)
 
     _test_hooks.http_post = blocking_post
+    _test_hooks.executor = _threaded_executor
     with LiveRunWorker(
         loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
     ) as worker:
@@ -567,15 +594,17 @@ def test_live_run_worker_concurrency_one_and_failure_propagation(
         worker.poke()  # ignored while active
         release.set()
     assert calls == ["claim"]
+    _test_hooks.executor = in_order_executor
 
     # Unhandled worker exception surfaces via __exit__ / raise_failed, and does not mask body err.
-    _test_hooks.http_post = FakeQueue(["not-json"])
+    _test_hooks.http_post = FakeQueue(["not-json", "not-json"])
     with (
         pytest.raises(AppError),
         LiveRunWorker(
             loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
         ) as failing,
     ):
+        failing.poke()
         failing.poke()
 
     _test_hooks.http_post = FakeQueue([EMPTY])

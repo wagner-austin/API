@@ -145,8 +145,7 @@ def execute_live_run(
             teardown_ok=True,
         )
     finally:
-        if local_tar.exists():
-            local_tar.unlink()
+        local_tar.unlink(missing_ok=True)
 
     run_script = render_live_run_script(desktop, request, archive_path=remote_tar, sha=sha)
     deadline = (
