@@ -26,16 +26,15 @@ from fleet.contracts.tagged_tools import TAGGED_TOOLS
 from fleet.contracts.toolchain import (
     PACKAGE_MANAGERS,
     REQUIRED_NODE_MAJOR,
-    REQUIRED_PYTHON,
     REQUIRED_TOOLS,
     ToolReport,
     available_managers,
     install_command,
     missing,
     node_is_right,
-    python_is_right,
     reported_version,
     version_number,
+    wrong_pythons,
 )
 from fleet.core import dialect, names, remote
 
@@ -211,13 +210,18 @@ def readiness_gap(
             FleetErrorCode.NODE_TOOL_MISSING,
             f"{node_name} ({node['host']}) cannot run a build: {detail}",
         )
-    if not python_is_right(reports):
+    wrong = wrong_pythons(reports)
+    if wrong:
+        found = ", ".join(
+            f"{required['name']} {reported_version(reports, required['name'])!r} where "
+            f"{required['minor']} is required"
+            for required in wrong
+        )
         return AppError(
             FleetErrorCode.NODE_PYTHON_MISMATCH,
-            f"{node_name} ({node['host']}) reports Python "
-            f"{reported_version(reports, 'python')!r} where {REQUIRED_PYTHON} is required; "
-            "every project resolves its lockfile against that minor version, so a build here "
-            "would fail resolving rather than testing",
+            f"{node_name} ({node['host']}) reports {found}; each project resolves its "
+            "lockfile against the minor version it declares, so a build here would fail "
+            "resolving rather than testing",
         )
     if not node_is_right(reports):
         return AppError(

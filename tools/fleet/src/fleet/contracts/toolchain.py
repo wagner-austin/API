@@ -97,7 +97,13 @@ PINNED_POETRY: Final = "2.4.2"
 REQUIRED_TOOLS: Final[tuple[RequiredTool, ...]] = (
     RequiredTool(
         name="python",
-        reason="every project pins Python 3.11; poetry builds its venv from it",
+        reason="a project declaring Python 3.11 has poetry build its venv from it",
+        install={},
+        uninstall={},
+    ),
+    RequiredTool(
+        name="python3.14",
+        reason="a project declaring Python 3.14 has poetry build its venv from it",
         install={},
         uninstall={},
     ),
@@ -161,16 +167,43 @@ REQUIRED_TOOLS: Final[tuple[RequiredTool, ...]] = (
 #: (board task e705f08c).
 PACKAGE_MANAGERS: Final[tuple[str, ...]] = ("pip", "pipx", "apt-get")
 
-#: The Python a project's environment is built from.
-#:
-#: A prefix rather than an exact string, so a patch release does not fail a
-#: node. The minor version is the part that matters: 3.12 resolves a different
-#: dependency set from the lockfile every project here pins.
-REQUIRED_PYTHON = "3.11"
+class RequiredPython(TypedDict):
+    """One interpreter a project's environment may be built from.
+
+    Attributes:
+        name: The executable as it is spelled on a node's PATH, and the name
+            the toolchain probe reports it under (``python`` for the one the
+            probe asks as ``python3``).
+        minor: The minor version it must report, as a prefix, so a patch
+            release does not fail a node. The minor is the part that
+            matters: 3.12 resolves a different dependency set from the
+            lockfile every project here pins.
+    """
+
+    name: str
+    minor: str
+
+
+#: Every Python a project's environment may be built from, by its name on
+#: PATH. ``python`` is the one Poetry builds on first, and every project
+#: resolved its lock against it until the operator, 2026-12-08, moved every
+#: repository to 3.14 ("lets juwt go to 3.14 and fix what breaks properly",
+#: MCPs board task 8a223bb7). ``python3.14`` stands beside it: Poetry builds
+#: a project declaring ``python >=3.14`` on the first interpreter on PATH
+#: that satisfies it when ``python`` does not, so each project moves by its
+#: own pyproject, and MCPs board task 944039e6 leaves 3.14 alone once none
+#: still declares 3.11. Rendered into ``rendered/toolchain-pins.json``
+#: (:mod:`fleet.core.toolchain_document`) for MCPs' fleet flake, which
+#: builds each of these interpreters, and its audit, which holds a node to
+#: them.
+REQUIRED_PYTHONS: Final[tuple[RequiredPython, ...]] = (
+    RequiredPython(name="python", minor="3.11"),
+    RequiredPython(name="python3.14", minor="3.14"),
+)
 
 #: The oldest Node major a project's check is built against.
 #:
-#: A floor rather than a prefix like :data:`REQUIRED_PYTHON`, because the
+#: A floor rather than a prefix like each of :data:`REQUIRED_PYTHONS`, because the
 #: requirement is one: MCPs declares ``engines.node >=24`` and its CI runs 24,
 #: and a newer major only ever meets it. ``node`` was judged on presence
 #: alone until 2026-09-25, when serendipity answered ``v18.13.0`` (npm
@@ -228,25 +261,43 @@ def version_number(reported: str) -> str:
     return reported.split()[-1].strip("()")
 
 
-def python_is_right(reports: tuple[ToolReport, ...]) -> bool:
-    """Whether the node's Python is the one projects are built against.
+def wrong_pythons(reports: tuple[ToolReport, ...]) -> tuple[RequiredPython, ...]:
+    """Name each required Python the node does not carry at its minor.
 
     Args:
         reports: What the node answered.
 
     Returns:
-        True when a ``python`` report is present and its version number
-        begins with :data:`REQUIRED_PYTHON`. A node that reported no Python
-        at all is False here as well as in :func:`missing`, which is
-        deliberate: the two questions have the same answer and the caller
-        should not have to ask both to learn the node is unusable.
+        Each of :data:`REQUIRED_PYTHONS` whose report is absent, says it is
+        not present, or carries a version number that does not begin with
+        its minor and a dot, in :data:`REQUIRED_PYTHONS`' order. A node that
+        reported no such interpreter at all is named here as well as in
+        :func:`missing`, which is deliberate: the two questions have the same
+        answer and the caller should not have to ask both to learn the node
+        is unusable.
     """
-    for report in reports:
-        if report["name"] == "python":
-            return report["present"] and version_number(report["version"]).startswith(
-                REQUIRED_PYTHON
-            )
-    return False
+    carried = {
+        report["name"]: version_number(report["version"])
+        for report in reports
+        if report["present"]
+    }
+    return tuple(
+        required
+        for required in REQUIRED_PYTHONS
+        if not carried.get(required["name"], "").startswith(f"{required['minor']}.")
+    )
+
+
+def python_is_right(reports: tuple[ToolReport, ...]) -> bool:
+    """Whether the node carries every Python projects are built against.
+
+    Args:
+        reports: What the node answered.
+
+    Returns:
+        True when :func:`wrong_pythons` names none.
+    """
+    return not wrong_pythons(reports)
 
 
 def node_is_right(reports: tuple[ToolReport, ...]) -> bool:
@@ -378,8 +429,11 @@ def describe_gap(node: str, reports: tuple[ToolReport, ...]) -> str:
         for name in absent
         if name in wanted
     ]
-    if not python_is_right(reports) and "python" not in absent:
-        parts.append(f"python {REQUIRED_PYTHON} (found {reported_version(reports, 'python')})")
+    parts.extend(
+        f"{required['name']} {required['minor']} (found {reported_version(reports, required['name'])})"
+        for required in wrong_pythons(reports)
+        if required["name"] not in absent
+    )
     if not node_is_right(reports) and "node" not in absent:
         parts.append(f"node {REQUIRED_NODE_MAJOR}+ (found {reported_version(reports, 'node')})")
     return f"{node}: missing {', '.join(parts)}"
@@ -450,8 +504,9 @@ __all__ = [
     "PACKAGE_MANAGERS",
     "PINNED_POETRY",
     "REQUIRED_NODE_MAJOR",
-    "REQUIRED_PYTHON",
+    "REQUIRED_PYTHONS",
     "REQUIRED_TOOLS",
+    "RequiredPython",
     "ToolReport",
     "available_managers",
     "decode_tool_report",
@@ -465,4 +520,5 @@ __all__ = [
     "reported_version",
     "uninstall_command",
     "version_number",
+    "wrong_pythons",
 ]

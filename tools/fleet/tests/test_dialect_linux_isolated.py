@@ -26,7 +26,7 @@ import pytest
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.source import InstallStep
 from fleet.contracts.tags import NodeTag
-from fleet.contracts.toolchain import REQUIRED_PYTHON
+from fleet.contracts.toolchain import REQUIRED_PYTHONS
 from fleet.core import dialect, names, recipe, tool_caches
 from fleet.core.container_cpu import sh_container_cpu_lines
 from fleet.core.dialect import PROLOGUE
@@ -358,11 +358,13 @@ def test_this_suites_venv_runs_the_fleets_pinned_python() -> None:
     linked /usr/local/bin/python to /usr/bin/python3.11 (MCPs board task
     53b4725d), it fell back to /usr/bin/python3.12, which this package's
     ``python = "^3.11"`` accepts. So the interpreter running this case is
-    the one Poetry chose in this node's lane.
+    the one Poetry chose in this node's lane: ``python``'s minor, since this
+    package has not moved to 3.14 (MCPs board task e7c1e31a).
     """
     running = f"{sys.version_info.major}.{sys.version_info.minor}"
+    first = {required["name"]: required["minor"] for required in REQUIRED_PYTHONS}["python"]
 
-    assert running == REQUIRED_PYTHON, sys.executable
+    assert running == first, sys.executable
 
 
 @pytest.mark.host_linux_docker

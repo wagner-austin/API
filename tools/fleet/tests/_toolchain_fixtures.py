@@ -74,6 +74,35 @@ DIPHTHERIA_2026_09_27_CXX = (
     "pipx=yes=1.4.3\n"
 )
 
+#: What sedona answered the probe that also asks for python3.14, 2026-12-08,
+#: verbatim, read with this tree's probe through lacrymal's fleet venv after
+#: its NixOS switch to MCPs c38cd44 put Python 3.14.10 beside 3.11.18 (MCPs
+#: board task 8a223bb7). A NixOS node: no apt-get or pipx, every pinned tool
+#: from the system path. Ready.
+SEDONA_2026_12_08 = (
+    "python=yes=Python 3.11.18\n"
+    "python3.14=yes=Python 3.14.10\n"
+    "poetry=yes=Poetry (version 2.4.2)\n"
+    "git=yes=git version 2.54.0\n"
+    "make=yes=GNU Make 4.4.1\n"
+    "node=yes=v24.22.1\n"
+    "ffmpeg=yes=ffmpeg version 8.1.2 Copyright (c) 2000-2026 the FFmpeg developers\n"
+    "tar=yes=tar (GNU tar) 1.35\n"
+    "cargo=yes=cargo 1.98.1 (797e8a9bc 2026-08-05)\n"
+    "cxx=yes=15.3.0\n"
+    "docker=yes=29.9.1\n"
+    "stack=no=\n"
+    "gpu=yes=NVIDIA GeForce RTX 3070 Ti Laptop GPU, 8.6\n"
+    "testdb=yes=pgvector/pgvector:pg16-bookworm\n"
+    "hooks=yes=Python 3.11.18\n"
+    "chrome=yes=[1208/071339.443016:WARNING:chrome/app/chrome_main_linux.cc:84] Read channel stable from /opt/google/chrome/CHROME_VERSION_EXTRA\n"
+    "pdftotext=yes=pdftotext version 26.06.0\n"
+    "nixos-test=yes=nix (Nix) 2.34.9\n"
+    "netns=yes=rootlesskit version 2.3.6\n"
+    "apt-get=no=\n"
+    "pipx=no=\n"
+)
+
 #: DERIVED from :data:`DIPHTHERIA_2026_09_23`: the same node with make
 #: absent, the one tool apt-get installs that a ready node can lack.
 NO_MAKE = DIPHTHERIA_2026_09_23.replace("make=yes=GNU Make 4.3\n", "make=no=\n")

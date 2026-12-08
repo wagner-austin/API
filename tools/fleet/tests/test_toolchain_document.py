@@ -53,6 +53,10 @@ class TestTheDocument:
             },
             "cargo-llvm-cov": {"version": "0.9.1"},
             "uv": {"version": "0.13.0"},
+            # The two interpreters a project's venv may be built from, while
+            # projects move from 3.11 to 3.14 (MCPs board task 8a223bb7).
+            "python": {"minor": "3.11"},
+            "python3.14": {"minor": "3.14"},
         }
         assert PINNED_POETRY == "2.4.2"
         assert PINNED_RUST == "1.98.1"

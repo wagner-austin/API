@@ -333,7 +333,7 @@ class TestTransportShape:
         # go left with the fleet's one Go module (MCPs board task e4187d58).
         assert "report go " not in body
         # cargo is asked with the Rust check's toolchain (test_dialect_linux_rust).
-        for tool in ("poetry", "git", "make", "node", "ffmpeg", "tar", "apt-get", "pipx"):
+        for tool in ("python3.14", "poetry", "git", "make", "node", "ffmpeg", "tar", "apt-get", "pipx"):
             assert f"report {tool} {tool}\n" in body
         assert "printf 'cxx=yes=%s\\n' \"$(g++ -dumpfullversion)\"\n" in body
         # The docker line asks execdocker's own socket, never the PATH's

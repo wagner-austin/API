@@ -20,6 +20,12 @@ asks ``.poetry.version`` or ``.["cargo-llvm-cov"].version`` and a later pin
 is a new key, not a new document. ``rust`` carries the rustup components
 beside its version, and ``rustup`` the one target its installer is fetched
 for and that installer's SHA-256.
+
+Each interpreter of :data:`fleet.contracts.toolchain.REQUIRED_PYTHONS` is a
+key of its own too, its executable's name holding the ``minor`` a node's
+must report (MCPs board task 8a223bb7): MCPs' fleet flake builds each one at
+the release its ``artifacts.json`` pins for that minor, and its audit holds
+a node to them, from this document rather than a copy of its own.
 """
 
 from __future__ import annotations
@@ -37,7 +43,7 @@ from fleet.contracts.rust_toolchain import (
     RUSTUP_INIT_SHA256,
     RUSTUP_TARGET,
 )
-from fleet.contracts.toolchain import PINNED_POETRY
+from fleet.contracts.toolchain import PINNED_POETRY, REQUIRED_PYTHONS
 
 #: The committed copy's file name under ``rendered/``.
 TOOLCHAIN_DOCUMENT: Final = "toolchain-pins.json"
@@ -59,6 +65,7 @@ def render_toolchain_document() -> str:
         },
         "cargo-llvm-cov": {"version": PINNED_CARGO_LLVM_COV},
         "uv": {"version": PINNED_UV},
+        **{required["name"]: {"minor": required["minor"]} for required in REQUIRED_PYTHONS},
     }
     return dump_json_str(document, indent=2) + "\n"
 
