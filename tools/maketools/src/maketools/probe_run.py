@@ -90,7 +90,9 @@ def run_probe(
         ("poetry", "sync", "--no-cache", "--with", "dev"),
         ("poetry", "run", "pytest", "--no-cov", "-v", *tokens),
     )
-    _test_hooks.write_out(f"probe: diagnostic run for {TESTS_VARIABLE}={raw} (no coverage, no lint)")
+    _test_hooks.write_out(
+        f"probe: diagnostic run for {TESTS_VARIABLE}={raw} (no coverage, no lint)"
+    )
     for argv in steps:
         code = _test_hooks.run_inheriting(
             argv,
