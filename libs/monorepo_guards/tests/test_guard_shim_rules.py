@@ -200,10 +200,11 @@ class TestTheRealTree:
         # forever -- the same silent-pass shape the guards exist to refuse.
         # 39 since data-bank-api was archived on 2026-11-01 (MCPs board task
         # a9566810), 37 since the two game clients were archived on
-        # 2026-12-02 (MCPs board task 6eca3783, test claim 920826a5), and 24
+        # 2026-12-02 (MCPs board task 6eca3783, test claim 920826a5), 24
         # since API's second wave took thirteen packages out on 2026-12-04
-        # (MCPs board task e990a28b).
-        assert len(package_roots(REPO_ROOT)) >= 24
+        # (MCPs board task e990a28b), and 12 since API's ML research took
+        # twelve more on 2026-12-08 (MCPs board task 067cc19d).
+        assert len(package_roots(REPO_ROOT)) >= 12
 
     def test_every_package_runs_guards(self) -> None:
         assert unshimmed_packages(REPO_ROOT) == []
