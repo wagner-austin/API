@@ -52,7 +52,7 @@ from platform_core.json_utils import JSONObject, JSONValue
 from platform_core.mcp_client import McpCredentials
 
 from fleet.contracts.machine import PLATFORM, LedgerObserver, Machine
-from fleet.core import dialect, native_observe, native_wake, queue, remote
+from fleet.core import dialect, native_observe, queue, remote
 from fleet.core.observe_records import (
     RecordRefusal,
     decode_node_sessions,
@@ -225,15 +225,13 @@ def observe_node(
         identity=identity,
         native_observations=native,
     )
-    # After the ledger holds this pass's runtime reading, so the idle state
-    # each wake acts on is the one the board already shows (MCPs board task
-    # 562cfa7a).
-    woken = native_wake.wake_idle(board, identity, node["name"], user, native)
-    wakes = "".join(f"; {line}" for line in woken)
+    # The pass records Codex thread status and wakes no thread: a Codex
+    # session's own watcher, started from its hooks, is the one wake route
+    # (MCPs board task d0cb63ab).
     return NodeOutcome(
         node=node["name"],
         recorded=True,
-        detail=f"{native_observe.evidence_note(native, evidence_seconds)}{detail}{wakes}",
+        detail=f"{native_observe.evidence_note(native, evidence_seconds)}{detail}",
     )
 
 

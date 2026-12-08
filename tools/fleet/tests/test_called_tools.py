@@ -69,7 +69,9 @@ CALLED: Final[frozenset[str]] = frozenset(
 #: must serve before the roll that calls it. The 26th is
 #: :func:`fleet.core.queue_memory.report_memories`'s ``dispatch_report``
 #: action ``memory`` (MCPs board task ce72b966), already served by fleet-mcp.
-CALL_SITES: Final[int] = 26
+#: :func:`fleet.core.native_wake._post`'s ``task_post`` was deleted with the
+#: hub's Codex wake path (MCPs board task 4a175021), which leaves 25.
+CALL_SITES: Final[int] = 25
 
 
 def constants(tree: ast.Module) -> dict[str, str]:
