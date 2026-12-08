@@ -331,8 +331,7 @@ def test_demure_shares_what_its_stack_leaves() -> None:
     assert (node["budget"]["reserved_cores"], node["budget"]["reserved_ram_gb"]) == (8, 12.0)
     # Worked by hand: memory allows int(12 / 1.1) = 10 workers, cores 24 - 8 = 16.
     assert (
-        admissible_workers(node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1)
-        == 10
+        admissible_workers(node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1) == 10
     )
     for project_name in (
         "MCPs/execution-deployed-demure",
