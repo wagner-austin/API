@@ -60,6 +60,16 @@ fa069997 and 589e9282) on mutants colossus finished in about 330 s. The
 largest mutation measured, 806 mutants, spent about 3600 CPU-seconds, more
 than 4 cores do inside the bound, hence 3 workers of 2: lenovold refuses it,
 and lavender, colossus and serendipity each grant it 3.
+
+centipede is charged 2 cores a worker (MCPs board task 508338bc). Each
+vitest worker drives a Chromium renderer and GPU process beside its own, so
+its 7 workers used 6.5 to 8.8 cores through its test stages on lavender,
+whose 16 logical cores are 8 physical ones (fleet job 59e301b9). Charged one,
+they booked 7 of lavender's 14 spare cores and the fleet placed other checks
+into the rest: its browser stage went from 104 s alone (00e68bae) to 126 s
+and 142 s beside them (59e301b9, 6a8ca4d1), and 83e23431 stopped at its
+300 s budget. Charged 2, lavender grants it 7 workers on all 14, so nothing
+is placed beside it there.
 """
 
 from __future__ import annotations
@@ -149,6 +159,27 @@ INVENTORY_CORES_MEASUREMENT = (
     "of 3 is set by that bound: the largest measured mutation, 806 mutants in fleet job "
     "b5e4cca4 on colossus, spent about 3600 CPU-seconds, more than 4 cores can do in 870 s, "
     "so 3 workers of 2 cores and lenovold refuses it."
+)
+
+#: The runs centipede's registry row names beside its worker_cores 2.
+CENTIPEDE_CORES_MEASUREMENT = (
+    "Fleet job 59e301b9 (centipede b1de6ca49, 2026-12-08) on lavender at 7 workers, sampled "
+    "every 2 s from each check unit's own cgroup cpu.stat, used 1721 CPU-seconds in the 255 s "
+    "its units ran, and 6.5 to 8.8 cores in each 10 s window of its test stages outside the "
+    "two stage changes: 0.9 to 1.3 cores a worker, because each vitest worker drives a "
+    "Chromium renderer and GPU process beside its own. Lavender is an i7-11700K whose 16 "
+    "logical cores are 8 physical ones, so the run keeps nearly all of them busy. Charged one "
+    "core, its 7 workers booked 7 of lavender's 14 spare cores and the fleet placed other "
+    "checks into the rest: in 59e301b9 MCPs/packages/claude-hooks-linux (43b426c4) ran beside "
+    "it, the dispatch slice reached 13.6 cores and its browser stage took 126 s; in 6a8ca4d1 "
+    "(centipede 603168055) MCPs/packages/db ran beside it, the slice read 2625 CPU-s in 274 "
+    "s, the browser stage took 142 s and the check 273 s of its 300; and 83e23431 stopped at "
+    "its 301 s budget beside MCPs/packages/db, phone-mcp, repo-contracts and "
+    "scripts/ci-contracts. 00e68bae (centipede 6258fcb50), with no other check on lavender, "
+    "read dispatch=1721s/243s and a 104 s browser stage (MCPs board task 508338bc). Charged "
+    "2, lavender grants it 7 workers, all 14 of its spare cores, so it places nothing beside "
+    "centipede and centipede beside nothing; sedona, the other node that ran it in 30 days, "
+    "still grants 7."
 )
 
 
@@ -402,3 +433,55 @@ def test_lenovold_refuses_the_council_inventory_and_three_other_nodes_grant_it_t
         state = idle_state(node)
         state["check_cpu_quota"] = quota
         assert assess(node, state, inventory, tags) == {"workers": 3, "code": None, "reason": ""}
+
+
+def test_lavender_books_centipede_on_all_its_spare_cores_and_places_nothing_beside_it() -> None:
+    """MCPs board task 508338bc: charged one core a worker, centipede's 7
+    workers booked 7 of lavender's 14 spare cores while they used 6.5 to 8.8
+    of its 8 physical ones, and the fleet placed other checks into the rest
+    (fleet jobs 59e301b9, 6a8ca4d1, 83e23431). Charged 2, lavender, whose
+    slices carry no CPU quota, grants it 7 workers on all 14 and leaves
+    nothing for MCPs/netfile-mcp's smallest grant beside it, while sedona's
+    18 spare cores grant it 7 and leave 4 to a check beside it."""
+    workspace = shipped_workspace()
+    centipede = workspace["projects"]["centipede"]
+    netfile = workspace["projects"]["MCPs/netfile-mcp"]
+    beside = LiveLoad(runs=1, workers=7, cores=14, ram_gb=10.5)
+
+    assert (centipede["worker_cores"], centipede["minimum_workers"]) == (2, 7)
+    assert centipede["worker_cores_measurement"] == CENTIPEDE_CORES_MEASUREMENT
+    assert (netfile["worker_cores"], netfile["minimum_workers"]) == (1, 2)
+
+    lavender = workspace["nodes"]["lavender"]
+    centipede_tags = node_tags(lavender) | frozenset(centipede["required_tags"])
+    netfile_tags = node_tags(lavender) | frozenset(netfile["required_tags"])
+    state = idle_state(lavender)
+    assert assess(lavender, state, centipede, centipede_tags) == {
+        "workers": 7,
+        "code": None,
+        "reason": "",
+    }
+    state["live"] = beside
+    refused = assess(lavender, state, netfile, netfile_tags)
+    assert (refused["workers"], refused["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
+    assert refused["reason"].startswith(
+        "lavender has 24.0 GB free against a reservation of 2.0 GB for whoever is using it, "
+        "and 16 cores against 2 reserved, and its 1 live fleet run(s) hold 7 worker(s) on 14 "
+        "core(s) and 10.5 GB. Nothing is left for a dispatch"
+    )
+
+    sedona = workspace["nodes"]["sedona"]
+    centipede_tags = node_tags(sedona) | frozenset(centipede["required_tags"])
+    netfile_tags = node_tags(sedona) | frozenset(netfile["required_tags"])
+    state = idle_state(sedona)
+    assert assess(sedona, state, centipede, centipede_tags) == {
+        "workers": 7,
+        "code": None,
+        "reason": "",
+    }
+    state["live"] = beside
+    assert assess(sedona, state, netfile, netfile_tags) == {
+        "workers": 4,
+        "code": None,
+        "reason": "",
+    }

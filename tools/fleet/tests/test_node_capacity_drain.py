@@ -27,6 +27,10 @@ from tests.conftest import DEMO_NOW, pin_clock
 def _workspace(tmp_path: pathlib.Path) -> LoadedWorkspace:
     """Keep shipped hardware and size two independent projects by hand.
 
+    Each worker is charged one core whatever centipede's row declares, so
+    these cases weigh offers against launches and not its measured charge
+    (MCPs board task 508338bc).
+
     Args:
         tmp_path: Directory holding the actual lease file.
 
@@ -37,6 +41,8 @@ def _workspace(tmp_path: pathlib.Path) -> LoadedWorkspace:
     gpu: ProjectConfig = {
         **shipped["projects"]["centipede"],
         "minimum_workers": 8,
+        "worker_cores": 1,
+        "worker_cores_measurement": None,
         "source": None,
         "exclusive_resources": (),
     }

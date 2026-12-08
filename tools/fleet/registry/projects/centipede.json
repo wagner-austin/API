@@ -1,6 +1,8 @@
 {
   "worker_ram_gb": 1.5,
   "minimum_workers": 7,
+  "worker_cores": 2,
+  "worker_cores_measurement": "Fleet job 59e301b9 (centipede b1de6ca49, 2026-12-08) on lavender at 7 workers, sampled every 2 s from each check unit's own cgroup cpu.stat, used 1721 CPU-seconds in the 255 s its units ran, and 6.5 to 8.8 cores in each 10 s window of its test stages outside the two stage changes: 0.9 to 1.3 cores a worker, because each vitest worker drives a Chromium renderer and GPU process beside its own. Lavender is an i7-11700K whose 16 logical cores are 8 physical ones, so the run keeps nearly all of them busy. Charged one core, its 7 workers booked 7 of lavender's 14 spare cores and the fleet placed other checks into the rest: in 59e301b9 MCPs/packages/claude-hooks-linux (43b426c4) ran beside it, the dispatch slice reached 13.6 cores and its browser stage took 126 s; in 6a8ca4d1 (centipede 603168055) MCPs/packages/db ran beside it, the slice read 2625 CPU-s in 274 s, the browser stage took 142 s and the check 273 s of its 300; and 83e23431 stopped at its 301 s budget beside MCPs/packages/db, phone-mcp, repo-contracts and scripts/ci-contracts. 00e68bae (centipede 6258fcb50), with no other check on lavender, read dispatch=1721s/243s and a 104 s browser stage (MCPs board task 508338bc). Charged 2, lavender grants it 7 workers, all 14 of its spare cores, so it places nothing beside centipede and centipede beside nothing; sedona, the other node that ran it in 30 days, still grants 7.",
   "expected_minutes": 5,
   "required_tags": [
     "gpu"
