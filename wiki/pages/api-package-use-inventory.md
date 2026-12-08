@@ -6,12 +6,11 @@ related:
   - "[[monorepo-discipline]]"
 source_paths:
   - docs/RESEARCH.md
-  - tools/hpc3-execution/Makefile
   - services/covenant-radar-api/data/external
 source_git_blobs:
   "docs/RESEARCH.md": 2ca668fbd2ebc8d848fd34bbb8cf767ba552a180
-  "tools/hpc3-execution/Makefile": 87ea0da9f4efa4e161e77d8d62c6ec5f2bcb8af2
 provenance:
+  - "tools/hpc3-execution/Makefile is cited at API ef6bae41f, its last commit, since MCPs board task 6409eeb5 deleted it with tools/fleet-execution-hub on 2026-12-08; its blob there is 87ea0da9f4efa4e161e77d8d62c6ec5f2bcb8af2, the one this page pinned."
   - "docs/RESEARCH.md repinned 2026-12-04 from c7b63ba1 to 2ca668fb for MCPs board task e990a28b after reading both diffs: the game bots' rusted and tankpit sections removed, coax-drone's row and section added, the mi Runs list extended, and the ordered kernels Code line pointed at archive/2026-12-02-api-second-wave. This page cites the file only for its RESEARCH.md column, measured at API adda8c020, which none of them changes."
   - "The archived packages' own files are cited at API da1c233ec, the commit the tag archive/api-packages-2026-11-01 names, since they left HEAD with the archive. tools/fleet/registry/projects/tools/maketools-execution.json is cited at API 5f661ee41, the last commit with its eight install steps, which are the measurement; the archive cut it to four."
 fact_checked: "2026-11-01"
@@ -90,13 +89,13 @@ One row per package, each column read as the list above says, at API `adda8c020`
 | `tools/commit-scope` | none | none | 2026-10-07 `6670ec0e2` | 6 | 164 KB | no | keep: fleet tooling |
 | `tools/fleet` | every fleet node | fleet-wake | 2026-11-01 `19d7ec032` | 1373 | 4 MB | no | keep: imported |
 | `tools/fleet-execution` | none | none | 2026-10-25 `bb7515d22` | 637 | 1 KB | no | keep: fleet tooling |
-| `tools/fleet-execution-hub` | none | none | 2026-10-18 `2da3fae82` | 34 | 1 KB | no | keep: fleet tooling |
+| `tools/fleet-execution-hub` | none | none | 2026-10-18 `2da3fae82` | 34 | 1 KB | no | deleted 2026-12-08: unsubmitted since 2026-11-09, no gate[^unused] |
 | `tools/fleet-execution-runners` | none | none | 2026-10-19 `2e522b4e7` | 50 | 1 KB | no | keep: fleet tooling |
 | `tools/fleet-health-wake` | hub pump | none | 2026-10-23 `451ae3a6f` | 8 | 165 KB | no | keep: fleet tooling |
 | `tools/fleet-wake` | fleet | none | 2026-10-30 `b83b023a0` | 64 | 182 KB | no | keep: fleet tooling |
 | `tools/hpc-wake` | hub pump | none | 2026-10-28 `fb77f0d61` | 68 | 256 KB | no | keep: fleet tooling |
 | `tools/hpc3` | none | RustedWarfareBot, hpc-wake | 2026-11-01 `9bdb73ad0` | 218 | 15 MB | yes | keep: research |
-| `tools/hpc3-execution` | none | none | 2026-09-30 `4e8a0f44f` | 0 | 1 KB | no | delete: no registry entry, never run |
+| `tools/hpc3-execution` | none | none | 2026-09-30 `4e8a0f44f` | 0 | 1 KB | no | deleted 2026-12-08: no registry entry, never run[^unused] |
 | `tools/lock-wake` | hub pump | none | 2026-10-10 `35778d50c` | 7 | 239 KB | no | keep: fleet tooling |
 | `tools/maketools` | none | none | 2026-11-01 `1ed3ada33` | 125 | 475 KB | no | keep: fleet tooling |
 | `tools/maketools-execution` | none | none | 2026-11-01 `78c46a140` | 1052 | 3 KB | no | keep: fleet tooling |
@@ -121,7 +120,7 @@ The deploy-test lane stays, with a new subject: `tools/maketools-execution`, the
 
 ## Archiving is not just deleting a directory
 
-`libs/platform_core` names several services in shared configuration and client code, so archiving a service also trims those references, and every package that imported it must pass `make check` on the fleet after. Each archived package's history stays at a named tag. `tools/hpc3-execution` is a recipe for a fleet project that was never registered, so it has no history worth tagging.[^hpc3x]
+`libs/platform_core` names several services in shared configuration and client code, so archiving a service also trims those references, and every package that imported it must pass `make check` on the fleet after. Each archived package's history stays at a named tag. `tools/hpc3-execution` was a recipe for a fleet project that was never registered, so it had no history worth tagging, and it was deleted on 2026-12-08 with `tools/fleet-execution-hub`.[^hpc3x][^unused]
 
 [^ask]: [synthesis] -- MCPs board task a276f973, its spec's OPERATOR block, dated 2026-11-01.
 [^dbank]: [synthesis] -- MCPs board task a9566810, which carried the operator's ruling "Archive it and strip the service mode"; the change is described from its own diff over `services/covenant-radar-api`, `services/Model-Trainer`, `libs/platform_core`, `libs/platform_ml` and `libs/monorepo_guards`.
@@ -135,4 +134,5 @@ The deploy-test lane stays, with a new subject: `tools/maketools-execution`, the
 [^solo]: [synthesis] -- MCPs board task a276f973, note e96f59e1: the last-own-change rule as stated there.
 [^research]: `docs/RESEARCH.md` -- searched for each package's path.
 [^discord]: API `da1c233ec` (the archive tag), `clients/DiscordBot/README.md:3` -- "Modular Python Discord bot with slash commands for QR code generation, YouTube transcripts, and handwritten digit recognition."
-[^hpc3x]: `tools/hpc3-execution/Makefile:7` -- "the fleet project tools/hpc3-execution, which requires the `hpc3` capability"; no file under `tools/fleet/registry/projects` declares that path (MCPs board task a276f973, note e96f59e1).
+[^unused]: [synthesis] -- MCPs board task 6409eeb5, which carries the operator's choice of 2026-12-08 and its measurement: dispatch_list showed tools/fleet-execution-hub's newest job 5e35595d passed on 2026-11-09 and no job ever for tools/hpc3-execution.
+[^hpc3x]: API `ef6bae41f`, `tools/hpc3-execution/Makefile:7` -- "the fleet project tools/hpc3-execution, which requires the `hpc3` capability"; no file under `tools/fleet/registry/projects` declares that path (MCPs board task a276f973, note e96f59e1).
