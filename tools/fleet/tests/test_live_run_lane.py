@@ -8,6 +8,7 @@ Covers :mod:`fleet.contracts.live_run`, :mod:`fleet.core.live_run_scripts`,
 from __future__ import annotations
 
 import pathlib
+import threading
 
 import pytest
 from platform_core.errors import AppError
@@ -16,9 +17,10 @@ from platform_core.json_utils import (
     JSONTypeError,
     JSONValue,
     dump_json_str,
-    load_json_file,
+    load_json_str,
     require_dict,
 )
+from platform_core.mcp_client import McpHttpResponse
 
 from fleet.cli import _config
 from fleet.cli.node_live_run import LiveRunWorker, drain_live_runs, run_one_live_run
@@ -38,8 +40,7 @@ from fleet.contracts.live_run import (
 )
 from fleet.contracts.node import decode_node_config, encode_node_config
 from fleet.contracts.project import ProjectConfig
-from fleet.contracts.source import ProjectSource
-from fleet.contracts.workspace import WorkspaceConfig
+from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import _test_hooks
 from fleet.core.live_run_execute import execute_live_run
 from fleet.core.live_run_scripts import (
@@ -58,6 +59,7 @@ from tests._queue_fakes import (
     claimed_job,
     queue_job,
 )
+from tests._registry import shipped_workspace
 from tests.conftest import FakeRun, failed, ok
 
 LOKI_DESKTOP = LiveRunDesktopConfig(
@@ -104,67 +106,47 @@ EMPTY = dump_json_str({"claimed": None})
 def _loaded(
     tmp_path: pathlib.Path, *, include_project: bool = True, with_source: bool = True
 ) -> _config.LoadedWorkspace:
+    shipped = shipped_workspace()
     projects: dict[str, ProjectConfig] = {}
     if include_project:
-        source = (
-            ProjectSource(
-                remote="https://github.com/wagner-austin/osrs-lab.git",
-                path="quick-run",
-                install=(),
-                companions=(),
-            )
-            if with_source
-            else None
-        )
-        projects["osrs-lab/quick-run"] = ProjectConfig(
-            worker_ram_gb=1.5,
-            minimum_workers=1,
-            worker_cores=1,
-            expected_minutes=25,
-            probe_target=None,
-            required_tags=(),
-            source=source,
-            reads_host=False,
+        base_project = shipped["projects"]["osrs-lab/quick-run"]
+        projects["osrs-lab/quick-run"] = (
+            base_project if with_source else {**base_project, "source": None}
         )
     loki = node(host="loki", gpu=None, models=None)
     loki["live_run_desktop"] = LOKI_DESKTOP
-    workspace = WorkspaceConfig(
-        nodes={"loki": loki},
-        projects=projects,
-        node_local_resources=(),
-        node_serve_seconds=0,
-        node_poll_seconds=1,
-    )
-    return _config.LoadedWorkspace(
-        directory=tmp_path,
-        registry=tmp_path / "registry",
-        workspace=workspace,
-        ledger=tmp_path / "ledger.jsonl",
-        leases=tmp_path / "leases",
-        feed=tmp_path / "feed.jsonl",
-        mirrors=tmp_path / "mirrors",
-        archives=tmp_path / "archives",
-        retires=tmp_path / "retires",
-        host_claims=tmp_path / "host_claims",
-    )
+    workspace: FleetWorkspace = {
+        **shipped,
+        "nodes": {"loki": loki},
+        "projects": projects,
+    }
+    return _config.LoadedWorkspace(workspace, tmp_path / "registry", tmp_path)
 
 
-def _live_run_wire(job_id: str, status: str) -> JSONObject:
+def _live_run_wire(job_id: str, status: str, *, sha: str | None = DEFAULT_SHA) -> JSONObject:
     return queue_job(
         id=job_id,
         command="live-run",
         project="osrs-lab/quick-run",
         status=status,
         requestedNode="loki",
-        sha=DEFAULT_SHA,
+        sha=sha,
         liveRunRequest=WIRE_REQUEST,
     )
 
 
+def _stage_fake_tar(archives_root: pathlib.Path, job_id: str, sha: str) -> pathlib.Path:
+    tar_path = archives_root / f"live-run-{job_id[:8]}-{sha[:12]}.tar"
+    tar_path.parent.mkdir(parents=True, exist_ok=True)
+    tar_path.write_bytes(b"tar")
+    return tar_path
+
+
 def test_loki_registry_declares_live_run_desktop_and_round_trips() -> None:
     loki_path = pathlib.Path(__file__).resolve().parents[1] / "registry" / "machines" / "loki.json"
-    raw = load_json_file(loki_path)
-    dispatch_raw = require_dict(raw, "dispatch")
+    raw = load_json_str(loki_path.read_text(encoding="utf-8"))
+    raw_obj = require_dict({"root": raw}, "root")
+    dispatch_raw = require_dict(raw_obj, "dispatch")
     decoded = decode_node_config(dispatch_raw, host="loki", enabled=True)
     assert decoded["live_run_desktop"] == LOKI_DESKTOP
     encoded = encode_node_config(decoded)
@@ -188,6 +170,29 @@ def test_loki_registry_declares_live_run_desktop_and_round_trips() -> None:
 def test_decode_live_run_request_and_job_line() -> None:
     decoded = decode_live_run_request(WIRE_REQUEST, answer="ans")
     assert decoded == REQUEST
+
+    minimal_wire: JSONObject = {
+        "desktop": "osrs-manual-desktop-1",
+        "runFile": None,
+        "character": "aeroplane009",
+        "objective": None,
+        "standSeconds": 60,
+        "record": None,
+        "profile": [],
+        "world": None,
+        "runs": None,
+    }
+    assert decode_live_run_request(minimal_wire, answer="ans") == LiveRunRequest(
+        desktop="osrs-manual-desktop-1",
+        run_file=None,
+        character="aeroplane009",
+        objective=None,
+        stand_seconds=60,
+        record=None,
+        profile=(),
+        world=None,
+        runs=None,
+    )
 
     job = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
     assert job["command"] is DispatchCommand.LIVE_RUN
@@ -234,7 +239,7 @@ def test_scripts_and_summary_parsing() -> None:
     minimal = LiveRunRequest(
         desktop="osrs-manual-desktop-1",
         run_file=None,
-        character="aeroplane009",
+        character=None,
         objective=None,
         stand_seconds=60,
         record=None,
@@ -246,6 +251,7 @@ def test_scripts_and_summary_parsing() -> None:
         LOKI_DESKTOP, minimal, archive_path="/tmp/a.tar", sha=DEFAULT_SHA
     )
     assert "settings RUN=" not in min_script
+    assert "export CHARACTER=" not in min_script
     assert "export STAND=60" in min_script
 
     teardown = render_teardown_script(LOKI_DESKTOP)
@@ -272,6 +278,13 @@ def test_scripts_and_summary_parsing() -> None:
     assert summary["run_ms"] == 45000
     assert "teardown=verified" in summary["detail"]
 
+    empty_summary = parse_live_run_summary(
+        "", job_id=JOB_1, sha=DEFAULT_SHA, exit_code=1, teardown_ok=False
+    )
+    assert empty_summary["trace_id"] is None
+    assert "trace=none" in empty_summary["detail"]
+    assert "teardown=FAILED" in empty_summary["detail"]
+
 
 def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     tmp_path: pathlib.Path,
@@ -288,7 +301,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     )
     mirror_dir = tmp_path / "mirrors" / "wagner-austin-osrs-lab.git"
     mirror_dir.mkdir(parents=True)
-    fake_run = FakeRun(
+    _test_hooks.run = FakeRun(
         [
             ok(""),  # git cat-file -e (mirror already has sha)
             ok(""),  # git archive
@@ -299,10 +312,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
             ok(TEARDOWN_OK_MARKER + "\n"),  # teardown script exec
         ]
     )
-    _test_hooks.run = fake_run
-    tar_path = tmp_path / "archives" / f"live-run-{JOB_1[:8]}-{DEFAULT_SHA[:12]}.tar"
-    tar_path.parent.mkdir(parents=True)
-    tar_path.write_bytes(b"tar")
+    tar_path = _stage_fake_tar(tmp_path / "archives", JOB_1, DEFAULT_SHA)
 
     outcome = execute_live_run(
         mirrors_root=tmp_path / "mirrors",
@@ -322,7 +332,8 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     assert not tar_path.exists()
 
     # 2. Failed run (e.g. stand timeout / exit 124) STILL executes teardown_script.
-    fake_fail = FakeRun(
+    _stage_fake_tar(tmp_path / "archives", JOB_1, DEFAULT_SHA)
+    _test_hooks.run = FakeRun(
         [
             ok(""),  # git cat-file
             ok(""),  # git archive
@@ -330,10 +341,9 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
             ok(""),  # write run script
             failed(124, "timed out"),  # run script fails
             ok(""),  # write teardown script
-            ok(TEARDOWN_OK_MARKER + "\n"),  # teardown still runs and succeeds!
+            ok(TEARDOWN_OK_MARKER + "\n"),  # teardown still runs and succeeds
         ]
     )
-    _test_hooks.run = fake_fail
     failed_outcome = execute_live_run(
         mirrors_root=tmp_path / "mirrors",
         archives_root=tmp_path / "archives",
@@ -349,7 +359,34 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     assert failed_outcome["teardown_ok"] is True
     assert "teardown=verified" in failed_outcome["detail"]
 
-    # 3. Archive failure refuses before touching loki desktop.
+    # 3. Run exits 0 but teardown fails -> job fails and flags teardown=FAILED.
+    _stage_fake_tar(tmp_path / "archives", JOB_1, DEFAULT_SHA)
+    _test_hooks.run = FakeRun(
+        [
+            ok(""),  # git cat-file
+            ok(""),  # git archive
+            ok(""),  # scp
+            ok(""),  # write run script
+            ok(run_out),  # run script passes
+            ok(""),  # write teardown script
+            failed(1, "java pids still alive"),  # teardown fails
+        ]
+    )
+    bad_teardown = execute_live_run(
+        mirrors_root=tmp_path / "mirrors",
+        archives_root=tmp_path / "archives",
+        remote_url="https://github.com/wagner-austin/osrs-lab.git",
+        node=loki,
+        desktop=LOKI_DESKTOP,
+        job=job,
+        request=REQUEST,
+        sha=DEFAULT_SHA,
+    )
+    assert bad_teardown["status"] is ClosingStatus.FAILED
+    assert bad_teardown["teardown_ok"] is False
+    assert "teardown=FAILED" in bad_teardown["detail"]
+
+    # 4. Archive failure refuses before touching loki desktop (no local tar created).
     _test_hooks.run = FakeRun([ok(""), failed(1, "bad object")])
     refused_outcome = execute_live_run(
         mirrors_root=tmp_path / "mirrors",
@@ -384,7 +421,18 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
         == ()
     )
 
+    # Moved roll stops draining before claiming.
+    moved_roll = RollGuard(runs="a" * 40, rolled=lambda: "b" * 40)
+    assert (
+        drain_live_runs(
+            loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=moved_roll
+        )
+        == ()
+    )
+
     # Two queued jobs drain back-to-back in FIFO order without sleeping between them.
+    _stage_fake_tar(loaded.archives, JOB_1, DEFAULT_SHA)
+    _stage_fake_tar(loaded.archives, JOB_2, DEFAULT_SHA)
     endpoint = FakeQueue(
         [
             dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}),
@@ -419,16 +467,33 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
     ]
     assert claim_lanes == [DispatchLane.LIVE_RUN.value] * 3
 
-    # Unanswered claim stops drain gracefully rather than raising.
-    _test_hooks.http_post = FakeQueue([Unanswered("timeout")])
+    # Unanswered claim stops drain gracefully; malformed claim raises.
+    _test_hooks.http_post = FakeQueue([Unanswered()])
     assert (
         drain_live_runs(
             loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
         )
         == ()
     )
+    _test_hooks.http_post = FakeQueue(["not-json"])
+    with pytest.raises(AppError):
+        drain_live_runs(
+            loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
+        )
 
-    # Unknown project and missing source refuse cleanly.
+    # Missing sha raises QUEUE_ANSWER_MALFORMED; unknown project & missing source refuse cleanly.
+    no_sha = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed", sha=None)}))
+    with pytest.raises(AppError, match="missing liveRunRequest or sha"):
+        run_one_live_run(
+            loaded,
+            QUEUE_CREDENTIALS,
+            RUNNER_IDENTITY,
+            alias="loki",
+            node=loki,
+            desktop=LOKI_DESKTOP,
+            job=no_sha,
+        )
+
     job1 = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
     refuse_q = FakeQueue([dump_json_str({"job": _live_run_wire(JOB_1, "refused")})])
     _test_hooks.http_post = refuse_q
@@ -456,16 +521,69 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
     )
     assert refuse_src_q.arguments[0]["status"] == "refused"
 
-    # LiveRunWorker pokes once on loki and is a no-op on non-desktop nodes.
-    _test_hooks.http_post = FakeQueue([EMPTY])
-    with LiveRunWorker(
-        loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
-    ) as worker:
-        worker.poke()
-        worker.raise_failed()
+
+def test_live_run_worker_concurrency_one_and_failure_propagation(
+    tmp_path: pathlib.Path,
+) -> None:
+    loaded = _loaded(tmp_path)
+    loki = loaded.workspace["nodes"]["loki"]
+    plain = node(host="sedona", gpu=None, models=None)
+    roll = RollGuard(runs="a" * 40, rolled=lambda: "a" * 40)
+
+    # No-op worker on non-desktop nodes.
     with LiveRunWorker(
         loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="sedona", node=plain, roll=roll
     ) as noop:
         assert noop.busy() is False
         noop.poke()
         noop.raise_failed()
+
+    # Busy guard prevents overlapping drain passes when poked twice.
+    entered = threading.Event()
+    release = threading.Event()
+    calls: list[str] = []
+
+    inner = FakeQueue([EMPTY])
+
+    def blocking_post(
+        url: str,
+        *,
+        headers: dict[str, str],
+        body: bytes,
+        timeout_seconds: int,
+    ) -> McpHttpResponse:
+        calls.append("claim")
+        entered.set()
+        release.wait(timeout=5.0)
+        return inner(url, headers=headers, body=body, timeout_seconds=timeout_seconds)
+
+    _test_hooks.http_post = blocking_post
+    with LiveRunWorker(
+        loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
+    ) as worker:
+        worker.poke()
+        assert entered.wait(timeout=5.0)
+        assert worker.busy() is True
+        worker.poke()  # ignored while active
+        release.set()
+    assert calls == ["claim"]
+
+    # Unhandled worker exception surfaces via __exit__ / raise_failed, and does not mask body err.
+    _test_hooks.http_post = FakeQueue(["not-json"])
+    with (
+        pytest.raises(AppError),
+        LiveRunWorker(
+            loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
+        ) as failing,
+    ):
+        failing.poke()
+
+    _test_hooks.http_post = FakeQueue([EMPTY])
+    with (
+        pytest.raises(RuntimeError, match="body boom"),
+        LiveRunWorker(
+            loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
+        ) as body_err,
+    ):
+        body_err.poke()
+        raise RuntimeError("body boom")

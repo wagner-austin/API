@@ -186,10 +186,10 @@ def render_live_run_script(
         run_q = shlex.quote(request["run_file"])
         override_lines.extend(
             (
-                f'while IFS="=" read -r _k _v; do',
+                'while IFS="=" read -r _k _v; do',
                 '  [ -n "$_k" ] || continue',
                 '  export "$_k=$_v"',
-                f'done < <(make -s -C {tree_q}/quick-run settings RUN={run_q})',
+                f"done < <(make -s -C {tree_q}/quick-run settings RUN={run_q})",
             )
         )
     if request["character"] is not None:
@@ -247,13 +247,15 @@ def parse_live_run_summary(
         Structured :class:`LiveRunSummary` with a single-line ``detail`` string.
     """
     trace_match = _TRACE_RE.search(output)
-    trace_id = trace_match.group(1) if trace_match is not None else None
+    trace_id: str | None = f"{trace_match.group(1)}" if trace_match is not None else None
     obj_match = _OBJECTIVE_RE.search(output)
-    objective_ended = obj_match.group(1).strip() if obj_match is not None else None
+    objective_ended: str | None = (
+        f"{obj_match.group(1)}".strip() if obj_match is not None else None
+    )
     fail_match = _FAILURE_RE.search(output)
-    failure_path = fail_match.group(1) if fail_match is not None else None
+    failure_path: str | None = f"{fail_match.group(1)}" if fail_match is not None else None
     stages: dict[str, int] = {
-        match.group(1): int(match.group(2)) for match in _STAGE_RE.finditer(output)
+        f"{match.group(1)}": int(match.group(2)) for match in _STAGE_RE.finditer(output)
     }
     gate_ms = stages.get("gate")
     run_ms = stages.get("run")

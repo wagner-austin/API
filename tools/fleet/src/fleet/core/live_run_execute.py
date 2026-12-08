@@ -136,7 +136,7 @@ def execute_live_run(
     try:
         mirror = export.prepare_mirror(mirrors_root, remote=remote_url, sha=sha)
         _archive_commit(mirror, sha, local_tar)
-        remote.send_file(node["host"], local_tar, remote_tar)
+        remote.send_file(node["host"], local_tar, remote_tar, size_bytes=local_tar.stat().st_size)
     except AppError as refusal:
         return LiveRunOutcome(
             status=ClosingStatus.REFUSED,
