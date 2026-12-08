@@ -74,7 +74,6 @@ RECIPE_POETRY: Final[str] = "\tpoetry "
 RECIPE_VERBS: Final[frozenset[str]] = frozenset({"sync"})
 
 
-
 def _api_installs() -> dict[str, tuple[InstallStep, ...]]:
     """The install steps of every registered project in this repository.
 

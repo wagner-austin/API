@@ -499,9 +499,14 @@ class TestTheArchiveItKeeps:
         ]
 
         # More than five until tankpitbot.yml left with clients/TankpitBot on
-        # 2026-12-02 (MCPs board task 6eca3783), and five until navprobe.yml
-        # and grandma-pages.yml left on 2026-12-04 (MCPs board task e990a28b).
-        assert len(workflows) >= 3
+        # 2026-12-02 (MCPs board task 6eca3783), five until navprobe.yml and
+        # grandma-pages.yml left on 2026-12-04 (MCPs board task e990a28b), and
+        # three until covenant-ml.yml left with API's ML research on 2026-12-08
+        # (MCPs board task 067cc19d).
+        assert sorted(workflows) == [
+            ".github/workflows/packages.yml",
+            ".github/workflows/runner-reaper-proof.yml",
+        ]
 
     def test_it_keeps_the_build_files_every_makefile_reaches_for(
         self, names: frozenset[str]
@@ -528,16 +533,22 @@ class TestTheArchiveItKeeps:
 
         assert carried == []
 
-    def test_it_is_far_smaller_than_the_commit_it_came_from(self, scoped_tar: pathlib.Path) -> None:
-        """The measurement the whole row is about, re-taken on every run.
+    def test_with_nothing_declared_it_carries_every_tracked_file(
+        self, names: frozenset[str]
+    ) -> None:
+        """An empty declaration excludes nothing, so the archive is the commit.
 
-        Measured 2026-09-25 at f560de52: 216,826,747 bytes unscoped against
-        27,462,327 scoped, 87.3% off. Asserted as a ratio rather than as
-        those two numbers, because the repository grows and a pinned byte
-        count would fail for the wrong reason; what must not come back is
-        the ORDER OF MAGNITUDE.
+        Until 2026-12-08 this asserted the scoped archive was under a tenth
+        of the tracked bytes (measured 2026-09-25 at f560de52: 216,826,747
+        unscoped against 27,462,327 scoped), the saving the declared data
+        directories bought. They left with API's ML research (MCPs board task
+        067cc19d), so there is no saving left to measure, and the claim that
+        still holds is the opposite one: no tracked file is dropped. The
+        ceiling in :meth:`TestAgainstThisRepository.test_the_scoped_payload_stays_small`
+        is what stands against a heavy directory landing undeclared.
         """
-        scoped = scoped_tar.stat().st_size
-        tracked = sum(_tracked_sizes().values())
+        tracked = _tracked_sizes()
 
-        assert scoped < 0.1 * tracked
+        assert _declared() == ()
+        assert "tools/fleet/pyproject.toml" in tracked
+        assert sorted(set(tracked) - names) == []

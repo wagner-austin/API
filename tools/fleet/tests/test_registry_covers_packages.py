@@ -33,6 +33,7 @@ ROOT: Final = Path(__file__).resolve().parents[3]
 #: This repository as the registry names it.
 API_REMOTE: Final = "https://github.com/wagner-austin/API.git"
 
+
 def _package_parents() -> list[str]:
     """The directories the repository keeps its packages in, one level deep.
 
@@ -50,6 +51,7 @@ def _package_parents() -> list[str]:
     )
     roots = require_list(declaration, "nestedRoots")
     return [require_str({"root": root}, "root") for root in roots]
+
 
 #: A Makefile's check target.
 CHECK_TARGET: Final = re.compile(r"^check:", re.MULTILINE)
