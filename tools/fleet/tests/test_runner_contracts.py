@@ -329,7 +329,6 @@ class TestRunnerSpec:
         assert {repo: per_repo.count(repo) for repo in per_repo} == {
             "wagner-austin/API": 1,
             "wagner-austin/MCPs": 1,
-            "wagner-austin/corvis-stick": 1,
         }
         assert [host["name"] for host in spec["hosts"]] == ["lavender", "sedona"]
         assert {label for install in lavender["installs"] for label in install["labels"]} == {

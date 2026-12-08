@@ -22,13 +22,6 @@
           "service": "actions.runner.wagner-austin-MCPs.lavender.service",
           "workdir": "/home/gharunner/actions-runner-mcps-1/_work",
           "labels": ["lavender", "mcps-fleet-ci"]
-        },
-        {
-          "repo": "wagner-austin/corvis-stick",
-          "runner_name": "lavender",
-          "service": "actions.runner.wagner-austin-corvis-stick.lavender.service",
-          "workdir": "/home/gharunner/actions-runner-corvis-stick-1/_work",
-          "labels": ["lavender"]
         }
       ],
       "assets": [
