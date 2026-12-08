@@ -11,31 +11,26 @@ belonging to the repo a closure names, and never borrows another repo's bar. A
 repo without one is reviewed against nothing and the verdict says so. This file
 exists because API had no rubric, so every audit of API work returned
 `standards: not reviewed` — permanently, for the repo holding the cluster
-tooling, Model-Trainer, ClearGBM and every client bot.
+tooling and the fleet stack. Its services, client bots and ML research were
+archived, the last of them on 2026-12-08 at the tag
+`archive/2026-12-08-ml-research`.
 
 ## Scope, stated first because it is uneven
 
-48 packages under `clients/`, `libs/`, `services/` and `tools/` each ship the
-full harness. **`amex_1st_place/`, `docs/`, `wiki/` and `scripts/` do not** —
-no `Makefile`, no guard, no coverage gate. A diff in those four is reviewed
-against this file's judgment section alone, and nothing mechanical is implied
-about it. Do not read a clean review of that code as a checked one.
-
-**And the harness is Python-shaped while the repo is not.** Everything in the
-next section describes Python. `libs/cleargbm_rs` is a Rust crate — its
-`[tool.coverage.run] source` is `["scripts"]` alone, which is correct rather
-than a carve-out, because its `src/` is `.rs` and the crate carries its own
-Rust coverage beside it (`RustCoverageRule`, `RustTestRule`,
-`RustExplicitMatchRule` and `RustProptestRule` are what hold that half). A rubric
-that said "100% branches" without saying "Python packages" would be the
-vacuous-green shape one level up: it would read as covering surfaces it never
-measured. That distinction is `opus-corpus-docmode-0901`'s, sent 2026-09-07
-while this file was being written.
+Every Python package under `libs/` and `tools/` ships the full harness: 12 on
+2026-12-08, each directory holding a `pyproject.toml` (count them rather than
+trust this number). **`tools/fleet-execution/`,
+`tools/fleet-execution-runners/`, `tools/maketools-execution/`, `docs/`,
+`wiki/` and `scripts/` do not** — no package guard and no coverage gate of
+their own; the three execution suites run fleet and maketools code against
+real processes. A diff in those is reviewed against this file's judgment
+section alone, and nothing mechanical is implied about it. Do not read a clean
+review of that code as a checked one.
 
 ## What this is NOT
 
 It is not a second linter, and in this repo that is not a hedge — it is a
-measurement. Every one of the 48 packages runs, at `make check`:
+measurement. Every one of those packages runs, at `make check`:
 
 - **`python -m scripts.guard`**: every rule class
   `libs/monorepo_guards/src/monorepo_guards/orchestrator.py` registers in
@@ -52,15 +47,15 @@ measurement. Every one of the 48 packages runs, at `make check`:
   `typing.Any`, `typing.cast` and `typing.TypeAlias` banned outright at the
   import.
 - **pytest with coverage at `fail_under = 100`**, branch coverage on, over
-  `src` and `scripts` (47 of 48; `libs/cleargbm_rs` is `scripts` alone for the
-  reason above). **And there are no carve-outs**: measured 2026-09-07, zero
+  `src` and `scripts` (11 of 12; `tools/hpc-wake` has no `src` and covers
+  `scripts` alone). **And there are no carve-outs**: measured 2026-09-07, zero
   `exclude_lines` and zero non-empty `omit` anywhere in first-party code, so
   the 100% is over everything rather than over what was left after exclusions.
   That is worth knowing before you read a coverage number here as soft.
 
 **So do not re-report what that already refuses.** A finding of "uses `Any`",
 "mocks a dependency", "weak assertion", "missing `__all__` entry", "file over
-the size ceiling" in one of the 48 is almost certainly a misreading of the
+the size ceiling" in one of those packages is almost certainly a misreading of the
 diff — those cannot merge. A review whose findings are all mechanical is noise
 wearing the shape of rigour.
 
@@ -212,8 +207,7 @@ rule by reading the diff.
 - **Properties beside examples.** Every encode and decode pair has a
   round-trip property test over generated inputs, with the strategy built
   once in a shared testing module; other invariants a diff adds get one too.
-  Examples stay for named edge cases. The Rust half already holds this
-  (`RustProptestRule`); the Python half's guard is board task 4b2348e2's,
+  Examples stay for named edge cases. The guard is board task 4b2348e2's,
   starting in MCPs' shared library and filed onward from there.
 - **A wrong test is claimed, never weakened.** A diff that deletes a test,
   loosens an assertion or adds a skip names an upheld test claim, judged on
@@ -228,8 +222,8 @@ rule by reading the diff.
 
 ## The harness a package must SHIP
 
-The section above is a description of the 48, not permission for the 49th to
-skip it. A new package **grows one**, modelled on the nearest sibling that
+The section above is a description of the packages here, not permission for
+the next one to skip it. A new package **grows one**, modelled on the nearest sibling that
 works — otherwise it is compliant by having nothing to check it, which is the
 vacuous-green failure this file warns about two sections down.
 
@@ -283,7 +277,7 @@ green and correctly so.
 - **Can a number be traced to the job that produced it?** This monorepo's
   output is measurements someone will compare. `platform_core.run_record.RunRecord`
   is the one record shape and `platform_core.comparability` decides whether two
-  results may be subtracted — `covenant_ml` carried its own until 2026-08-29,
+  results may be subtracted — the archived `covenant_ml` carried its own until 2026-08-29,
   which is exactly why nothing could read its numbers beside another
   experiment's. A second record shape is a finding. So is a run that emits a
   number no fingerprint explains. `docs/RESEARCH.md` is the enforced index
