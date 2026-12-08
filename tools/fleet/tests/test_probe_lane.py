@@ -220,8 +220,9 @@ def test_build_scripts_render_probe_target_and_filter_across_all_modes() -> None
         make_target="probe",
         test_filter=test_filter,
     )
+    phase_end = "printf 'fleet-phase %s ended %s after %s s, exit %s\\n' 'probe'"
     assert f"make probe TESTS={test_filter}" in plain_script
-    assert "fleet-phase probe ended" in plain_script
+    assert phase_end in plain_script
 
     docker_script = dialect.build_script(
         target=target,
@@ -239,7 +240,7 @@ def test_build_scripts_render_probe_target_and_filter_across_all_modes() -> None
         test_filter=test_filter,
     )
     assert f"make probe TESTS={test_filter}" in docker_script
-    assert "fleet-phase probe ended" in docker_script
+    assert phase_end in docker_script
 
 
 def test_admit_refuses_undeclared_or_invalid_probe_and_accepts_valid_probe(
