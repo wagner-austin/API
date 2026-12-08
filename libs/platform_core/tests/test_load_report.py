@@ -89,8 +89,9 @@ def test_report_registers_the_identity_then_posts_on_the_task(
     assert [headers["x-api-key"] for headers in post.headers] == ["internal-key"] * 2
     checkin, note = (sent_arguments(body) for body in post.bodies)
     identity = report_identity(TASK, family)
+    # MCPs board task 70155f6b: the reserved room for standing services.
     assert checkin == {
-        "room": "main",
+        "room": "events",
         "kind": "checkin",
         "harness": harness,
         "body": f"{identity['agent']} checking in: {purpose}",
@@ -99,7 +100,7 @@ def test_report_registers_the_identity_then_posts_on_the_task(
         "cwd": identity["cwd"],
     }
     assert note == {
-        "room": "main",
+        "room": "events",
         "taskId": TASK,
         "kind": "note",
         "body": "LOAD-REPORT body",
