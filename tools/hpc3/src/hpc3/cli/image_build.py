@@ -1,9 +1,9 @@
 """CLI: submit a rendered image build, and record it.
 
 Usage:
-    hpc3-image-build --config runs/hpc3.json --project abl \\
-        --name image-v22 --image-dir /pub/wagnera3/images/v22 \\
-        --image-name abl.sif
+    hpc3-image-build --config runs/hpc3-turkic-lstm.json --project turkic-lstm \\
+        --name image-v3 --image-dir /pub/wagnera3/images/turkic-lstm-v3 \\
+        --image-name turkic-lstm.sif
 
 The last step of :doc:`adopting an image <../README>`, and until 2026-08-28 it
 was not a step of this package at all -- the README told you to run

@@ -8,18 +8,13 @@ source_paths:
   - "src/hpc3/core/sbatch.py"
   - "src/hpc3/contracts/image.py"
   - "tests/test_image_mount_shell.py"
-  - "artifacts/wrds-declared-mounts-20261102/evidence.json"
-  - "artifacts/wrds-bind-grammar-20261102/evidence.json"
-  - "artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json"
 source_git_blobs:
   "src/hpc3/core/image_exec.py": "c0f72eb78ffa1249572704fc924a97ed1a016ba8"
   "src/hpc3/core/sbatch.py": "bf884f896e0eaaeafd595a034030368467f04026"
   "src/hpc3/contracts/image.py": "f17e30ab2167882931acf763a17b94da0011256d"
   "tests/test_image_mount_shell.py": "345bd899563c0f7be1c833e3ecb1cbc24e1aee91"
-  "artifacts/wrds-declared-mounts-20261102/evidence.json": "85aa658a3d949e054048fa129d41a541d16f3281"
-  "artifacts/wrds-bind-grammar-20261102/evidence.json": "679ad2362481c412d5a69a03f02ac291bd800231"
-  "artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json": "fe2f9f8774c053a9e07826ace70b9187ae9b0ef0"
 provenance:
+  - "artifacts/wrds-declared-mounts-20261102/evidence.json (blob 85aa658a3d949e054048fa129d41a541d16f3281), artifacts/wrds-bind-grammar-20261102/evidence.json (blob 679ad2362481c412d5a69a03f02ac291bd800231) and artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json (blob fe2f9f8774c053a9e07826ace70b9187ae9b0ef0), read at API tag archive/2026-12-08-ml-research since the ML research archive deleted tools/hpc3/artifacts (MCPs board task 067cc19d)"
   - "Board task 0a0e5913-7be2-4be5-8225-2833d21981f8; controller source abb117967be4f07194c748c9ad1d3e9eb6d3e676."
   - "API libs/covenant_ml/src/covenant_ml/markets/research_cluster.py, outside this wiki workspaceRoot: required operator binds copied into validation and final recipes."
 fact_checked: 2026-11-02

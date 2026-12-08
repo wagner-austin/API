@@ -187,17 +187,17 @@ class TestJobIsSelfDescribing:
     def test_the_comment_tracks_a_multi_gpu_request(self) -> None:
         assert "gpu=A100x4" in job_comment(spec(gpu=gpus("A100", 4)))
 
-    def test_the_payload_can_read_its_own_label(self) -> None:
-        """A sweep member writing output needs to name it something.
-
-        The label is exported because a payload reads it -- covenant-radar's
-        optimizer names its history and result files per job from it. The
-        project name was exported beside it and read by nothing, so it is
-        gone; the label carries the project as its own first segment anyway.
+    def test_no_label_or_project_is_exported_for_a_payload_nobody_runs(self) -> None:
+        """The label was exported while a payload read it: covenant-radar's
+        optimizer named its history and result files per job from it, and
+        it left with API's ML research archive (MCPs board task 067cc19d).
+        The project name was exported beside it and read by nothing, so it
+        went first. The label still names the job and its logs.
         """
         script = _render(spec())
-        assert 'export HPC3_JOB_NAME="abl.arm-b-42"' in script
+        assert "HPC3_JOB_NAME" not in script
         assert "HPC3_PROJECT" not in script
+        assert "#SBATCH -J abl.arm-b-42" in script
 
     def test_two_projects_cannot_produce_the_same_label(self) -> None:
         mine = _render(spec())

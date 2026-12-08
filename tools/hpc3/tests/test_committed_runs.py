@@ -8,9 +8,13 @@ specifically as "the declarative record" of work that ran. A declarative
 record that no longer decodes is worse than an unparseable example, because
 nobody copies it -- they cite it.
 
-WHAT THIS COVERS THAT NOTHING DID. Three workspace documents are committed --
-``hpc3.json``, ``hpc3-mi.json`` and ``hpc3-floor.json`` -- one per project,
-each with its own budget. A run document names a project and only the
+WHAT THIS COVERS THAT NOTHING DID. Three workspace documents were committed
+when this was written -- ``hpc3.json``, ``hpc3-mi.json`` and
+``hpc3-floor.json`` -- one per project, each with its own budget; since API's
+ML research archive on 2026-12-08 (MCPs board task 067cc19d) the two are
+``hpc3-coax-drone.json`` and ``hpc3-turkic-lstm.json``, and the archived
+workspaces and their run documents are read at the tag
+``archive/2026-12-08-ml-research``. A run document names a project and only the
 workspace declaring that project can resolve it, so "does this record still
 decode" was a question no test asked and no single ``--config`` could answer.
 Resolving each document against the workspace that declares its project is
@@ -48,7 +52,7 @@ from hpc3.contracts.sweep import expand_sweep
 from hpc3.contracts.workspace import Workspace, decode_workspace
 from hpc3.core.index_sections import projects_without_section
 from hpc3.core.inputs import declared_inputs
-from hpc3.core.registry import ORIGINAL_WORKSPACE, workspace_filename
+from hpc3.core.registry import workspace_filename
 from tests._committed_tree import documents, submissions
 
 _RUNS = pathlib.Path(__file__).parent.parent / "runs"
@@ -151,16 +155,15 @@ def _expected_projects_for(filename: str, declared: list[str]) -> list[str]:
         declared: What the document actually declares, sorted.
 
     Returns:
-        ``cleargbm`` for the original workspace, which predates the
-        convention; otherwise every declared project whose
+        Every declared project whose
         :func:`~hpc3.core.registry.workspace_filename` is this filename. A
         list compared against ``declared`` directly, so a document declaring
         TWO projects, or one its name does not name, fails the comparison.
         Stated through the function ``hpc3-register`` names documents with,
         so the command and this check cannot disagree about the convention.
+        The original ``hpc3.json``, which declared ``cleargbm`` and was the
+        one exception, left with API's ML research archive.
     """
-    if filename == ORIGINAL_WORKSPACE:
-        return ["cleargbm"]
     return [project for project in declared if workspace_filename(project) == filename]
 
 
@@ -196,10 +199,9 @@ class TestTheCommittedWorkspaces:
     def test_each_workspace_declares_exactly_the_project_its_filename_names(self) -> None:
         """``hpc3-<project>.json`` declares ``<project>``, and nothing else.
 
-        ``hpc3.json`` is the original workspace and predates the convention;
-        it declares ``cleargbm``. Naming that one exception is what lets the
-        rule be a rule instead of a list -- and it is checked here rather
-        than assumed, so the day it stops being true this fails.
+        ``hpc3.json``, the original workspace, predated the convention and
+        declared ``cleargbm``; it was the one exception until it left with
+        API's ML research archive on 2026-12-08, and now there is none.
         """
         wrong = {
             filename: sorted(workspace["projects"])
@@ -211,8 +213,12 @@ class TestTheCommittedWorkspaces:
         assert wrong == {}
 
     def test_the_registry_is_not_empty(self) -> None:
-        """A derived rule passes vacuously over nothing; this says it did not."""
-        assert len(_by_project()) >= 6
+        """A derived rule passes vacuously over nothing; this says it did not.
+
+        Eight projects until API's ML research archive took mi, mi-cu128,
+        cartridge-qa, floor, cleargbm and code-style (MCPs board task
+        067cc19d)."""
+        assert sorted(_by_project()) == ["coax-drone", "turkic-lstm"]
 
     def test_every_workspace_resolves_its_ledger_to_the_same_file(self) -> None:
         """The forks diverge on budget but converge on the ledger, which is
@@ -381,19 +387,16 @@ class TestEveryCommittedSubmissionResolves:
 
         What the contract requires is that the key is PRESENT on every
         member, which ``decode_sweep_member`` enforces at resolution, and that
-        a stated path is a real cluster path rather than a placeholder. Which
-        members state one is decided per project, and the two postures that
-        exist are pinned here BY PROJECT so the reason travels with the rule:
-        cleargbm's optimisation members write nothing of their own, and every
-        other project's members name the record or checkpoint they produce.
+        a stated path is a real cluster path rather than a placeholder.
+        cleargbm's optimisation members, which wrote nothing of their own and
+        stated null, were the one other posture until they left with API's
+        ML research archive (MCPs board task 067cc19d); every member still
+        committed names the record or checkpoint it produces.
         """
         by_project = _sweep_member_artifacts()
 
-        assert "cleargbm" in by_project
-        assert set(by_project["cleargbm"]) == {None}
+        assert sorted(by_project) == ["coax-drone", "turkic-lstm"]
         for project, artifacts in by_project.items():
-            if project == "cleargbm":
-                continue
             unstated = [a for a in artifacts if not isinstance(a, str) or not a.startswith("/pub/")]
             assert unstated == [], f"{project}: a member names no cluster path"
 
@@ -404,8 +407,8 @@ class TestTheInputCheckHasASubject:
     ``require_inputs_present`` refuses a run whose declared inputs are not on
     the cluster. It is silent when a command declares nothing -- correctly,
     since most do -- which means the whole check goes vacuously green the
-    moment the extractor stops recognising a flag. Rename ``--payload`` to
-    ``--payload-file`` and every code-style run declares nothing, every
+    moment the extractor stops recognising a flag. Rename ``-xf`` handling
+    away and every coax-drone sweep member declares nothing, every
     submission passes, and the gap that killed job 55806418 is back with the
     guard still reporting success.
 
@@ -494,8 +497,15 @@ class TestTheInputCheckHasASubject:
         declaring = [name for name, command in _submitted_commands() if declared_inputs(command)]
 
         assert len(declaring) >= 20
-        assert "code-style-run-train-v2.json" in declaring
-        assert "code-style-run-gen-v2-base.json" in declaring
+        # The two code-style runs named here left with API's ML research
+        # archive (MCPs board task 067cc19d); a mutation member and a
+        # challenge-uncertainty member, measured declaring on 2026-12-08 among
+        # 352 coax-drone members, stand for the other two sweep kinds.
+        assert "coax-drone-mutation-4042cae.json:mutation-4042cae-rotor_head" in declaring
+        assert (
+            "coax-drone-challenge-uncertainty-f4fd724.json:challenge-uncertainty-f4fd724-shard0of8"
+            in declaring
+        )
         # A sweep member that reads its payload with tar -xf (board task e4585b04).
         assert "coax-drone-uncertainty-893459e.json:uncertainty-893459e-shard0of8" in declaring
 

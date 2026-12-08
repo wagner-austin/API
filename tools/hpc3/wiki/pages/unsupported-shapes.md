@@ -12,8 +12,6 @@ source_paths:
   - "tests/test_examples.py"
   - "examples/hpc3.json"
   - "examples/chain-sirius-zodiac.json"
-  - "runs/hpc3.json"
-  - "specs/cleargbm-image.json"
   - "README.md"
 source_git_blobs:
   "src/hpc3/contracts/job.py": "9defe2ae9f5f195b2f7d466765669df7ff1977c5"
@@ -24,9 +22,9 @@ source_git_blobs:
   "tests/test_examples.py": "7cd49fb8222df061c8f53569df461f4c58d2cd9c"
   "examples/hpc3.json": "f1b8d95c8b811cac36df023c0b4a2d4836dea4ab"
   "examples/chain-sirius-zodiac.json": "c9b083c7e23b7ec7cd860374eb56c638121061d7"
-  "runs/hpc3.json": "6265d6ba9ad76de416cc1aa914abf65253b72ceb"
-  "specs/cleargbm-image.json": "1642ceb6ccb6cacf6b997f3be03611dae7d9708c"
   "README.md": "6d14fcebcfb6a6eb102b927d5855953bcbb192b2"
+provenance:
+  - "runs/hpc3.json, blob 6265d6ba9ad76de416cc1aa914abf65253b72ceb, and specs/cleargbm-image.json, blob 1642ceb6ccb6cacf6b997f3be03611dae7d9708c, read at API tag archive/2026-12-08-ml-research since the ML research archive deleted them (MCPs board task 067cc19d)"
 fact_checked: 2026-11-04
 confidence: high
 ---

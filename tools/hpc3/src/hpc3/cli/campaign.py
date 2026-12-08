@@ -1,7 +1,7 @@
 """CLI: submit whatever a set of runs is still missing, and nothing else.
 
 Usage:
-    hpc3-campaign --config runs/hpc3.json --run runs/sweep-turkic-bases.json
+    hpc3-campaign --config runs/hpc3-turkic-lstm.json --run runs/sweep-turkic-bases.json
 
 Takes the SWEEP DOCUMENT THAT ALREADY EXISTS. A campaign is not a new shape to
 learn; it is the same seven members, run again, with the difference that it

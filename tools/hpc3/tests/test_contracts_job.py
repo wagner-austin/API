@@ -396,8 +396,8 @@ class TestRulePreemptibleRunsMustBeProtected:
         """THE BYPASS THIS CLOSES, AT THE LENGTH THAT WALKED THROUGH IT.
 
         On 2026-09-10 a 600-minute question-set benchmark was admitted to
-        ``free-gpu`` and submitted, because ``hpc3-mi.json`` declares
-        ``deterministic: true`` for the whole project: ``survives_eviction``
+        ``free-gpu`` and submitted, because ``hpc3-mi.json`` (archived on
+        2026-12-08) declared ``deterministic: true`` for the whole project: ``survives_eviction``
         was true and the rule returned before it could refuse. Nothing was
         wrong with the code -- the escape had no ceiling, so 61 minutes and
         6100 minutes took the identical branch.

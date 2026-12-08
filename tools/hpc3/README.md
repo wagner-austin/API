@@ -234,7 +234,7 @@ records when data were acquired, not when every historical value became known.
 ### Verify a benchmark replay
 
 ```bash
-python -m hpc3.cli.execution_report --config runs/hpc3.json \
+python -m hpc3.cli.execution_report --config runs/hpc3-coax-drone.json \
   --job FIRST_JOB --repeat SECOND_JOB --checksums /private/inputs/checksums.txt \
   --report-task FULL_TASK_UUID
 ```
@@ -265,7 +265,7 @@ for the operator-owned trial/cluster configuration and lifecycle commands.
 single-attempt verification use:
 
 ```bash
-python -m hpc3.cli.execution_inspect --config runs/hpc3.json \
+python -m hpc3.cli.execution_inspect --config runs/hpc3-coax-drone.json \
   --attempt POLICY_SHA256:ATTEMPT_NUMBER --checksums /private/attempt/checksums.txt \
   --artifact /exact/frozen/output/result.json \
   --report-task FULL_TASK_UUID
@@ -386,7 +386,7 @@ Grid Engine receipts remain distinct from the Slurm job ledger.
 
 ### HPC3 research runs
 
-Private evaluator grants use `hpc3-private-stage --config runs/hpc3.json
+Private evaluator grants use `hpc3-private-stage --config runs/hpc3-coax-drone.json
 --manifest delivery.json`, with concatenated file bytes supplied on binary stdin
 in manifest order. It reuses the staging manifest and SSH route, limits input to
 one MiB, requires an existing `0700` parent, creates the destination exclusively,
@@ -406,14 +406,14 @@ runs/
 ```
 
 ```bash
-hpc3-preflight --config runs/hpc3.json --run runs/arm-b.json   # would it start?
-hpc3-submit    --config runs/hpc3.json --run runs/arm-b.json   # start it
-hpc3-watch     --config runs/hpc3.json --job 55519937          # what is it doing, what did it cost
-hpc3-watch     --config runs/hpc3.json --job 1,2,3 --until-done 1   # follow to terminal, emitting state changes
-hpc3-triage    --config runs/hpc3.json                         # is anything wrong that looks fine?
-hpc3-chain     --config runs/hpc3.json --run runs/pipeline.json # stages, each after the last
-hpc3-trace     --config runs/hpc3.json --match 07ab4976…       # which job trained this?
-hpc3-cancel    --config runs/hpc3.json --job 55519937          # stop it, and say what actually stopped
+hpc3-preflight --config runs/hpc3-coax-drone.json --run runs/arm-b.json   # would it start?
+hpc3-submit    --config runs/hpc3-coax-drone.json --run runs/arm-b.json   # start it
+hpc3-watch     --config runs/hpc3-coax-drone.json --job 55519937          # what is it doing, what did it cost
+hpc3-watch     --config runs/hpc3-coax-drone.json --job 1,2,3 --until-done 1   # follow to terminal, emitting state changes
+hpc3-triage    --config runs/hpc3-coax-drone.json                         # is anything wrong that looks fine?
+hpc3-chain     --config runs/hpc3-coax-drone.json --run runs/pipeline.json # stages, each after the last
+hpc3-trace     --config runs/hpc3-coax-drone.json --match 07ab4976…       # which job trained this?
+hpc3-cancel    --config runs/hpc3-coax-drone.json --job 55519937          # stop it, and say what actually stopped
 ```
 
 Every submitting command (`hpc3-submit`, `hpc3-sweep`, `hpc3-chain`,
@@ -432,8 +432,8 @@ Working examples of the documents are in [`examples/`](examples/).
 every command above assumes an environment to run in and a new project has none:
 
 ```bash
-hpc3-bootstrap --config runs/hpc3.json --project newcomer     --env-path /pub/wagnera3/envs/newcomer --python 3.11   # the first environment
-hpc3-image-capture --config runs/hpc3.json --project newcomer     --env-path /pub/wagnera3/envs/newcomer … --out specs/newcomer-image.json
+hpc3-bootstrap --config runs/hpc3-coax-drone.json --project newcomer     --env-path /pub/wagnera3/envs/newcomer --python 3.11   # the first environment
+hpc3-image-capture --config runs/hpc3-coax-drone.json --project newcomer     --env-path /pub/wagnera3/envs/newcomer … --out specs/newcomer-image.json
 ```
 
 `--python 3.11` does NOT come from `module load python`: the cluster's python

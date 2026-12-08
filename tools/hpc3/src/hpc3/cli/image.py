@@ -1,9 +1,10 @@
 """CLI: render an image spec into the files a build consumes.
 
 Usage:
-    hpc3-image --spec specs/abl-image.json \\
-        --out-dir runs/abl-build-v23 --image-name abl.sif \\
-        --project mi --name image-v23 --image-dir /pub/wagnera3/images/v23
+    hpc3-image --spec specs/turkic-lstm-image.json \\
+        --out-dir runs/turkic-lstm-build-v3 --image-name turkic-lstm.sif \\
+        --project turkic-lstm --name image-v3 \\
+        --image-dir /pub/wagnera3/images/turkic-lstm-v3
 
 THE JOB NAME IS DERIVED, NOT ACCEPTED. It used to be a free-text
 ``--job-name``, and a build rendered on 2026-08-28 carried

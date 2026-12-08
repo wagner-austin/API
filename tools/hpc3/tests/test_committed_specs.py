@@ -30,6 +30,13 @@ rather than failed, and that is a fact rather than an exemption:
 check and asserting about it would be asserting about a tree this test cannot
 see. What stops that from becoming a hole is the count assertion below --
 a rule that silently scans nothing passes forever.
+
+``model_trainer`` and the abl, cleargbm and cleargbm-paired specs that cited
+it left with API's ML research archive on 2026-12-08 (MCPs board task
+067cc19d; tag ``archive/2026-12-08-ml-research``). What this repository still
+provides to an image is ``platform_core``, which ``turkic-lstm-image.json``
+installs as a wheel and asserts by two symbols, so those two are the subject
+now, and the controls below are built on modules that exist.
 """
 
 from __future__ import annotations
@@ -46,7 +53,12 @@ from platform_core.json_utils import (
     require_str,
 )
 
-from hpc3.contracts.image_spec import ImageSpec, SymbolCheck, decode_image_spec
+from hpc3.contracts.image_spec import (
+    ImageSpec,
+    SymbolCheck,
+    decode_image_spec,
+    encode_image_spec,
+)
 
 _SPECS = pathlib.Path(__file__).parent.parent / "specs"
 
@@ -121,10 +133,10 @@ def _bound_by(node: ast.stmt) -> set[str]:
 def _top_level_names(path: pathlib.Path) -> set[str]:
     """Read the names a module defines at its top level.
 
-    Parsed rather than imported. Importing ``model_trainer.core.services``
-    pulls torch into the test process to answer a question about a name, and
-    a spec is checked most usefully in an environment that does not have the
-    image's dependencies at all.
+    Parsed rather than imported. Importing a payload module can pull torch
+    into the test process to answer a question about a name, and a spec is
+    checked most usefully in an environment that does not have the image's
+    dependencies at all.
 
     Args:
         path: The module's file.
@@ -144,9 +156,9 @@ def _wheel_packages() -> dict[str, set[str]]:
 
     Derived from every ``pyproject.toml``, because a wheel's FILENAME carries
     the distribution name and a spec's symbols carry package names, and the
-    two are related by a declaration nobody should retype.
-    ``model-trainer-server`` ships ``model_trainer``; nothing about either
-    name predicts the other, which is exactly why this cannot be a
+    two are related by a declaration nobody should retype. The archived
+    ``model-trainer-server`` shipped ``model_trainer``; nothing about either
+    name predicted the other, which is exactly why this cannot be a
     convention.
 
     Read through ``config_test_hooks.tomllib_loads`` rather than by importing
@@ -186,8 +198,8 @@ def _specs() -> list[tuple[str, ImageSpec]]:
     A spec is identified by carrying ``base_image``, which is the first field
     :func:`decode_image_spec` requires. That predicate is a SHAPE rather than
     a filename, for the reason :mod:`tests.test_committed_runs` gives for its
-    own: ``specs/`` also holds ``retired-envs-abl.json``, a record of an
-    environment that no longer exists, and it falls out of scope by being a
+    own: a document in ``specs/`` that is not a spec (``retired-envs-abl.json``
+    was one until the ML research archive) falls out of scope by being a
     different document rather than by being written into an exemption list
     somebody has to maintain.
 
@@ -257,13 +269,29 @@ class TestEverySpecDecodes:
     """A spec that cannot be read builds nothing, and says so only when run."""
 
     def test_there_are_specs_to_check(self) -> None:
-        # A rule that silently scans nothing passes forever.
-        assert len(_specs()) >= 5
+        # A rule that silently scans nothing passes forever. Two since the ML
+        # research archive took abl, abl-cu128, cleargbm and cleargbm-paired
+        # (MCPs board task 067cc19d).
+        assert [filename for filename, _ in _specs()] == [
+            "coax-drone-image.json",
+            "turkic-lstm-image.json",
+        ]
 
-    def test_every_committed_spec_decodes(self) -> None:
-        # Decoding IS the assertion: _specs() raises rather than returning a
-        # spec it could not read.
-        assert [filename for filename, _ in _specs()] != []
+    def test_every_committed_spec_round_trips_byte_for_byte(self) -> None:
+        """Decoding IS half the assertion: _specs() raises rather than
+        returning a spec it could not read. The other half is that the
+        contract writes back exactly what is committed, so a field the
+        decoder drops or renames fails here rather than in a rebuilt image.
+        This held only abl-image.json until the ML research archive; it now
+        holds every spec."""
+        for path in sorted(_SPECS.glob("*.json")):
+            raw = load_json_str(path.read_text(encoding="utf-8"))
+            assert encode_image_spec(decode_image_spec(raw)) == raw, path.name
+
+    def test_every_environment_survives_the_cluster_bind_mounts(self) -> None:
+        # An environment under a bind-mounted host root is hidden inside the
+        # container, so every image keeps its own prefix.
+        assert {spec["env_prefix"] for _, spec in _specs()} == {"/opt/env"}
 
 
 class TestEverySymbolAnImageAssertsStillExists:
@@ -274,18 +302,25 @@ class TestEverySymbolAnImageAssertsStillExists:
         modules = _module_files()
 
         assert "platform_core.json_utils" in modules
-        assert "model_trainer.cli.continuations" in modules
+        assert "monorepo_guards.orchestrator" in modules
 
-    def test_some_declared_symbols_are_checkable(self) -> None:
-        # `turkic-lstm` lives outside this repository, so its symbols are
-        # legitimately unreachable. This pins that the OTHERS are reached.
-        assert len(_checkable(_module_files())) >= 40
+    def test_the_platform_core_symbols_are_checkable(self) -> None:
+        # char_lstm and coax_drone_cad live outside this repository, so their
+        # symbols are legitimately unreachable. This pins that the ones this
+        # repository provides are reached, by name.
+        assert [
+            (filename, symbol["module"], symbol["attribute"])
+            for filename, symbol in _checkable(_module_files())
+        ] == [
+            ("turkic-lstm-image.json", "platform_core.comparability", "cpu_run_fingerprint"),
+            ("turkic-lstm-image.json", "platform_core.run_record", "run_record"),
+        ]
 
     def test_every_first_party_wheel_is_asserted_by_at_least_one_symbol(self) -> None:
         """A wheel nothing names cannot be caught being stale.
 
-        This is the property the hand-transcribed list in
-        :mod:`tests.test_committed_image_spec` was standing in for, and it is
+        This is the property the hand-transcribed list in the abl spec's own
+        test (archived with it on 2026-12-08) was standing in for, and it is
         the reason that list said "a required symbol only detects a stale
         wheel if it names something the new code introduced". Stated as an
         invariant it can be derived; stated as a list of forty-six pairs it
@@ -308,8 +343,8 @@ class TestEverySymbolAnImageAssertsStillExists:
         # Without this, the assertion above passes by mapping nothing.
         packages = _wheel_packages()
 
-        assert packages["model_trainer_server"] == {"model_trainer"}
         assert packages["platform_core"] == {"platform_core"}
+        assert packages["monorepo_guards"] == {"monorepo_guards"}
 
     def test_every_declared_symbol_still_resolves(self) -> None:
         modules = _module_files()
@@ -317,31 +352,22 @@ class TestEverySymbolAnImageAssertsStillExists:
         assert unresolved(_checkable(modules), modules) == []
 
     def test_a_module_that_no_longer_exists_is_caught(self) -> None:
-        # The negative control for the module half.
+        # The negative control for the module half, on a module the ML
+        # research archive removed: abl-image.json asserted it until then.
         modules = _module_files()
-        moved = SymbolCheck(module="model_trainer.cli.gone_away", attribute="anything")
+        gone = SymbolCheck(module="platform_core.continuation_task", attribute="build_prompts")
 
-        assert unresolved([("synthetic.json", moved)], modules) == [
-            "synthetic.json: model_trainer.cli.gone_away:anything"
+        assert unresolved([("synthetic.json", gone)], modules) == [
+            "synthetic.json: platform_core.continuation_task:build_prompts"
         ]
 
-    def test_an_attribute_that_moved_out_of_a_surviving_module_is_caught(self) -> None:
-        # The case that actually happened, as a control rather than a story:
-        # `_test_hooks` still exists and `probed_shapes_hook` is no longer in
-        # it, so a module-only check would pass on a spec already broken.
+    def test_an_attribute_removed_from_a_surviving_module_is_caught(self) -> None:
+        # The attribute half: `platform_core.config` still exists and the
+        # archive took `MLBackend` out of it, so a module-only check would
+        # pass on a spec already broken.
         modules = _module_files()
-        moved = SymbolCheck(module="model_trainer.cli._test_hooks", attribute="probed_shapes_hook")
+        removed = SymbolCheck(module="platform_core.config", attribute="MLBackend")
 
-        assert unresolved([("synthetic.json", moved)], modules) == [
-            "synthetic.json: model_trainer.cli._test_hooks:probed_shapes_hook"
+        assert unresolved([("synthetic.json", removed)], modules) == [
+            "synthetic.json: platform_core.config:MLBackend"
         ]
-
-    def test_the_attribute_that_moved_resolves_in_its_new_home(self) -> None:
-        # And the other half: the rename was correct, so the symbol the spec
-        # names TODAY must be found.
-        modules = _module_files()
-        here = SymbolCheck(
-            module="model_trainer.cli._measurement_hooks", attribute="probed_shapes_hook"
-        )
-
-        assert unresolved([("synthetic.json", here)], modules) == []

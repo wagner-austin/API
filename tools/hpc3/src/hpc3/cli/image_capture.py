@@ -1,14 +1,14 @@
 """CLI: turn a project's live environment into an image spec.
 
 Usage:
-    hpc3-image-capture --config hpc3.json --project abl \\
-        --commit d11efacd231ef92426eaf92483c33a8504bd770f \\
+    hpc3-image-capture --config runs/hpc3-turkic-lstm.json --project turkic-lstm \\
+        --commit <the LSTM commit the wheels are built from> \\
         --base-image python:3.11.16-slim-bookworm \\
         --env-prefix /opt/env \\
-        --first-party platform_core,platform_ml,model_trainer_server \\
-        --symbols model_trainer.cluster.preflight:check_corpus_certified \\
+        --first-party char_lstm,platform_core \\
+        --symbols platform_core.run_record:run_record \\
         --extra-index-url https://download.pytorch.org/whl/cu124 \\
-        --out specs/abl-image.json
+        --out specs/turkic-lstm-image.json
 
 ``--extra-index-url`` is OPTIONAL and takes a comma-separated list, in the
 order pip should consult them. Omit it entirely for a project whose wheels

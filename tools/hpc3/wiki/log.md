@@ -202,3 +202,19 @@ and left job-arrays pinning the blob before it. The page's one claim about the
 file, that it owns the expansion, still holds: expand_job_id is unchanged and
 no line before the addition moved. Repinned to e123331e; found when
 push-wiki-pins refused the fleet roll. Board task 1526ece1.
+
+## [2026-12-08] archive | API's ML research leaves, and three WRDS pages with it
+Pages removed: wrds-filesystem-catalog, wrds-repeatable-attempts, wrds-installed-controller-verification.
+Pages updated: capture-source-drift, declared-image-mounts, node-local-scratch,
+offline-model-staging, run-documents, spec-symbol-drift, unsupported-shapes,
+job-identity-on-cluster; hubs cluster-facts and operations; index.
+Notes: the operator archived API's ML research at the tag
+archive/2026-12-08-ml-research (MCPs board task 067cc19d), and the hpc3
+workspaces mi, mi-cu128, cartridge-qa, floor, cleargbm and code-style left
+with it: their run documents, image specs and every artifact. The three WRDS
+pages were the cleargbm study's record and are read at the tag. Eleven
+source_paths entries naming deleted files moved to provenance, each with its
+blob and the tag. job-identity-on-cluster records that HPC3_JOB_NAME is no
+longer exported, its one reader having left, and spec-symbol-drift records
+the controls test_committed_specs.py moved to. Pins of files this change
+rewrote are repinned against the commit that holds them.

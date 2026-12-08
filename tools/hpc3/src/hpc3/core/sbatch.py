@@ -78,14 +78,13 @@ MINUTES_PER_DAY = 1440
 #: legal at the moment it becomes true, which is the rule this repository
 #: already applies to run documents that may not name an image predating the
 #: command they run.
+#:
+#: ``HPC3_JOB_NAME`` followed the same rule on 2026-12-08. Its one reader was
+#: covenant-radar's optimizer, which named its history and result files per
+#: job from it, and that service left with API's ML research archive (MCPs
+#: board task 067cc19d); neither payload still registered, coax-drone nor
+#: turkic-lstm, reads it.
 EXPORTED_VARIABLES: tuple[ExportedVariable, ...] = (
-    ExportedVariable(
-        name="HPC3_JOB_NAME",
-        purpose=(
-            "name the individual run, so concurrent sweep members write to distinct "
-            "paths instead of overwriting one another"
-        ),
-    ),
     ExportedVariable(
         name=DETERMINISM_ENV_VAR,
         purpose="apply the determinism controls, and record which were applied",
@@ -410,7 +409,6 @@ def render_sbatch(spec: JobSpec, *, log_dir: str, charge_account: str) -> str:
         "# not convert a failed run into a successful job.",
         "set -u",
         "",
-        f'export HPC3_JOB_NAME="{label}"',
         # Determinism is declared here and applied by the payload, because the
         # switch that matters is a torch call this submitter cannot make. What
         # the submitter CAN do is guarantee the half that must precede the

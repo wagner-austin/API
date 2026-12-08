@@ -35,11 +35,6 @@ WORKSPACE_PREFIX: Final[str] = "hpc3-"
 #: The suffix every workspace filename carries.
 WORKSPACE_SUFFIX: Final[str] = ".json"
 
-#: The first workspace, which predates one-file-per-project and declares
-#: ``cleargbm`` rather than a project named after itself.
-ORIGINAL_WORKSPACE: Final[str] = "hpc3.json"
-
-
 def workspace_filename(project: str) -> str:
     """Name the workspace document a project is declared in.
 
@@ -107,8 +102,9 @@ def shared_connection(runs: pathlib.Path) -> WorkspaceConnection:
     is the form a committed document must carry to work from another clone.
 
     ``quiet_seconds`` is not part of the agreement: it is a per-document
-    triage threshold, and ``hpc3-floor.json`` legitimately carries 600 where
-    the rest carry the default.
+    triage threshold, and ``hpc3-floor.json`` legitimately carried 600 where
+    the rest carried the default until it left with API's ML research
+    archive on 2026-12-08.
 
     Args:
         runs: Directory holding the workspace documents.
@@ -140,7 +136,6 @@ def shared_connection(runs: pathlib.Path) -> WorkspaceConnection:
 
 
 __all__ = [
-    "ORIGINAL_WORKSPACE",
     "WORKSPACE_PREFIX",
     "WORKSPACE_SUFFIX",
     "declared_projects",

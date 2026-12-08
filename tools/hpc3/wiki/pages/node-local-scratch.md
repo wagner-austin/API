@@ -4,7 +4,6 @@ tags: [cluster-facts, storage, performance]
 hubs: [cluster-facts]
 related: ["[[partitions-and-billing]]", "[[preemption-and-campaigns]]", "[[facts-are-code]]"]
 source_paths:
-  - "artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json"
   - "src/hpc3/core/sbatch.py"
   - "src/hpc3/core/array_sbatch.py"
   - "src/hpc3/core/preflight.py"
@@ -12,7 +11,6 @@ source_paths:
   - "src/hpc3/core/image_sbatch.py"
   - "src/hpc3/core/image_build.py"
 source_git_blobs:
-  "artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json": "fe2f9f8774c053a9e07826ace70b9187ae9b0ef0"
   "src/hpc3/core/sbatch.py": "bf884f896e0eaaeafd595a034030368467f04026"
   "src/hpc3/core/array_sbatch.py": "ed32f686a73e2ea8cc48d556d306a9d3d3fdb40a"
   "src/hpc3/core/preflight.py": "940f3f7520a93221b6718b3310e0eaa651f96465"
@@ -21,6 +19,7 @@ source_git_blobs:
   "src/hpc3/core/image_build.py": "55143e4d98a086254d42979a475d735ed6943666"
 provenance:
   - "probe job 55675199 on hpc3-l18-04, 2026-09-01"
+  - "artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json, blob fe2f9f8774c053a9e07826ace70b9187ae9b0ef0, read at API tag archive/2026-12-08-ml-research since the ML research archive deleted tools/hpc3/artifacts (MCPs board task 067cc19d)"
   - "rusted engine log champion-s2707 (ab48-v7), 2026-09-01"
   - "clients/RustedWarfareBot src/rw_bot/harness/campaign.py@member_command at the tag archive/2026-12-02-game-bots (outside this workspaceRoot; the bot was archived)"
   - "login-i17, 2026-09-30 23:40Z: /proc/<pid>/task/*/wchan of a hung apptainer exec showed __IBVSocket_waitForRecvCompletionEvent (D) in syscall 262, newfstatat; board task 465689f5"

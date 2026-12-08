@@ -5,13 +5,12 @@ hubs: [images-and-staging]
 related: ["[[capture-source-drift]]", "[[image-build-flow]]", "[[image-ledger-lessons]]", "[[known-answers]]"]
 source_paths:
   - "tests/test_committed_specs.py"
-  - "specs/abl-image.json"
   - "src/hpc3/contracts/image_spec.py"
 source_git_blobs:
   "tests/test_committed_specs.py": "6de85126912111f818440366c667a96af7f78472"
-  "specs/abl-image.json": "b9d8948d2bd4ec6a6f51b001d9e419e556b23d15"
   "src/hpc3/contracts/image_spec.py": "700f96a66f104da1401405b8b32bb76c02dec51d"
 provenance:
+  - "specs/abl-image.json, blob b9d8948d2bd4ec6a6f51b001d9e419e556b23d15, and tests/test_committed_image_spec.py, read at API tag archive/2026-12-08-ml-research since the ML research archive deleted both (MCPs board task 067cc19d)"
   - "services/Model-Trainer/src/model_trainer/cli/_measurement_hooks.py -- the module `probed_shapes_hook` moved to, added in commit 5bea978c and outside this wiki's workspaceRoot"
   - "jobs 55736151, 55736405 and 55736689, mi.image-v32 on the free partition, 2026-09-03 -- the build this was found while preparing; the first two were preempted and cancelled"
 fact_checked: 2026-10-08
@@ -76,9 +75,21 @@ that does not have the image's dependencies at all[^5].
 
 **The attribute half is the load-bearing half.** A module-only check would
 have PASSED here: `model_trainer.cli._test_hooks` still exists, and only the
-attribute left it. The suite carries that exact case as a negative control
+attribute left it. The suite carried that exact case as a negative control
 rather than as a story, alongside its counterpart — that the symbol the spec
-names today does resolve[^6].
+named does resolve[^6].
+
+**Since API's ML research archive (2026-12-08, MCPs board task 067cc19d)**
+`model_trainer` and the abl, abl-cu128, cleargbm and cleargbm-paired specs
+are gone, readable at the tag `archive/2026-12-08-ml-research`. Two specs
+remain, `coax-drone-image.json` and `turkic-lstm-image.json`, and the only
+symbols this repository still provides to either are the two
+`platform_core` ones the turkic spec asserts, which the suite now pins by
+name. The negative controls moved to what the archive itself removed:
+`platform_core.continuation_task`, a module abl-image.json asserted, and
+`MLBackend`, an attribute taken out of the surviving `platform_core.config`.
+The byte-for-byte round trip that only abl-image.json had now holds every
+committed spec[^7].
 
 Two things it deliberately does not do:
 
@@ -140,8 +151,8 @@ discovering it from a `%post` failure at the end of a build[^10].
 [^3]: `specs/abl-image.json` `requirements` and `wheels`, and job 55736689's elapsed time (see `provenance`).
 [^4]: `src/hpc3/cli/image_capture.py` section `capture_spec`, at the `required_symbols` and `smoke_commands` assignments.
 [^5]: `tests/test_committed_specs.py` sections `_module_files` and `_top_level_names`.
-[^6]: `tests/test_committed_specs.py` sections `test_an_attribute_that_moved_out_of_a_surviving_module_is_caught` and `test_the_attribute_that_moved_resolves_in_its_new_home`.
-[^7]: `tests/test_committed_image_spec.py` class docstring, which quotes the removed list's own reasoning.
+[^6]: `tests/test_committed_specs.py` at the tag `archive/2026-12-08-ml-research`, sections `test_an_attribute_that_moved_out_of_a_surviving_module_is_caught` and `test_the_attribute_that_moved_resolves_in_its_new_home`.
+[^7]: `tests/test_committed_specs.py` sections `test_the_platform_core_symbols_are_checkable`, `test_a_module_that_no_longer_exists_is_caught`, `test_an_attribute_removed_from_a_surviving_module_is_caught` and `test_every_committed_spec_round_trips_byte_for_byte`; `tests/test_committed_image_spec.py`, whose class docstring quotes the removed list's own reasoning, is read at the same tag.
 [^8]: `tests/test_committed_specs.py` section `test_every_first_party_wheel_is_asserted_by_at_least_one_symbol`, run against the four specs before they were amended.
 [^9]: `tests/test_committed_specs.py` section `_wheel_packages`; the ban is `libs/monorepo_guards`' env rule, outside this wiki's workspaceRoot.
 [^10]: `tests/test_committed_specs.py` -- the suite runs in under three seconds, measured 2026-09-03.

@@ -8,14 +8,13 @@ source_paths:
   - "src/hpc3/contracts/experiment.py"
   - "src/hpc3/contracts/code_claim.py"
   - "src/hpc3/core/code_claim.py"
-  - "runs/sweep-cleargbm-p6-rung5.json"
 source_git_blobs:
   "src/hpc3/contracts/run.py": "8e526ae04061ef147e61c3afe2d70246f1048665"
   "src/hpc3/contracts/experiment.py": "530e8484b421d13119e951fef3ed8ea8b2706abf"
   "src/hpc3/contracts/code_claim.py": "1de219ba95176a3e343c9c319cb59a7b8841cae7"
   "src/hpc3/core/code_claim.py": "b7227746e7b2574728de89fc55a9bd63adc7e207"
-  "runs/sweep-cleargbm-p6-rung5.json": "046840c974fd8fc473e316173e8985f8eaaa6dda"
 provenance:
+  - "runs/sweep-cleargbm-p6-rung5.json, blob 046840c974fd8fc473e316173e8985f8eaaa6dda, read at API tag archive/2026-12-08-ml-research since the ML research archive deleted the cleargbm workspace (MCPs board task 067cc19d)"
   - "rung 5's cluster facts, read 2026-10-05 over ssh hpc3: `git reflog` in /pub/wagnera3/api ends at `80221ea HEAD@{2026-08-25 01:30:07 -0700}: pull --ff-only`; `git rev-parse --verify --quiet 20d9159^{commit}` there resolves nothing; sacct gives jobs 55571926 and 55571932 submitted 03:05:24 and 03:05:54, ended 03:17:20 and 03:24:46; ledger rows 55571926-55571942 carry image_digest null. The gate's live answer the same day: 80221ea admitted, 20d9159 and 2e8b8e1 refused with REPO_COMMIT_NOT_HEAD."
 fact_checked: 2026-10-05
 confidence: high

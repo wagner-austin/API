@@ -34,8 +34,8 @@ REPLAY_AFFORDABLE_CEILING_MINUTES = 240
 
 THE BYPASS THIS CLOSES, MEASURED. On 2026-09-10 a 600-minute question-set
 benchmark was admitted to ``free-gpu`` -- ``PreemptMode=CANCEL``, verified by
-``scontrol`` -- and submitted, because ``hpc3-mi.json`` declares
-``deterministic: true`` for the whole project. ``survives_eviction`` was
+``scontrol`` -- and submitted, because ``hpc3-mi.json`` (archived on
+2026-12-08) declared ``deterministic: true`` for the whole project. ``survives_eviction`` was
 therefore true and the rule returned before it could refuse anything. Nothing
 was wrong with the code; the escape simply had no ceiling.
 

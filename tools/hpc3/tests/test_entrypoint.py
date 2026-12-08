@@ -55,7 +55,7 @@ _V23 = ImageReference(
     sha256="55651342e15d2a8652ea00e7c90c3b0d6bb6f9d3351350dc6a7afc415d76c437",
     binds=["/pub/wagnera3"],
 )
-"""The registered ``mi`` image, as ``runs/hpc3-mi.json`` declares it."""
+"""The ``mi`` image as ``runs/hpc3-mi.json`` declared it until API's ML research archive."""
 
 _V23_COMMIT = "fab1d991f4d6f39e72c3b21ca5757a072c01f277"
 _SWEEP = "model_trainer.cli.cartridge_composition_sweep"

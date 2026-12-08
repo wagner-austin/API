@@ -23,11 +23,14 @@ That is not convenience: a sweep's members share the template by
 construction, so handing this function anything else would reintroduce, as a
 runtime check, a divergence the type system already makes unrepresentable.
 
-Identity inside a task: ``HPC3_JOB_NAME`` is exported per case arm with the
-member's own qualified name, so the payload sees exactly what it would have
-seen as a single job. The Slurm-visible job name and ``--comment`` are shared
-across the array -- one script, one directive block -- which is the one
-legibility cost of the shape: ``squeue`` rows differ only in the
+Identity inside a task: each case arm echoes the member's own qualified
+name into the task's log, and its payload command carries the member's own
+arguments, so it runs exactly as it would have as a single job (no name is
+exported since ``HPC3_JOB_NAME`` lost its one reader with API's ML research
+archive, MCPs board task 067cc19d). The Slurm-visible job name and
+``--comment`` are shared across the array -- one script, one directive
+block -- which is the one legibility cost of the shape: ``squeue`` rows
+differ only in the
 ``_<index>`` suffix of their id, and the ledger, which records every task id
 against its member name, is where per-member identity durably lives.
 """
@@ -68,7 +71,6 @@ def _member_case_arm(index: int, member: JobSpec) -> list[str]:
     label = qualified_name(member["project"], member["name"])
     lines = [
         f"{index})",
-        f'    export HPC3_JOB_NAME="{label}"',
         f'    echo "member    {label}"',
     ]
     lines.extend(f"    {line}" for line in payload_lines(member))

@@ -120,14 +120,16 @@ class TestDispatch:
         assert arm0 < arm1 < arm2
         assert script.index("--seed 0") < script.index("--seed 1") < script.index("--seed 2")
 
-    def test_each_arm_exports_the_members_own_name(self) -> None:
-        """The payload sees exactly what it would have seen as a single
-        job; the shared -J is a Slurm-side legibility cost, not the
-        payload's problem."""
+    def test_each_arm_logs_the_members_own_name_and_exports_none(self) -> None:
+        """The task's log names its member, so the shared -J is a Slurm-side
+        legibility cost and not a lost identity. No name is exported: the
+        one payload that read ``HPC3_JOB_NAME`` left with API's ML research
+        archive (MCPs board task 067cc19d)."""
         script = _render()
-        assert 'export HPC3_JOB_NAME="abl.rung-s0"' in script
-        assert 'export HPC3_JOB_NAME="abl.rung-s1"' in script
-        assert 'export HPC3_JOB_NAME="abl.rung-s2"' in script
+        assert 'echo "member    abl.rung-s0"' in script
+        assert 'echo "member    abl.rung-s1"' in script
+        assert 'echo "member    abl.rung-s2"' in script
+        assert "HPC3_JOB_NAME" not in script
 
     def test_an_index_outside_the_table_is_a_loud_refusal(self) -> None:
         """A refusal, not a fallback: an unknown index means the submitted
