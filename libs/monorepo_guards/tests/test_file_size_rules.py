@@ -80,9 +80,7 @@ class TestFileSizeRuleThreshold:
         assert violations[0].line_no == LINE_CEILING + 1
 
     def test_test_file_up_to_test_ceiling_passes(self, tmp_path: Path) -> None:
-        path = _write_file_with_lines(
-            tmp_path, "test_large.py", TEST_LINE_CEILING, folder="tests"
-        )
+        path = _write_file_with_lines(tmp_path, "test_large.py", TEST_LINE_CEILING, folder="tests")
 
         violations = FileSizeRule().run([path])
 
