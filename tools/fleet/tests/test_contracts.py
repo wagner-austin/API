@@ -73,6 +73,7 @@ def _project(*, minimum_workers: int = 4, expected_minutes: int = 5) -> ProjectC
         release_artifact=None,
         mutation=None,
         host_target=None,
+        reads_host=False,
     )
 
 

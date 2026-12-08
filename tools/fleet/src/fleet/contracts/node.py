@@ -276,6 +276,7 @@ class NodeState(TypedDict):
     egress: tuple[EgressAttempt, ...]
     gpus: tuple[GpuReading, ...]
     store: StoreReading
+    host_environment: dict[str, str] | None
 
 
 def encode_node_gpu(gpu: NodeGpu) -> JSONObject:

@@ -124,12 +124,15 @@ class DeclaredProject(TypedDict):
         required_tags: The tags its file names, decoded by the project contract.
         dispatch_nodes: Enabled, unheld dispatching lanes; probes decide capacity.
         source: Explicit source coordinates, or None when no source is declared.
+        reads_host: Whether check reuse requires matching node host environment
+            identity (MCPs mig 1127).
     """
 
     project: str
     required_tags: tuple[NodeTag, ...]
     dispatch_nodes: tuple[str, ...]
     source: DeclaredSource | None
+    reads_host: bool
 
 
 class DeclaredMachine(TypedDict):
@@ -406,6 +409,7 @@ def read_declared(checkout: pathlib.Path) -> RegistryRead | str:
                     directory=source["path"],
                     remote=source["remote"],
                 ),
+                reads_host=project["reads_host"],
             )
         )
     runners = declared_runners(machines)
@@ -457,6 +461,7 @@ def publish_registry(
                     "repository": project["source"]["repository"],
                     "directory": project["source"]["directory"],
                 },
+                "readsHost": project["reads_host"],
             }
             for project in read["projects"]
         ],

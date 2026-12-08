@@ -32,5 +32,6 @@
       }
     ],
     "companions": []
-  }
+  },
+  "reads_host": true
 }

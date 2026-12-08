@@ -38,8 +38,10 @@ import datetime
 
 from platform_core.json_utils import JSONObject, JSONValue
 
+from fleet.contracts.host_environment import encode_host_environment
 from fleet.core.check_figures import read_budget_reading, read_coverage_reading
 from fleet.core.check_results import read_failed_cases, read_results_digest, read_test_totals
+from fleet.core.linux_host_env_probe import read_run_host_environment
 from fleet.core.run_registry import WORKING_TREE, read_registry
 from fleet.core.run_summary import UNREAD, phase_seconds, read_run_summary
 from fleet.core.verdict import CHECK_BANNER
@@ -102,6 +104,7 @@ def encode_check_result(
     digest = read_results_digest(tail)
     failed_cases = read_failed_cases(tail)
     registry = read_registry(tail)
+    host_env = encode_host_environment(read_run_host_environment(tail))
     budget_value: JSONObject = (
         {"outcome": "unavailable"}
         if budget is None
@@ -123,7 +126,7 @@ def encode_check_result(
         {"phase": entry["phase"], "seconds": entry["seconds"]}
         for entry in phase_seconds(read_run_summary(tail))
     ]
-    return {
+    encoded: JSONObject = {
         "runId": run_id,
         "node": node,
         "banner": CHECK_BANNER in tail,
@@ -140,6 +143,9 @@ def encode_check_result(
         "transcriptPath": transcript_path,
         "registryCommit": None if registry in (WORKING_TREE, UNREAD) else registry,
     }
+    if host_env is not None:
+        encoded["hostEnvironment"] = host_env
+    return encoded
 
 
 __all__ = ["encode_check_result"]

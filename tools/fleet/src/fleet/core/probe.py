@@ -36,11 +36,13 @@ from typing import TypedDict
 from platform_core.errors import AppError, FleetErrorCode
 
 from fleet.contracts.action_cache import PROBE_FIELDS, ActionCacheCounts, inconsistency
+from fleet.contracts.build_store import StoreReading
 from fleet.contracts.egress_reading import EgressAttempt
 from fleet.contracts.node import LiveLoad, NodeConfig, NodeState, SliceMemory
 from fleet.core import dialect, names, remote, reservations
 from fleet.core.linux_egress_probe import read_egress
 from fleet.core.linux_gpu_probe import read_gpus
+from fleet.core.linux_host_env_probe import read_host_environment
 from fleet.core.linux_store_probe import read_store
 
 #: The share of the last minute a runnable task waited for a CPU (MCPs board
@@ -164,9 +166,9 @@ def read_state(host: str, output: str, *, live: LiveLoad) -> ProbeOutcome:
     gpus, gpu_problem = read_gpus(host, fields)
     if gpus is None:
         return ProbeOutcome(state=None, reason=gpu_problem)
-    store, store_problem = read_store(host, fields)
+    store, host_environment, extra_problem = _read_store_and_host_env(host, fields)
     if store is None:
-        return ProbeOutcome(state=None, reason=store_problem)
+        return ProbeOutcome(state=None, reason=extra_problem)
     return ProbeOutcome(
         state=NodeState(
             host=host,
@@ -183,9 +185,32 @@ def read_state(host: str, output: str, *, live: LiveLoad) -> ProbeOutcome:
             egress=egress,
             gpus=gpus,
             store=store,
+            host_environment=host_environment,
         ),
         reason="",
     )
+
+
+def _read_store_and_host_env(
+    host: str, fields: dict[str, str]
+) -> tuple[StoreReading | None, dict[str, str] | None, str]:
+    """Read the build store inventory and host environment facts together.
+
+    Args:
+        host: The node, for error messages.
+        fields: The parsed key=value pairs.
+
+    Returns:
+        ``(store, host_environment, "")`` on success, or ``(None, None, reason)``
+        when either reading is invalid.
+    """
+    store, store_problem = read_store(host, fields)
+    if store is None:
+        return None, None, store_problem
+    host_environment, host_env_problem = read_host_environment(host, fields)
+    if host_env_problem:
+        return None, None, host_env_problem
+    return store, host_environment, ""
 
 
 def _read_machine(
