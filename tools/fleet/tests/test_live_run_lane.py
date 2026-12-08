@@ -146,6 +146,7 @@ class _ArchiveRun:
 
     def __init__(self, responses: Sequence[CommandResult]) -> None:
         self._inner = FakeRun(list(responses))
+        self.calls: list[tuple[tuple[str, ...], bytes | None]] = []
 
     def __call__(
         self,
@@ -156,6 +157,7 @@ class _ArchiveRun:
         unset_env: Sequence[str] = (),
         set_env: Sequence[tuple[str, str]] = (),
     ) -> CommandResult:
+        self.calls.append((tuple(argv), stdin_bytes))
         result = self._inner(
             argv,
             timeout_seconds=timeout_seconds,
@@ -333,7 +335,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     )
     mirror_dir = tmp_path / "mirrors" / "wagner-austin-osrs-lab.git"
     mirror_dir.mkdir(parents=True)
-    _test_hooks.run = _ArchiveRun(
+    pass_runner = _ArchiveRun(
         [
             ok(""),  # git cat-file -e (mirror already has sha)
             ok(""),  # git archive
@@ -344,6 +346,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
             ok(TEARDOWN_OK_MARKER + "\n"),  # teardown script exec
         ]
     )
+    _test_hooks.run = pass_runner
     tar_path = tmp_path / "archives" / f"live-run-{JOB_1[:8]}-{DEFAULT_SHA[:12]}.tar"
 
     outcome = execute_live_run(
@@ -362,6 +365,16 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
     assert "trace=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" in outcome["detail"]
     assert "teardown=verified" in outcome["detail"]
     assert not tar_path.exists()
+    run_send_argv, run_send_stdin = pass_runner.calls[3]
+    run_bytes = run_send_stdin or b""
+    assert f"live-run-{JOB_1[:8]}.sh" in " ".join(run_send_argv)
+    assert run_bytes.startswith(b"#!/usr/bin/env bash\n")
+    assert b"host.sh all" in run_bytes
+    td_send_argv, td_send_stdin = pass_runner.calls[5]
+    td_bytes = td_send_stdin or b""
+    assert f"live-run-teardown-{JOB_1[:8]}.sh" in " ".join(td_send_argv)
+    assert td_bytes.startswith(b"#!/usr/bin/env bash\n")
+    assert b"watched-run.sh restore" in td_bytes
 
     # 2. Failed run (e.g. stand timeout / exit 124) STILL executes teardown_script.
     _test_hooks.run = _ArchiveRun(

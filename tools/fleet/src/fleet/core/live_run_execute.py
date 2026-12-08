@@ -93,8 +93,8 @@ def _run_teardown(node: NodeConfig, desktop: LiveRunDesktopConfig, *, script_pat
     """
     outcome = remote.attempt_script(
         node["host"],
-        render_teardown_script(desktop),
         script_path,
+        render_teardown_script(desktop),
         timeout_seconds=LIVE_RUN_TEARDOWN_TIMEOUT_SECONDS,
     )
     return outcome["failure"] is None and TEARDOWN_OK_MARKER in outcome["output"]
@@ -156,8 +156,8 @@ def execute_live_run(
     try:
         outcome = remote.attempt_script(
             node["host"],
-            run_script,
             run_script_path,
+            run_script,
             timeout_seconds=deadline,
         )
     finally:
