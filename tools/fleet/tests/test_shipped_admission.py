@@ -310,13 +310,14 @@ def test_no_shipped_node_checks_only_its_pinned_projects() -> None:
 def test_demure_shares_what_its_stack_leaves() -> None:
     """MCPs board task 843ed108: the stack host takes any check its tags fit.
 
-    Its budget leaves the stack 20 of 24 cores, the CPUQuota its live slices
-    still hold until the hard-quota mode is removed, and 12 GB beyond
-    MemAvailable (the roster note's measurement), so an idle demure with
-    24 GB free grants a 1-core suite the 4 cores left to dispatch, fewer than
-    the 10 workers 12 GB holds at 1.1 GB each, and still refuses what it
-    cannot run: a suite pinned to another node, and one needing the test
-    database it does not host.
+    Its budget leaves the stack 8 of 24 cores, its busiest 1-minute load
+    (9.21 on 2026-12-07, the roster note's measurement) with no check
+    discounted, now that its slices rank by CPUWeight instead of a hard
+    quota (MCPs c55de61f94), and 12 GB beyond MemAvailable, so an idle demure
+    with 24 GB free grants a 1-core suite the 10 workers 12 GB holds at
+    1.1 GB each, fewer than the 16 cores left to dispatch, and still refuses
+    what it cannot run: a suite pinned to another node, and one needing the
+    test database it does not host.
     """
     workspace = shipped_workspace()
     node = workspace["nodes"]["demure"]
@@ -327,10 +328,12 @@ def test_demure_shares_what_its_stack_leaves() -> None:
         return assess(node, idle_state(node), project, node_tags(node))["code"]
 
     assert machine["role"] is MachineRole.SERVER
-    assert (node["budget"]["reserved_cores"], node["budget"]["reserved_ram_gb"]) == (20, 12.0)
-    assert admissible_workers(
-        node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1
-    ) == min(int((24.0 - 12.0) / 1.1), 24 - 20)
+    assert (node["budget"]["reserved_cores"], node["budget"]["reserved_ram_gb"]) == (8, 12.0)
+    # Worked by hand: memory allows int(12 / 1.1) = 10 workers, cores 24 - 8 = 16.
+    assert (
+        admissible_workers(node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1)
+        == 10
+    )
     for project_name in (
         "MCPs/execution-deployed-demure",
         "MCPs/execution-served-demure",
