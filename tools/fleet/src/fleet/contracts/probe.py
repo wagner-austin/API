@@ -101,9 +101,7 @@ def make_invocation(make_target: str, test_filter: str | None) -> str:
     return f"make {make_target} {PROBE_TESTS_VARIABLE}={shlex.quote(test_filter)}"
 
 
-def probe_refusal(
-    *, project: str, probe_target: str | None, test_filter: str | None
-) -> str | None:
+def probe_refusal(*, project: str, probe_target: str | None, test_filter: str | None) -> str | None:
     """Validate a claimed probe job against its project's registry declaration.
 
     Args:

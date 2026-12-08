@@ -196,9 +196,7 @@ def test_dispatch_project_and_verdict_contracts_carry_probe_fields() -> None:
 def test_build_scripts_render_probe_target_and_filter_across_all_modes() -> None:
     target = "/home/corvis/fleet/stage/r1"
     test_filter = "tests/browser/antenna-actions.test.ts"
-    plain_cmd = linux_loopback.recipe_command(
-        None, make_target="probe", test_filter=test_filter
-    )
+    plain_cmd = linux_loopback.recipe_command(None, make_target="probe", test_filter=test_filter)
     assert plain_cmd == f"make probe TESTS={test_filter}"
     loop_cmd = linux_loopback.recipe_command(
         "fleet-r1", make_target="probe", test_filter=test_filter
