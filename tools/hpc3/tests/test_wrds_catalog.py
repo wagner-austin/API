@@ -192,8 +192,9 @@ def test_cli_posts_its_own_load_report(
     checkin, note = (sent_arguments(body) for body in post.bodies)
     assert checkin["kind"] == "checkin"
     assert checkin["harness"] == "hpc3-wrds-inventory"
+    # MCPs board task 70155f6b: the reserved room for standing services.
     assert note == {
-        "room": "main",
+        "room": "events",
         "taskId": TASK,
         "kind": "note",
         "body": report,
