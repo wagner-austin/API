@@ -104,6 +104,7 @@ def _plan(required_tags: tuple[NodeTag, ...]) -> ProjectConfig:
         mutation=None,
         host_target=None,
         reads_host=False,
+        probe_target=None,
     )
 
 
@@ -293,6 +294,8 @@ def test_the_recipe_is_isolated_exactly_when_the_project_declares_docker(
         loopback_only=False,
         shared_venv=False,
         artifact=None,
+        make_target="check",
+        test_filter=None,
     )
     assert recipe.working_tree_recipe("libs/x", _plan(tags))["isolated_docker"] is isolated
 

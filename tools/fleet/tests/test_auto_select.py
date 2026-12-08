@@ -140,6 +140,7 @@ def _project() -> ProjectConfig:
         mutation=None,
         host_target=None,
         reads_host=False,
+        probe_target=None,
     )
 
 

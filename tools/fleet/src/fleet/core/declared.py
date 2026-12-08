@@ -126,6 +126,7 @@ class DeclaredProject(TypedDict):
         source: Explicit source coordinates, or None when no source is declared.
         reads_host: Whether check reuse requires matching node host environment
             identity (MCPs mig 1127).
+        probe_target: Declared make target for diagnostic ``probe`` jobs, or None.
     """
 
     project: str
@@ -133,6 +134,7 @@ class DeclaredProject(TypedDict):
     dispatch_nodes: tuple[str, ...]
     source: DeclaredSource | None
     reads_host: bool
+    probe_target: str | None
 
 
 class DeclaredMachine(TypedDict):
@@ -410,6 +412,7 @@ def read_declared(checkout: pathlib.Path) -> RegistryRead | str:
                     remote=source["remote"],
                 ),
                 reads_host=project["reads_host"],
+                probe_target=project["probe_target"],
             )
         )
     runners = declared_runners(machines)
@@ -462,6 +465,7 @@ def publish_registry(
                     "directory": project["source"]["directory"],
                 },
                 "readsHost": project["reads_host"],
+                "probeTarget": project["probe_target"],
             }
             for project in read["projects"]
         ],

@@ -21,6 +21,7 @@ repository can make that namespace itself.
 from __future__ import annotations
 
 from fleet.contracts.check_unit import CHECK_UNIT
+from fleet.contracts.probe import make_invocation
 from fleet.contracts.project import MAKE_TARGET
 from fleet.core.agent_label import AGENT_LABEL_VARIABLE
 from fleet.core.names import (
@@ -56,24 +57,27 @@ BUILD_EXPORTS: tuple[str, ...] = (
 )
 
 
-def recipe_command(loopback_unit: str | None) -> str:
+def recipe_command(
+    loopback_unit: str | None, *, make_target: str = MAKE_TARGET, test_filter: str | None = None
+) -> str:
     """The command line a build runs its recipe with.
 
     Args:
         loopback_unit: The check's own unit, ``fleet-<run id>``, for a
             project that declares ``loopback_only``, else None.
+        make_target: Make target to invoke (defaults to ``MAKE_TARGET``).
+        test_filter: Validated targeted test filter for probes, else None.
 
     Returns:
-        ``make check``, or for a loopback-only project the same through
-        ``fleet-check-unit loopback`` with ``PATH`` and every one of
-        :data:`BUILD_EXPORTS` passed by value, so it runs in a network
-        namespace holding only lo, in the directory the build is in, as the
-        check's own account, and ends when the check's unit does.
+        ``make <target>`` (with ``TESTS=<filter>`` for probes), or for a
+        loopback-only project the same through ``fleet-check-unit loopback``
+        with ``PATH`` and every one of :data:`BUILD_EXPORTS` passed by value.
     """
+    invoke = make_invocation(make_target, test_filter)
     if loopback_unit is None:
-        return f"make {MAKE_TARGET}"
+        return invoke
     passed = " ".join(f'{name}="${name}"' for name in ("PATH", *BUILD_EXPORTS))
-    return f"{CHECK_UNIT} loopback '{loopback_unit}' /usr/bin/env {passed} make {MAKE_TARGET}"
+    return f"{CHECK_UNIT} loopback '{loopback_unit}' /usr/bin/env {passed} {invoke}"
 
 
 __all__ = ["BUILD_EXPORTS", "recipe_command"]

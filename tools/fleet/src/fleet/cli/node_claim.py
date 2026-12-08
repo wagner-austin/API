@@ -29,8 +29,13 @@ def ask_queue(
     ready: Ready,
     *,
     alias: str,
+    probe_projects: tuple[str, ...] = (),
 ) -> DispatchJob | None:
     """Claim one job for a ready node, and record the tick with what came of it.
+
+    Checks the ``probe`` lane ahead of the ``node`` lane whenever any fitting
+    project declares a ``probe_target`` (board task fbda6232), so fast
+    diagnostic probes never wait behind multi-minute full checks.
 
     Args:
         credentials: The queue's endpoint and headers.
@@ -38,9 +43,10 @@ def ask_queue(
         tick: The tick the gate composed for this ready node.
         ready: Its state, claim tags and fitting projects.
         alias: This node's workspace name.
+        probe_projects: Subset of ``ready["fits"]`` declaring ``probe_target``.
 
     Returns:
-        The claimed job, or None when nothing in the lane matched. The tick
+        The claimed job, or None when nothing in either lane matched. The tick
         is recorded either way, before anything is staged, so
         ``fleet_status`` reads the claim while its build is still being
         prepared.
@@ -48,16 +54,32 @@ def ask_queue(
     Raises:
         AppError: From the queue call.
     """
-    job = queue.claim_next(
-        credentials,
-        lane=DispatchLane.NODE,
-        tags=tuple(sorted(ready["tags"])),
-        node=alias,
-        projects=ready["fits"],
-        widths=ready["widths"],
-        lease_seconds=CLAIM_LEASE_SECONDS,
-        identity=identity,
+    tags = tuple(sorted(ready["tags"]))
+    job = (
+        queue.claim_next(
+            credentials,
+            lane=DispatchLane.PROBE,
+            tags=tags,
+            node=alias,
+            projects=probe_projects,
+            widths=(),
+            lease_seconds=CLAIM_LEASE_SECONDS,
+            identity=identity,
+        )
+        if probe_projects
+        else None
     )
+    if job is None:
+        job = queue.claim_next(
+            credentials,
+            lane=DispatchLane.NODE,
+            tags=tags,
+            node=alias,
+            projects=ready["fits"],
+            widths=ready["widths"],
+            lease_seconds=CLAIM_LEASE_SECONDS,
+            identity=identity,
+        )
     verdict = (
         f"asked for {len(ready['fits'])} fitting project(s); nothing in the node lane matched"
         if job is None

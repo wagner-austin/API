@@ -130,6 +130,7 @@ def source(remote: str, repository: str) -> declared.DeclaredProject:
         dispatch_nodes=(),
         source=declared.DeclaredSource(repository=repository, directory="pkg", remote=remote),
         reads_host=False,
+        probe_target=None,
     )
 
 

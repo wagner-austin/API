@@ -187,6 +187,7 @@ class TestReadDeclared:
                 required_tags=(),
                 dispatch_nodes=("sedona", "serendipity"),
                 reads_host=False,
+                probe_target=None,
             ),
             declared.DeclaredProject(
                 source=None,
@@ -200,6 +201,7 @@ class TestReadDeclared:
                 ),
                 dispatch_nodes=("sedona", "serendipity"),
                 reads_host=False,
+                probe_target=None,
             ),
             declared.DeclaredProject(
                 source=None,
@@ -207,6 +209,7 @@ class TestReadDeclared:
                 required_tags=(NodeTag.LINUX,),
                 dispatch_nodes=("sedona", "serendipity"),
                 reads_host=False,
+                probe_target=None,
             ),
         )
 
@@ -225,6 +228,7 @@ class TestReadDeclared:
                     required_tags=(),
                     dispatch_nodes=("sedona", "serendipity"),
                     reads_host=False,
+                    probe_target=None,
                 ),
                 declared.DeclaredProject(
                     source=None,
@@ -232,6 +236,7 @@ class TestReadDeclared:
                     required_tags=(NodeTag.CXX, NodeTag.PDFTOTEXT),
                     dispatch_nodes=("sedona", "serendipity"),
                     reads_host=False,
+                    probe_target=None,
                 ),
                 declared.DeclaredProject(
                     source=None,
@@ -239,6 +244,7 @@ class TestReadDeclared:
                     required_tags=(NodeTag.LINUX,),
                     dispatch_nodes=("sedona", "serendipity"),
                     reads_host=False,
+                    probe_target=None,
                 ),
             ),
             runners=RUNNERS,
@@ -306,6 +312,7 @@ class TestReadDeclared:
                     required_tags=(),
                     dispatch_nodes=("sedona",),
                     reads_host=False,
+                    probe_target=None,
                 ),
             ),
             runners=("fleet-node-sedona",),
@@ -387,6 +394,7 @@ class TestPublishRegistry:
                 required_tags=(),
                 dispatch_nodes=("lavender", "sedona"),
                 reads_host=False,
+                probe_target=None,
             ),
             declared.DeclaredProject(
                 source=None,
@@ -394,6 +402,7 @@ class TestPublishRegistry:
                 required_tags=(NodeTag.LINUX, NodeTag.TESTDB),
                 dispatch_nodes=("sedona",),
                 reads_host=True,
+                probe_target="probe",
             ),
         ),
         runners=("fleet-node-lavender", "fleet-node-sedona"),
@@ -437,6 +446,7 @@ class TestPublishRegistry:
                     "dispatchNodes": ["lavender", "sedona"],
                     "source": None,
                     "readsHost": False,
+                    "probeTarget": None,
                 },
                 {
                     "project": "tools/fleet",
@@ -444,6 +454,7 @@ class TestPublishRegistry:
                     "dispatchNodes": ["sedona"],
                     "source": None,
                     "readsHost": True,
+                    "probeTarget": "probe",
                 },
             ],
             "runners": ["fleet-node-lavender", "fleet-node-sedona"],

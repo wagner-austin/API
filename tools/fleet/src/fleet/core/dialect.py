@@ -313,6 +313,8 @@ def build_script(
     loopback_unit: str | None,
     shared_venv: bool,
     artifact: ReleaseArtifact | None,
+    make_target: str = MAKE_TARGET,
+    test_filter: str | None = None,
 ) -> str:
     """Ready the tree, run the recipe in the project, write its status last.
 
@@ -393,6 +395,8 @@ def build_script(
             install=install,
             agent=label,
             artifact=artifact,
+            make_target=make_target,
+            test_filter=test_filter,
         )
         return PROLOGUE + "\n".join(lines) + "\n"
     log = names.log_path(target)
@@ -426,7 +430,7 @@ def build_script(
     for step in before:
         lines.extend(_install_step_lines(step, log=log, written=written, in_venv=False))
     recipe = names.recipe_directory(target, path)
-    command = recipe_command(loopback_unit)
+    command = recipe_command(loopback_unit, make_target=make_target, test_filter=test_filter)
     if shared_venv:
         lines.extend(shared_venv_lines(recipe=recipe, path=path, log=log))
         for step in inside:
@@ -438,7 +442,7 @@ def build_script(
             MEASURED_SLICES, CGROUP_ROOT, CHECK_CGROUP, state_file=pressure_state_path(target)
         )
     )
-    lines.extend(sh_phase_lines(phase=MAKE_TARGET, command=command, log=log))
+    lines.extend(sh_phase_lines(phase=make_target, command=command, log=log))
     lines.extend(sh_slice_load_end_lines(MEASURED_SLICES, log, CHECK_CGROUP))
     lines.extend(sh_vm_test_lines(log))
     lines.extend(sh_artifact_lines(log=log, root=target, artifact=artifact, run_as=""))

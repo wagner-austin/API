@@ -74,6 +74,7 @@ def _project(*, minimum_workers: int = 4, expected_minutes: int = 5) -> ProjectC
         mutation=None,
         host_target=None,
         reads_host=False,
+        probe_target=None,
     )
 
 

@@ -291,6 +291,7 @@ def queue_job(**overrides: JSONValue) -> JSONObject:
         "requiredTags": [],
         "taskId": None,
         "messageId": None,
+        "testFilter": None,
         "claimedAt": None,
         "leaseExpiresAt": None,
     }

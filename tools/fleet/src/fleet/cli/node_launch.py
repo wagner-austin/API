@@ -49,11 +49,11 @@ from fleet.cli import _config
 from fleet.cli.job_close import refuse
 from fleet.cli.node_prepare import Admitted, Prepared, prepare
 from fleet.cli.node_start import report_started
-from fleet.contracts.dispatch import DispatchJob
+from fleet.contracts.dispatch import DispatchCommand, DispatchJob
 from fleet.contracts.host_claim import HostClaim
 from fleet.contracts.ledger import LedgerEntry
 from fleet.contracts.node import LiveLoad, NodeConfig
-from fleet.contracts.project import run_ram_gb
+from fleet.contracts.project import MAKE_TARGET, run_ram_gb
 from fleet.core import (
     _test_hooks,
     commit_stage,
@@ -196,6 +196,13 @@ def launch_claimed(
         )
     except AppError as refusal:
         return _unlaunched(refusal)
+    is_probe = job["command"] is DispatchCommand.PROBE
+    make_target = (
+        prepared["plan"]["probe_target"]
+        if is_probe and prepared["plan"]["probe_target"] is not None
+        else MAKE_TARGET
+    )
+    test_filter = job["test_filter"] if is_probe else None
     try:
         row = dispatch.launch(
             loaded.ledger,
@@ -210,6 +217,8 @@ def launch_claimed(
                 prepared["plan"],
                 path=prepared["source"]["path"],
                 install=prepared["source"]["install"],
+                make_target=make_target,
+                test_filter=test_filter,
             ),
             registry=loaded.registry,
             registry_commit=registry_commit,

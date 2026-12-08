@@ -59,6 +59,7 @@ from __future__ import annotations
 
 import shlex
 
+from fleet.contracts.probe import make_invocation
 from fleet.contracts.project import MAKE_TARGET
 from fleet.contracts.release_artifact import ReleaseArtifact
 from fleet.contracts.source import InstallStep
@@ -158,6 +159,8 @@ def isolated_build_lines(
     install: tuple[InstallStep, ...],
     agent: str,
     artifact: ReleaseArtifact | None,
+    make_target: str = MAKE_TARGET,
+    test_filter: str | None = None,
 ) -> list[str]:
     """The build's lines after the prologue, running every step as execdocker.
 
@@ -259,10 +262,11 @@ def isolated_build_lines(
             MEASURED_SLICES, CGROUP_ROOT, EXEC_LANE_CGROUP, state_file=pressure_state_path(target)
         )
     )
+    invoke = make_invocation(make_target, test_filter)
     lines.extend(
         sh_phase_lines(
-            phase=MAKE_TARGET,
-            command=f"as_exec \"cd '{recipe}' && {shared} make {MAKE_TARGET}\"",
+            phase=make_target,
+            command=f"as_exec \"cd '{recipe}' && {shared} {invoke}\"",
             log=log,
         )
     )

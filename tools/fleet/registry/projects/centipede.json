@@ -8,6 +8,7 @@
     "gpu"
   ],
   "loopback_only": true,
+  "probe_target": "probe",
   "mutation_checker": {
     "heap_mb": 625,
     "ram_gb": 0.87,

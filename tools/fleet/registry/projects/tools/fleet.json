@@ -3,6 +3,7 @@
   "minimum_workers": 4,
   "expected_minutes": 5,
   "required_tags": [],
+  "probe_target": "probe",
   "source": {
     "remote": "https://github.com/wagner-austin/API.git",
     "path": "tools/fleet",

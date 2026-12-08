@@ -66,6 +66,8 @@ class DispatchCommand(StrEnum):
     CHECK = "check"
     LINT = "lint"
     TEST = "test"
+    # MCPs mig 1126, board task fbda6232: targeted diagnostic probe on the probe lane.
+    PROBE = "probe"
     BUILD_BASES = "build-bases"
     RESTART_SESSION = "restart-session"
     # MCPs mig 525, board task 1fe89973: the twin of restart-session for a
@@ -131,26 +133,19 @@ CATALOG_COMMANDS: frozenset[DispatchCommand] = MODEL_COMMANDS | frozenset({Dispa
 
 
 class DispatchLane(StrEnum):
-    """The lanes a runner claims from (MCPs migs 532 and 795, board tasks
-    fd5cabfa A5 and c39ee056).
+    """The lanes a runner claims from (MCPs migs 532, 795 and 1126).
 
-    ``hub`` is the rebuild, run on the hub by ``fleet-agent``; ``sessions``
-    is the session verbs, run by ``fleet-agent`` on the machine holding the
-    sessions duty; ``node`` is the make targets a fleet node runs on a
-    checked-out commit, claimed by ``fleet-node-agent``; ``netboot`` is the
-    arms and their retirements, run on the machine holding the netboot duty
-    (MCPs board tasks bea0264b and 7b7570c5); ``models`` is the load and
-    unload of a catalog model, each claimed on the node it names (MCPs mig
-    896, board task 62b1bb0a); ``inspect`` is one read-only probe of a
-    roster node, run by ``fleet-agent`` on the machine holding the control
-    duty, whatever node the job names (MCPs mig 987, board task 3e9c99af).
-    The queue partitions its claims by lane, which is what stops a revive
-    queueing behind a check.
+    ``hub`` is rebuilds; ``sessions`` is session verbs; ``node`` is full make
+    targets; ``probe`` is fast diagnostic targeted probes claimed ahead of
+    ``node`` (board task fbda6232); ``netboot`` is netboot arms/retirements;
+    ``research`` is research requests; ``models`` is catalog model load/unload;
+    ``inspect`` is read-only node inspections.
     """
 
     HUB = "hub"
     SESSIONS = "sessions"
     NODE = "node"
+    PROBE = "probe"
     NETBOOT = "netboot"
     RESEARCH = "research"
     MODELS = "models"
@@ -232,9 +227,9 @@ class DispatchJob(TypedDict):
             seconds after the first writes nothing to the queue.
         research_request: The private controller reference a research job
             carries, and None on every other command.
-        model: The catalog row a model job names (MCPs mig 896,
-            :mod:`fleet.contracts.model_host`), which the node runner serves
-            from, and None on every other command.
+        model: The catalog row a model job names (MCPs mig 896), else None.
+        test_filter: Validated targeted test filter for ``probe`` (MCPs mig
+            1126, board task fbda6232), else None.
     """
 
     job_id: str
@@ -258,6 +253,7 @@ class DispatchJob(TypedDict):
     lease_expires_unix: int | None
     research_request: ResearchRequest | None
     model: CatalogModel | None
+    test_filter: str | None
 
 
 def _require_status(row: dict[str, JSONValue], *, answer: str) -> DispatchStatus:
@@ -380,6 +376,7 @@ def decode_job(value: JSONValue, *, answer: str) -> DispatchJob:
             if command in MODEL_COMMANDS
             else None
         ),
+        test_filter=require_optional_str(value, "testFilter", answer=answer),
     )
 
 
@@ -575,7 +572,8 @@ def encode_job_line(job: DispatchJob) -> str:
         # machine that runs it.
         verb = f"{job['command']} {job['project']}"
     else:
-        verb = f"make {job['command']} {job['project']}{at}"
+        tests = f" TESTS={job['test_filter']}" if job["test_filter"] is not None else ""
+        verb = f"make {job['command']} {job['project']}{at}{tests}"
     return f"{job['job_id']} {job['status']} {verb} @{where}{run}"
 
 

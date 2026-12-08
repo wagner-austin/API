@@ -55,7 +55,7 @@ from platform_core.mcp_client import McpCredentials
 
 from fleet.cli import _config, job_close
 from fleet.cli.node_collected import Collected, CollectOutcome
-from fleet.contracts.dispatch import ClosingStatus, DispatchJob, encode_job_line
+from fleet.contracts.dispatch import ClosingStatus, DispatchCommand, DispatchJob, encode_job_line
 from fleet.contracts.ledger import LedgerEntry
 from fleet.contracts.node import NodeConfig
 from fleet.core import (
@@ -73,6 +73,7 @@ from fleet.core import (
     verdict,
 )
 from fleet.core.check_results import retained_results_path
+from fleet.core.probe_verdict import render_probe_verdict
 from fleet.core.unit_memory import MemorySource, read_unit_memories
 from fleet.core.unit_memory_journal import memory_read_script, separate_memory_response
 
@@ -144,8 +145,10 @@ def settle(
             outcome=CollectOutcome.RUNNING,
             line=f"{encode_job_line(job)}: waiting for native unit stop hooks",
         )
-    readings = read_unit_memories(memory, run_id=row["run_id"], source=MemorySource.CGROUP)
-    queue_memory.report_memories(credentials, job=job, readings=readings, identity=identity)
+    is_probe = job["command"] is DispatchCommand.PROBE
+    if not is_probe:
+        readings = read_unit_memories(memory, run_id=row["run_id"], source=MemorySource.CGROUP)
+        queue_memory.report_memories(credentials, job=job, readings=readings, identity=identity)
     results_path = retained_results_path(node["stage_root"], row["run_id"])
     log_path = names.retained_log_path(node["stage_root"], row["run_id"])
     judged = verdict.judge(
@@ -161,7 +164,11 @@ def settle(
         run_id=row["run_id"],
         workers=row["workers"],
     )
-    rendered = verdict.render_verdict(judged)
+    rendered = (
+        render_probe_verdict(judged, test_filter=job["test_filter"] or "")
+        if is_probe
+        else verdict.render_verdict(judged)
+    )
     # How the unit ended, when the build did not write its own status: an
     # oom-kill reads as one rather than as a failing suite (MCPs board task
     # c8585623, fleet.core.linux_unit_end).
@@ -187,16 +194,20 @@ def settle(
             status=ClosingStatus.PASSED if exit_code == 0 else ClosingStatus.FAILED,
             exit_code=exit_code,
             detail=line,
-            # The node lane runs only check, lint and test, so every close
-            # here carries its typed result (MCPs board task 601eef87).
-            result=check_result.encode_check_result(
-                tail=tail,
-                run_id=row["run_id"],
-                node=row["node"],
-                started_unix=row["started_unix"],
-                ended_unix=ended_unix,
-                results_path=results_path,
-                transcript_path=log_path,
+            # Diagnostic probes carry no typed check result so they never write
+            # fleet_dispatch_results (board task fbda6232).
+            result=(
+                None
+                if is_probe
+                else check_result.encode_check_result(
+                    tail=tail,
+                    run_id=row["run_id"],
+                    node=row["node"],
+                    started_unix=row["started_unix"],
+                    ended_unix=ended_unix,
+                    results_path=results_path,
+                    transcript_path=log_path,
+                )
             ),
         )
     dispatch.finish(

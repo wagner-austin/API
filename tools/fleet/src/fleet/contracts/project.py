@@ -39,6 +39,7 @@ from fleet.contracts.mutation_checker import (
     encode_mutation_step,
 )
 from fleet.contracts.node import decode_node_name
+from fleet.contracts.probe import decode_probe_target
 from fleet.contracts.release_artifact import (
     ReleaseArtifact,
     decode_release_artifact,
@@ -189,6 +190,9 @@ class ProjectConfig(TypedDict):
             so check reuse requires matching node host environment identity
             (MCPs board tasks 751bf8cb and 97d8a313). Optional: absent reads as
             False, and any value but a boolean is refused.
+        probe_target: The make target invoked for diagnostic ``probe`` jobs
+            with ``TESTS=<filter>`` (MCPs mig 1126, board task fbda6232), or
+            None when the project has not opted into diagnostic probes.
     """
 
     worker_ram_gb: float
@@ -207,6 +211,7 @@ class ProjectConfig(TypedDict):
     mutation: MutationStep | None
     host_target: HostTarget | None
     reads_host: bool
+    probe_target: str | None
 
 
 def run_ram_gb(project: ProjectConfig, workers: int) -> float:
@@ -286,6 +291,7 @@ def encode_project_config(project: ProjectConfig) -> JSONObject:
         **encode_mutation_step(project["mutation"]),
         "host_target": encode_host_target(project["host_target"]),
         "reads_host": project["reads_host"],
+        "probe_target": project["probe_target"],
     }
 
 
@@ -531,6 +537,7 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
         mutation=decode_mutation_step(value.get("mutation_checker"), value.get("mutation_runner")),
         host_target=decode_host_target(value.get("host_target")),
         reads_host=decode_reads_host(value.get("reads_host")),
+        probe_target=decode_probe_target(value.get("probe_target")),
     )
 
 

@@ -50,7 +50,7 @@ from fleet.contracts.feed import FeedKind
 from fleet.contracts.lease import Lease
 from fleet.contracts.ledger import NO_EXIT_CODE, LedgerEntry, LedgerOutcome
 from fleet.contracts.node import NodeConfig
-from fleet.contracts.project import MAKE_TARGET, ProjectConfig, run_ram_gb
+from fleet.contracts.project import ProjectConfig, run_ram_gb
 from fleet.core import (
     _test_hooks,
     commit_stage,
@@ -478,6 +478,8 @@ def launch(
             loopback_unit=loopback_unit(recipe, run_id),
             shared_venv=recipe["shared_venv"],
             artifact=recipe["artifact"],
+            make_target=recipe["make_target"],
+            test_filter=recipe["test_filter"],
         ),
     )
     remote.run_script(
@@ -498,7 +500,7 @@ def launch(
         node=node_name,
         project=project,
         kind=FeedKind.STARTED,
-        detail=f"make {MAKE_TARGET} at {workers} worker(s)",
+        detail=f"make {recipe['make_target']} at {workers} worker(s)",
         now_unix=_test_hooks.now(),
     )
     return row

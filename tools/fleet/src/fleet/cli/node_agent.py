@@ -270,7 +270,19 @@ def _claim_in_turn(
     if moved is not None:
         node_roll.skip_claim(credentials, identity, gate["tick"], alias=alias, moved=moved)
         return None
-    job = ask_queue(credentials, identity, gate["tick"], ready, alias=alias)
+    probe_projects = tuple(
+        name
+        for name in ready["fits"]
+        if loaded.workspace["projects"][name]["probe_target"] is not None
+    )
+    job = ask_queue(
+        credentials,
+        identity,
+        gate["tick"],
+        ready,
+        alias=alias,
+        probe_projects=probe_projects,
+    )
     if job is None:
         return None
     moved = roll.moved()

@@ -18,6 +18,7 @@
     "testdb",
     "cxx"
   ],
+  "probe_target": "probe",
   "source": {
     "base_branch": "main",
     "remote": "https://github.com/wagner-austin/MCPs.git",

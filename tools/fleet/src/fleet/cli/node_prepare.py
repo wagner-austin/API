@@ -19,8 +19,9 @@ from typing_extensions import TypedDict
 from fleet.cli import _config
 from fleet.cli import run as run_cli
 from fleet.cli.node_ready import Ready
-from fleet.contracts.dispatch import DispatchJob
+from fleet.contracts.dispatch import DispatchCommand, DispatchJob
 from fleet.contracts.node import NodeConfig
+from fleet.contracts.probe import probe_refusal
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.source import ProjectSource
 from fleet.contracts.workspace import require_project
@@ -112,6 +113,14 @@ def admit(
     mismatch = tags_refusal(job, plan["required_tags"])
     if mismatch is not None:
         return mismatch
+    if job["command"] is DispatchCommand.PROBE:
+        invalid_probe = probe_refusal(
+            project=job["project"],
+            probe_target=plan["probe_target"],
+            test_filter=job["test_filter"],
+        )
+        if invalid_probe is not None:
+            return invalid_probe
     workers = capacity.plan_dispatch(node, ready["state"], plan, ready["tags"])
     return Admitted(plan=plan, workers=workers)
 

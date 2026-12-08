@@ -9,6 +9,7 @@
     "testdb",
     "cxx"
   ],
+  "probe_target": "probe",
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
     "path": "taskboard-mcp",

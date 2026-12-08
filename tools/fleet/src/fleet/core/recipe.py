@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing_extensions import TypedDict
 
-from fleet.contracts.project import ProjectConfig
+from fleet.contracts.project import MAKE_TARGET, ProjectConfig
 from fleet.contracts.release_artifact import ReleaseArtifact
 from fleet.contracts.source import InstallStep
 from fleet.contracts.tags import NodeTag
@@ -41,6 +41,9 @@ class Recipe(TypedDict):
         artifact: The archive the project declares as its release, which the
             build reads once the recipe ends (:mod:`fleet.core.release_artifact`),
             or None.
+        make_target: The make target invoked inside ``path`` (``check`` for full
+            checks, or the project's declared ``probe_target`` for probes).
+        test_filter: Validated ``TESTS`` filter for diagnostic probes, else None.
     """
 
     path: str
@@ -49,9 +52,18 @@ class Recipe(TypedDict):
     loopback_only: bool
     shared_venv: bool
     artifact: ReleaseArtifact | None
+    make_target: str
+    test_filter: str | None
 
 
-def recipe_for(plan: ProjectConfig, *, path: str, install: tuple[InstallStep, ...]) -> Recipe:
+def recipe_for(
+    plan: ProjectConfig,
+    *,
+    path: str,
+    install: tuple[InstallStep, ...],
+    make_target: str = MAKE_TARGET,
+    test_filter: str | None = None,
+) -> Recipe:
     """The recipe for one project, isolated when it declares the docker tag,
     in a loopback-only network when it declares ``loopback_only``, in the
     node's virtualenv for its lock when it declares ``shared_venv``, and
@@ -66,6 +78,8 @@ def recipe_for(plan: ProjectConfig, *, path: str, install: tuple[InstallStep, ..
             ``loopback_only`` decide.
         path: The project's directory inside the staged tree.
         install: The steps run at the tree's root before the recipe.
+        make_target: Make target to invoke (defaults to ``MAKE_TARGET``).
+        test_filter: Validated targeted test filter for probes, else None.
 
     Returns:
         The recipe.
@@ -77,6 +91,8 @@ def recipe_for(plan: ProjectConfig, *, path: str, install: tuple[InstallStep, ..
         loopback_only=plan["loopback_only"],
         shared_venv=plan["shared_venv"],
         artifact=plan["release_artifact"],
+        make_target=make_target,
+        test_filter=test_filter,
     )
 
 

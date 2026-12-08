@@ -230,6 +230,7 @@ class TestSourceRemotes:
                 dispatch_nodes=(),
                 source=None,
                 reads_host=False,
+                probe_target=None,
             ),
         )
 
