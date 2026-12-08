@@ -86,8 +86,10 @@ def test_every_package_with_a_check_is_declared() -> None:
     # wave on 2026-12-04 took four services, seven libraries and two clients
     # out (MCPs board task e990a28b), which left 29. Deleting
     # tools/fleet-execution-hub and tools/hpc3-execution on 2026-12-08 (MCPs
-    # board task 6409eeb5) left 27.
-    assert len(checkable) >= 27
+    # board task 6409eeb5) left 27. Archiving API's ML research the same day
+    # took eight libraries, two services and two tools out (MCPs board task
+    # 067cc19d), which left 15.
+    assert len(checkable) >= 15
 
 
 def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None:
@@ -115,5 +117,6 @@ def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None
     # rows left on 2026-12-02 (MCPs board task 6eca3783, test claim 3a3ac2d2),
     # and 28 once API's second wave took thirteen rows out on 2026-12-04 (MCPs
     # board task e990a28b), and 27 once tools/fleet-execution-hub's row left
-    # on 2026-12-08 (MCPs board task 6409eeb5).
-    assert len(declared) >= 27
+    # on 2026-12-08 (MCPs board task 6409eeb5), and 15 once the ML research
+    # archive took twelve rows out the same day (MCPs board task 067cc19d).
+    assert len(declared) >= 15

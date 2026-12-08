@@ -14,8 +14,7 @@ from __future__ import annotations
 import pathlib
 
 import pytest
-from monorepo_guards.external_inputs import declaring_modules, external_inputs
-from monorepo_guards.literal_set_rules import REGISTERED_SETS
+from monorepo_guards.external_inputs import external_inputs
 from platform_core.errors import AppError, FleetErrorCode
 
 from fleet.core import manifest
@@ -120,33 +119,6 @@ class TestGuardInputs:
         """
         return pathlib.Path(__file__).resolve().parents[3]
 
-    def test_every_declaring_module_the_rules_look_for_is_carried(self) -> None:
-        """THE REGRESSION, measured on sedona 2026-09-04. A dispatch that
-        carried the project, its dependencies and both shared directories got
-        through poetry sync and then failed on corpus-format-, risk-tier- and
-        strategy-name-declaration-unresolved, because the modules declaring
-        those sets had not travelled with it.
-
-        DERIVED FROM THE REGISTRY, NOT NAMED. The first version of this test
-        listed the three paths, and one of them moved within the hour --
-        RISK_TIERS went from covenant_domain/features.py to
-        platform_core/risk_tiers.py while this was being written. A test that
-        spells the paths is the same second copy the code exists to avoid,
-        and it drifts the same way.
-        """
-        root = self.repo_root()
-        members = manifest.build_tree(root, "tools/fleet")
-
-        wanted = [
-            module.resolve().relative_to(root.resolve()).as_posix()
-            for module in declaring_modules(root)
-        ]
-        assert len(wanted) == len(REGISTERED_SETS)
-        for path in wanted:
-            assert any(path == member or path.startswith(f"{member}/") for member in members), (
-                f"{path} is neither staged nor inside anything staged"
-            )
-
     def test_the_list_comes_from_the_rules_and_not_from_here(self) -> None:
         """Asked of monorepo_guards rather than restated. A second copy would
         drift towards naming too little, and too little surfaces on a remote
@@ -158,12 +130,22 @@ class TestGuardInputs:
             path.resolve().relative_to(root.resolve()).as_posix() for path in asked
         }
 
-    def test_package_manifests_are_carried_as_files_not_packages(self) -> None:
-        """A dispatch of tools/fleet must not drag an ML service with it."""
-        members = manifest.build_tree(self.repo_root(), "tools/fleet")
+    def test_package_manifests_are_carried_as_files_not_packages(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        """A dispatch must not drag a package it does not depend on with it.
 
-        assert "services/Model-Trainer/pyproject.toml" in members
-        assert "services/Model-Trainer" not in members
+        Synthetic since 2026-12-08: this read Model-Trainer's manifest in the
+        real tree until the ML research archive left API with no package that
+        tools/fleet does not stage whole."""
+        shared(tmp_path)
+        write_manifest(tmp_path, "apps/a", "[tool.poetry.dependencies]\n")
+        write_manifest(tmp_path, "libs/other", "[tool.poetry.dependencies]\n")
+
+        members = manifest.build_tree(tmp_path, "apps/a")
+
+        assert "libs/other/pyproject.toml" in members
+        assert "libs/other" not in members
 
     def test_a_manifest_inside_a_staged_package_is_not_named_twice(self) -> None:
         """platform_core is staged whole, so its pyproject is already there

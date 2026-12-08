@@ -1,9 +1,9 @@
 """CLI: dispatch a project's build to a node.
 
 Usage:
-    fleet-run --config registry --project services/Model-Trainer \\
+    fleet-run --config registry --project tools/hpc3 \\
         --agent opus-fleet-0904 --session <uuid>
-    fleet-run --config registry --project services/Model-Trainer \\
+    fleet-run --config registry --project tools/hpc3 \\
         --agent opus-fleet-0904 --session <uuid> --node lavender
 
 IT RETURNS AS SOON AS THE SUITE IS RUNNING, and does not wait for it. The

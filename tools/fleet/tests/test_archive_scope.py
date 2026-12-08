@@ -314,20 +314,20 @@ class TestAgainstThisRepository:
         nobody knows why, which is a moment nothing else here rehearses. A
         walk whose heuristics quietly stopped matching would return nothing
         and read exactly like a clean repository. Handed an empty
-        declaration it must name the heaviest directory this row is about,
-        with the weight git reports for it. The other, libs/instrument_io's
-        fixtures, left the repository when the operator had the package
-        archived on 2026-11-01 (MCPs board task a276f973).
+        declaration it must name the data directory the registry declares,
+        with the weight git reports for it. libs/instrument_io's fixtures
+        left the repository on 2026-11-01 (MCPs board task a276f973), and
+        covenant-radar's external data, once the heaviest of all, with the
+        ML research archive on 2026-12-08 (MCPs board task 067cc19d); since
+        then ``tools`` itself outweighs its declared data, so the data
+        directory is named among the heavy ones rather than first.
         """
         found = undeclared_heavy_directories(())
         weights = {path: weight for weight, path in found}
         tracked = _directory_weights(_tracked_sizes())
 
-        assert found[0][1] == "services/covenant-radar-api/data/external"
-        assert (
-            weights["services/covenant-radar-api/data/external"]
-            == (tracked["services/covenant-radar-api/data/external"])
-        )
+        assert "tools/hpc3/artifacts" in weights
+        assert weights["tools/hpc3/artifacts"] == tracked["tools/hpc3/artifacts"]
 
     def test_the_scoped_payload_stays_small(self, scoped_tar: pathlib.Path) -> None:
         """THE DRIFT ALARM, and the only loud thing standing against the one
@@ -357,15 +357,23 @@ class TestAgainstThisRepository:
             "here and say why."
         )
 
-    def test_the_declared_directories_are_most_of_this_repository(self) -> None:
+    def test_the_declared_directories_carry_real_weight(self) -> None:
         """Non-vacuity. If the declarations stopped matching real paths this
         would still be green with an empty exclusion doing nothing, so the
-        weight is asserted rather than the count."""
+        weight is asserted rather than the count.
+
+        The bar was three quarters of the repository while covenant-radar's
+        external data was declared beside tools/hpc3/artifacts. With that
+        data archived on 2026-12-08 (MCPs board task 067cc19d), the one
+        declared directory weighed 13,947,623 of the tree's 29,733,219
+        tracked bytes, 46.9 percent, measured with ``git ls-tree -r --long``;
+        two fifths keeps the check meaningful without passing a declaration
+        that matches nothing."""
         sizes = _tracked_sizes()
         weights = _directory_weights(sizes)
         declared_bytes = sum(weights[path] for path in _declared())
 
-        assert declared_bytes > 0.75 * sum(sizes.values())
+        assert declared_bytes > 0.4 * sum(sizes.values())
 
 
 @pytest.fixture(scope="module")
@@ -514,8 +522,8 @@ class TestTheArchiveItKeeps:
         self, names: frozenset[str]
     ) -> None:
         """Dropping a project's data must not drop the project."""
-        assert "services/covenant-radar-api/pyproject.toml" in names
-        assert any(n.startswith("services/covenant-radar-api/src/") for n in names)
+        assert "tools/hpc3/pyproject.toml" in names
+        assert any(n.startswith("tools/hpc3/src/") for n in names)
 
     def test_it_drops_every_declared_directory(self, names: frozenset[str]) -> None:
         carried = [path for path in _declared() if any(n.startswith(f"{path}/") for n in names)]

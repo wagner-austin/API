@@ -1,8 +1,8 @@
 """CLI: would this project run right now, and on which node.
 
 Usage:
-    fleet-preflight --config registry --project services/Model-Trainer
-    fleet-preflight --config registry --project services/Model-Trainer \\
+    fleet-preflight --config registry --project tools/hpc3
+    fleet-preflight --config registry --project tools/hpc3 \\
         --node lavender
 
 Two questions, one command. Without ``--node`` it asks the fleet and names the
