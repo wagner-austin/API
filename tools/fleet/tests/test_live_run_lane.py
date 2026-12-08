@@ -10,8 +10,15 @@ from __future__ import annotations
 import pathlib
 
 import pytest
-from platform_core.errors import AppError, FleetErrorCode
-from platform_core.json_utils import JSONObject, JSONTypeError, dump_json_str, load_json_file
+from platform_core.errors import AppError
+from platform_core.json_utils import (
+    JSONObject,
+    JSONTypeError,
+    JSONValue,
+    dump_json_str,
+    load_json_file,
+    require_dict,
+)
 
 from fleet.cli import _config
 from fleet.cli.node_live_run import LiveRunWorker, drain_live_runs, run_one_live_run
@@ -20,7 +27,6 @@ from fleet.contracts.dispatch import (
     ClosingStatus,
     DispatchCommand,
     DispatchLane,
-    decode_claim,
     encode_job_line,
 )
 from fleet.contracts.live_run import (
@@ -49,6 +55,7 @@ from tests._queue_fakes import (
     RUNNER_IDENTITY,
     FakeQueue,
     Unanswered,
+    claimed_job,
     queue_job,
 )
 from tests.conftest import FakeRun, failed, ok
@@ -92,12 +99,6 @@ REQUEST = LiveRunRequest(
 JOB_1 = "11111111-2222-4333-8444-555555555551"
 JOB_2 = "11111111-2222-4333-8444-555555555552"
 EMPTY = dump_json_str({"claimed": None})
-
-
-def _loki_node() -> dict[str, object]:
-    cfg = node(host="loki", gpu=None, models=None)
-    cfg["live_run_desktop"] = LOKI_DESKTOP
-    return cfg
 
 
 def _loaded(
@@ -163,8 +164,7 @@ def _live_run_wire(job_id: str, status: str) -> JSONObject:
 def test_loki_registry_declares_live_run_desktop_and_round_trips() -> None:
     loki_path = pathlib.Path(__file__).resolve().parents[1] / "registry" / "machines" / "loki.json"
     raw = load_json_file(loki_path)
-    assert isinstance(raw, dict)
-    dispatch_raw = raw["dispatch"]
+    dispatch_raw = require_dict(raw, "dispatch")
     decoded = decode_node_config(dispatch_raw, host="loki", enabled=True)
     assert decoded["live_run_desktop"] == LOKI_DESKTOP
     encoded = encode_node_config(decoded)
@@ -189,13 +189,12 @@ def test_decode_live_run_request_and_job_line() -> None:
     decoded = decode_live_run_request(WIRE_REQUEST, answer="ans")
     assert decoded == REQUEST
 
-    job = decode_claim(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
-    assert job is not None
+    job = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
     assert job["command"] is DispatchCommand.LIVE_RUN
     assert job["live_run_request"] == REQUEST
     assert f"live-run osrs-lab/quick-run at {DEFAULT_SHA[:12]}" in encode_job_line(job)
 
-    bad_payloads: tuple[tuple[object, str], ...] = (
+    bad_payloads: tuple[tuple[JSONValue, str], ...] = (
         ("not-dict", "not an object"),
         ({**WIRE_REQUEST, "desktop": "other"}, "is not 'osrs-manual-desktop-1'"),
         ({**WIRE_REQUEST, "runFile": None, "character": None}, "must specify runFile or character"),
@@ -279,8 +278,7 @@ def test_execute_live_run_guarantees_teardown_on_pass_failure_and_refusal(
 ) -> None:
     loki = node(host="loki", gpu=None, models=None)
     loki["live_run_desktop"] = LOKI_DESKTOP
-    job = decode_claim(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
-    assert job is not None
+    job = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
 
     # 1. Passing run invokes git archive, send_file, run_script, and teardown_script.
     run_out = (
@@ -431,8 +429,7 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
     )
 
     # Unknown project and missing source refuse cleanly.
-    job1 = decode_claim(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
-    assert job1 is not None
+    job1 = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
     refuse_q = FakeQueue([dump_json_str({"job": _live_run_wire(JOB_1, "refused")})])
     _test_hooks.http_post = refuse_q
     run_one_live_run(
