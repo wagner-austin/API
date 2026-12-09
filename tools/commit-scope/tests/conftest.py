@@ -120,7 +120,7 @@ class FakeEmit:
 
 
 @pytest.fixture(autouse=True)
-def _restore_hooks() -> Generator[None, None, None]:
+def _restore_hooks() -> Generator[None]:
     """Restore every hook after each test.
 
     ``config_test_hooks`` is included even though it belongs to
