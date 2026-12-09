@@ -595,7 +595,7 @@ name = "maketools"
 version = "0.1.0"
 description = "What every Makefile recipe in this monorepo calls instead of a shell: the test launcher, the guard bootstrap, the venv check and the Makefile grammar guard, standard library only, run by path with the system interpreter"
 optional = false
-python-versions = ">=3.11,<3.15"
+python-versions = ">=3.14,<3.15"
 groups = ["main"]
 files = []
 develop = true
@@ -794,7 +794,7 @@ name = "platform-core"
 version = "0.1.0"
 description = "Typed platform event schemas shared across services and clients."
 optional = false
-python-versions = ">=3.11,<3.15"
+python-versions = ">=3.14,<3.15"
 groups = ["main"]
 files = []
 develop = true
