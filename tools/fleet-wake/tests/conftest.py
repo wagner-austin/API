@@ -193,7 +193,7 @@ def write_fleet_workspace(tmp_path: pathlib.Path, *, project: str) -> pathlib.Pa
 
 
 @pytest.fixture(autouse=True)
-def _reset_hooks() -> Generator[None, None, None]:
+def _reset_hooks() -> Generator[None]:
     """Rebind every touched seam to production before and after each test."""
     _test_hooks.reset_hooks()
     original_env = config_test_hooks.get_env
@@ -217,7 +217,7 @@ def pin_env(values: dict[str, str]) -> None:
     config_test_hooks.get_env = _env
 
 
-def _make_frozen_clock() -> Generator[int, None, None]:
+def _make_frozen_clock() -> Generator[int]:
     """Pin the bridge clock so position timestamps are assertable.
 
     Yields:
@@ -232,7 +232,7 @@ def _make_frozen_clock() -> Generator[int, None, None]:
     _test_hooks.reset_hooks()
 
 
-def _make_emitted() -> Generator[list[str], None, None]:
+def _make_emitted() -> Generator[list[str]]:
     """Capture report lines instead of writing them to stdout.
 
     Yields:
