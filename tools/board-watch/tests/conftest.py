@@ -411,7 +411,7 @@ def _emitted() -> FakeEmit:
 
 
 @pytest.fixture(name="reset_hooks", autouse=True)
-def _reset_hooks() -> Generator[None, None, None]:
+def _reset_hooks() -> Generator[None]:
     """Put every hook back to its real implementation around each test."""
     _restore()
     yield None
