@@ -298,6 +298,10 @@ def run_tests(
     home = runs.resolve() / (HOME_PREFIX + run_token)
     environment = _test_hooks.environ()
     environment["COVERAGE_FILE"] = str(runs.resolve() / token)
+    if mutation:
+        # coverage 7.16 defaults to core=sysmon on Python 3.14, which does not
+        # support pytest-cov's runtime switch_context dynamic contexts.
+        environment["COVERAGE_CORE"] = "ctrace"
     for name, value in THREAD_CAPS:
         environment[name] = value
     for name, directory in CACHE_HOMES:

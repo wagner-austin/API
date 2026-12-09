@@ -21,7 +21,7 @@ from tests.test_makefile_grammar import PORTABLE
 
 
 @pytest.fixture()
-def cwd(tmp_path: Path) -> Generator[Path, None, None]:
+def cwd(tmp_path: Path) -> Generator[Path]:
     before = Path.cwd()
     os.chdir(tmp_path)
     yield tmp_path

@@ -170,7 +170,7 @@ def linux_process_table(proc_root: Path, read_row: ReadRowProtocol) -> Sequence[
     for pid in pids:
         try:
             rows.append(read_row(pid, proc_root, boot_unix))
-        except (FileNotFoundError, ProcessLookupError):
+        except FileNotFoundError, ProcessLookupError:
             continue
     return rows
 

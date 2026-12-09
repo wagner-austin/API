@@ -197,6 +197,7 @@ def test_a_mutation_run_records_test_contexts_and_runs_the_step_after_a_passing_
     assert argv[: len(PYTEST_ARGV)] == tuple(PYTEST_ARGV)
     assert argv[-4:] == ("--cov=src", TEST_CONTEXTS, "-k", "x")
     assert TEST_CONTEXTS == "--cov-context=test"
+    assert world.inheriting_calls[0]["env"]["COVERAGE_CORE"] == "ctrace"
     assert world.captured == [tuple(POETRY_EXECUTABLE_ARGV)]
     runs = (tmp_path / "runs").resolve()
     scratch = runs / (MUTATION_PREFIX + "deadbeef")

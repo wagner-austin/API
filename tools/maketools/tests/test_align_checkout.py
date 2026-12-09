@@ -55,7 +55,7 @@ class MovingWorld(World):
 
 
 @pytest.fixture()
-def world() -> Generator[MovingWorld, None, None]:
+def world() -> Generator[MovingWorld]:
     """A moving world bound for the test's duration."""
     fake = MovingWorld()
     fake.bind()

@@ -54,7 +54,11 @@ def test_a_run_whose_bound_has_come_runs_no_trial_names_each_mutant_and_refuses(
     _commit(repo, {"pyproject.toml": PYPROJECT, ".gitignore": "runs/\n.coverage\n"}, "start")
     _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
     _commit(repo, {"src/compare.py": SOURCE, "tests/test_compare.py": WEAK_TESTS}, "weak")
-    env = {"PATH": _test_hooks.environ()["PATH"], "HOME": str(tmp_path)}
+    env = {
+        "PATH": _test_hooks.environ()["PATH"],
+        "HOME": str(tmp_path),
+        "COVERAGE_CORE": "ctrace",
+    }
     # The suite with the per-test coverage contexts the step reads, as
     # ``run.py test`` runs it; none of this suite's own coverage settings.
     subprocess.run(

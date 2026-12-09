@@ -18,7 +18,7 @@ TARGET = "b" * 40
 
 
 @pytest.fixture()
-def cwd(tmp_path: Path) -> Generator[Path, None, None]:
+def cwd(tmp_path: Path) -> Generator[Path]:
     before = Path.cwd()
     os.chdir(tmp_path)
     yield tmp_path

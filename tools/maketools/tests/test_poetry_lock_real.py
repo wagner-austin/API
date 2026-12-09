@@ -48,7 +48,7 @@ member = { path = "../member", develop = true }
 
 
 @pytest.fixture()
-def root(tmp_path: Path) -> Generator[Path, None, None]:
+def root(tmp_path: Path) -> Generator[Path]:
     """The package beside its path dependency, as the working directory.
 
     Args:

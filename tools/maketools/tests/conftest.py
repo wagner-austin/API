@@ -380,7 +380,7 @@ def restore_defaults() -> None:
 
 
 @pytest.fixture()
-def world() -> Generator[World, None, None]:
+def world() -> Generator[World]:
     """A recording world bound for the test's duration."""
     fake = World()
     fake.bind()

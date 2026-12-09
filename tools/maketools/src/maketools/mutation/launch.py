@@ -72,7 +72,9 @@ CHILD_WALL_SECONDS: Final[int] = MUTATION_BOUND_SECONDS
 NarrowedT = TypeVar("NarrowedT")
 
 
-def narrowed(narrow: Callable[[JSONValue], NarrowedT], value: JSONValue, field: str) -> NarrowedT:
+def narrowed[NarrowedT](
+    narrow: Callable[[JSONValue], NarrowedT], value: JSONValue, field: str
+) -> NarrowedT:
     """Narrow a decoded value, naming the field when it is not the shape asked for.
 
     Args:
