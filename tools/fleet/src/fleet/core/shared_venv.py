@@ -83,6 +83,22 @@ MADE_MARKER: Final = "fleet-made"
 #: How many hex characters of the digest name a virtualenv.
 KEY_LENGTH: Final = 16
 
+#: The program that selects the interpreter a shared virtualenv is built from.
+#: Reads ``[tool.poetry.dependencies].python`` (or ``[project].requires-python``)
+#: from ``pyproject.toml``; when the constraint sets Python 3.14 as its floor
+#: (``>=3.14``, ``^3.14``, ``==3.14``, ``~=3.14`` or ``~3.14``), prints
+#: ``python3.14`` resolved on ``PATH`` (exiting non-zero by name if absent),
+#: otherwise prints ``python3`` resolved on ``PATH``.
+PYTHON_PROGRAM: Final = (
+    "import re, shutil, sys, tomllib; "
+    'doc = tomllib.loads(open(sys.argv[1], "rb").read().decode("utf-8")); '
+    'spec = str(doc.get("tool", {}).get("poetry", {}).get("dependencies", {}).get("python") '
+    'or doc.get("project", {}).get("requires-python") or ""); '
+    'name = "python3.14" if re.search(r"(?:>=|\\^|==|~=|~)\\s*3\\.14\\b", spec) else "python3"; '
+    "path = shutil.which(name); "
+    'sys.exit(f"shared-venv: {name} not on PATH") if not path else print(path)'
+)
+
 #: The program that digests the lock, the project file and the interpreter.
 #: It reads each file it is given, so a project without a lock fails the
 #: build by name rather than naming a virtualenv after nothing.
@@ -128,7 +144,8 @@ def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
         The POSIX ``sh`` lines.
     """
     return (
-        f"venv_key=$(python3 -c \"{KEY_PROGRAM}\" '{recipe}/poetry.lock' "
+        f"venv_python=$(python3 -c '{PYTHON_PROGRAM}' '{recipe}/pyproject.toml')",
+        f'venv_key=$("$venv_python" -c "{KEY_PROGRAM}" \'{recipe}/poetry.lock\' '
         f"'{recipe}/pyproject.toml')",
         f'venvs="$tool_cache/{VENVS_DIRECTORY}/{project_directory(path)}"',
         'mkdir -p "$venvs"',
@@ -140,7 +157,7 @@ def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
         "else",
         "    venv_state=cold",
         '    rm -rf "$shared_venv"',
-        '    python3 -m venv --without-pip "$shared_venv"',
+        '    "$venv_python" -m venv --without-pip "$shared_venv"',
         f'    : > "$shared_venv/{MADE_MARKER}"',
         "fi",
         'for held in "$venvs/"*.lock; do',
@@ -193,6 +210,7 @@ __all__ = [
     "KEY_PROGRAM",
     "LOCK_FD",
     "MADE_MARKER",
+    "PYTHON_PROGRAM",
     "ROOT_PROJECT_DIRECTORY",
     "VENVS_DIRECTORY",
     "closes_lock",

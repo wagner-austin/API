@@ -154,7 +154,7 @@ class TestTheBuild:
         assert lines[first : first + len(rendered)] == rendered
         assert lines.index(f"cd '{project}'") > first + len(rendered) - 1
         # Descriptor 9 is opened on the lock, locked, and closed for the recipe.
-        assert rendered[4:6] == ['exec 9>"$shared_venv.lock"', "flock 9"]
+        assert rendered[5:7] == ['exec 9>"$shared_venv.lock"', "flock 9"]
         assert f"make check 9>&- >> '{log}' 2>&1" in lines
 
     def test_its_deps_steps_sync_inside_the_virtualenv_before_the_check_s_clock(self) -> None:
@@ -232,12 +232,18 @@ class TestTheBuild:
         assert project_directory("") == ROOT_PROJECT_DIRECTORY
 
 
-def _recipe(root: pathlib.Path, lock: str) -> pathlib.Path:
+def _recipe(
+    root: pathlib.Path,
+    lock: str,
+    *,
+    pyproject: str = '[tool.poetry]\nname = "embed-api"\n',
+) -> pathlib.Path:
     """A project directory holding a lock and a project file.
 
     Args:
         root: Where to make it.
         lock: The lock file's text.
+        pyproject: The pyproject.toml text.
 
     Returns:
         The directory.
@@ -245,7 +251,7 @@ def _recipe(root: pathlib.Path, lock: str) -> pathlib.Path:
     project = root / "export" / "embed-api"
     project.mkdir(parents=True, exist_ok=True)
     (project / "poetry.lock").write_text(lock, encoding="utf-8")
-    (project / "pyproject.toml").write_text('[tool.poetry]\nname = "embed-api"\n', encoding="utf-8")
+    (project / "pyproject.toml").write_text(pyproject, encoding="utf-8")
     return project
 
 
@@ -275,12 +281,18 @@ def _script(root: pathlib.Path, project: pathlib.Path, *, after: str) -> pathlib
     return path
 
 
-def _run(script: pathlib.Path, *, seconds: int = 60) -> subprocess.CompletedProcess[str]:
+def _run(
+    script: pathlib.Path,
+    *,
+    seconds: int = 60,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
     """Run a script under ``/bin/sh``, killed after ``seconds`` by ``timeout``.
 
     Args:
         script: The script.
         seconds: How long it may run.
+        env: Optional environment override for the child shell.
 
     Returns:
         The finished process.
@@ -290,6 +302,7 @@ def _run(script: pathlib.Path, *, seconds: int = 60) -> subprocess.CompletedProc
         capture_output=True,
         text=True,
         check=False,
+        env=env,
     )
 
 
@@ -493,4 +506,57 @@ class TestTheLinesRunForReal:
             f"FileNotFoundError: [Errno 2] No such file or directory: '{project}/poetry.lock'"
         )
         assert failed.stdout == ""
+        assert not (tmp_path / "generation" / VENVS_DIRECTORY / "embed-api").exists()
+
+    def test_a_project_declaring_python_314_selects_python314_from_path(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        python3 = shutil.which("python3")
+        assert python3 is not None
+        bin_dir = tmp_path / "py314-bin"
+        bin_dir.mkdir()
+        called = tmp_path / "py314-calls.log"
+        wrapper = bin_dir / "python3.14"
+        wrapper.write_text(
+            f"#!/bin/sh\nprintf '%s\\n' \"$1\" >> '{called}'\nexec '{python3}' \"$@\"\n",
+            encoding="utf-8",
+        )
+        wrapper.chmod(0o755)
+        pyproject = (
+            '[tool.poetry]\nname = "embed-api"\n\n'
+            '[tool.poetry.dependencies]\npython = ">=3.14,<3.15"\n'
+        )
+        project = _recipe(tmp_path, "lock 314\n", pyproject=pyproject)
+        venv = _venvs(tmp_path) / _key(project)
+        env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
+
+        made = _run(_script(tmp_path, project, after=":"), env=env)
+
+        assert made.returncode == 0, made.stderr
+        assert made.stdout.splitlines() == ["cold", str(venv)]
+        assert called.read_text(encoding="utf-8").splitlines() == ["-c", "-m"]
+        assert (venv / MADE_MARKER).exists()
+
+    def test_a_project_declaring_python_314_fails_by_name_when_python314_is_absent(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        python3 = shutil.which("python3")
+        timeout = shutil.which("timeout")
+        assert python3 is not None
+        assert timeout is not None
+        bin_dir = tmp_path / "no-py314-bin"
+        bin_dir.mkdir()
+        (bin_dir / "python3").symlink_to(python3)
+        (bin_dir / "timeout").symlink_to(timeout)
+        pyproject = (
+            '[tool.poetry]\nname = "embed-api"\n\n'
+            '[tool.poetry.dependencies]\npython = ">=3.14,<3.15"\n'
+        )
+        project = _recipe(tmp_path, "lock 314\n", pyproject=pyproject)
+        env = {**os.environ, "PATH": str(bin_dir)}
+
+        failed = _run(_script(tmp_path, project, after=":"), env=env)
+
+        assert failed.returncode == 1
+        assert failed.stderr.splitlines()[-1] == "shared-venv: python3.14 not on PATH"
         assert not (tmp_path / "generation" / VENVS_DIRECTORY / "embed-api").exists()
