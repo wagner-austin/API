@@ -131,7 +131,7 @@ def _workers() -> dict[int, str]:
         try:
             argv0 = (entry / "cmdline").read_bytes().split(b"\0", 1)[0].decode()
             cgroup = (entry / "cgroup").read_text(encoding="utf-8")
-        except (FileNotFoundError, ProcessLookupError):
+        except FileNotFoundError, ProcessLookupError:
             # The process ended between the listing and the read: it runs nowhere.
             continue
         if is_runner_worker(argv0, "*"):
@@ -373,7 +373,7 @@ def _worker_cpus(pids: list[int]) -> dict[int, frozenset[int]]:
     for pid in pids:
         try:
             status = (PROC_ROOT / str(pid) / "status").read_text(encoding="utf-8")
-        except (FileNotFoundError, ProcessLookupError):
+        except FileNotFoundError, ProcessLookupError:
             # The job ended between the listing and the read: it runs nowhere.
             continue
         line = next(line for line in status.splitlines() if line.startswith("Cpus_allowed_list:"))

@@ -25,10 +25,10 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
-from typing import Final
+from typing import Final, ReadOnly
 
 from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue, require_str
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 
 class ArtifactKind(StrEnum):

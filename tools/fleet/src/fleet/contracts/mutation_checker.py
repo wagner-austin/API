@@ -34,6 +34,8 @@ measurements even when a normal check needs less memory than this floor.
 
 from __future__ import annotations
 
+from typing import ReadOnly
+
 from platform_core.json_utils import (
     JSONObject,
     JSONTypeError,
@@ -42,7 +44,7 @@ from platform_core.json_utils import (
     require_int,
     require_str,
 )
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 from fleet.contracts.mutation_runner import (
     MutationRunner,

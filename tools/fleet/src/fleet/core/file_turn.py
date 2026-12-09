@@ -72,7 +72,7 @@ class TurnBounds(TypedDict):
 
 
 @contextlib.contextmanager
-def held(lock: pathlib.Path, *, holder: str, bounds: TurnBounds) -> Generator[None, None, None]:
+def held(lock: pathlib.Path, *, holder: str, bounds: TurnBounds) -> Generator[None]:
     """Hold the turn for the span of the ``with`` block.
 
     Waits in the kernel while another turn holds the lock, and gives it back

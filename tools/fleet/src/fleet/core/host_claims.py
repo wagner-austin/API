@@ -90,7 +90,7 @@ def lock_path(directory: pathlib.Path, *, alias: str) -> pathlib.Path:
 
 
 @contextlib.contextmanager
-def claim_turn(directory: pathlib.Path, *, alias: str, runner: str) -> Generator[None, None, None]:
+def claim_turn(directory: pathlib.Path, *, alias: str, runner: str) -> Generator[None]:
     """Hold the host's claim turn for the span of the ``with`` block.
 
     Waits while another turn holds the lock, and gives the lock back on

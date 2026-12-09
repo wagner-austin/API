@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
+from typing import ReadOnly
 
 from platform_core.json_utils import JSONObject, JSONValue, narrow_json_to_dict, require_str
 from platform_core.members import require_member
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 
 class ResearchBackend(StrEnum):

@@ -116,7 +116,7 @@ def read_threads(
 @contextmanager
 def runtime_connection(
     argv: Sequence[str], client: str, timeout_seconds: int
-) -> Generator[tuple[ClientConnection, float], None, None]:
+) -> Generator[tuple[ClientConnection, float]]:
     """Open one initialized connection through a bounded, disposable proxy child.
 
     Args:

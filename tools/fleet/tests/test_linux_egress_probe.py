@@ -51,7 +51,7 @@ def _answer_one(listener: socket.socket) -> None:
 
 
 @pytest.fixture(name="answering")
-def _answering() -> Generator[str, None, None]:
+def _answering() -> Generator[str]:
     """A server on this host's loopback that answers the one HEAD a case sends.
 
     Yields:
@@ -68,7 +68,7 @@ def _answering() -> Generator[str, None, None]:
 
 
 @pytest.fixture(name="silent")
-def _silent() -> Generator[str, None, None]:
+def _silent() -> Generator[str]:
     """A socket the kernel completes connections to and nothing ever answers on.
 
     Yields:

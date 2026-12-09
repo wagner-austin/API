@@ -41,14 +41,12 @@ from __future__ import annotations
 import pathlib
 import threading
 from collections.abc import Callable
-from typing import Final, Generic, TypeVar
+from typing import Final
 
 from platform_core.journal_cursor import complete_lines_after
 from typing_extensions import TypedDict
 
 from fleet.core import _test_hooks
-
-RowT = TypeVar("RowT")
 
 #: How many bytes at each end of what was read are compared before the
 #: rows decoded from it are kept: one row of the ledger is about 400 bytes,
@@ -56,7 +54,7 @@ RowT = TypeVar("RowT")
 SAMPLE_BYTES: Final[int] = 4096
 
 
-class _Read(TypedDict, Generic[RowT]):
+class _Read[RowT](TypedDict):
     """What one file decoded to, as far as its last complete line.
 
     Attributes:
@@ -75,7 +73,7 @@ class _Read(TypedDict, Generic[RowT]):
     rows: tuple[RowT, ...]
 
 
-def _still_holds(data: bytes, held: _Read[RowT]) -> bool:
+def _still_holds[RowT](data: bytes, held: _Read[RowT]) -> bool:
     """Whether a file's bytes still begin with what was decoded from it.
 
     Args:
@@ -94,7 +92,7 @@ def _still_holds(data: bytes, held: _Read[RowT]) -> bool:
     )
 
 
-class RecordTail(Generic[RowT]):
+class RecordTail[RowT]:
     """The rows of append-only files of one kind, each line decoded once.
 
     Args:

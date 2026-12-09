@@ -34,11 +34,10 @@ tick from 01:09Z, before any later node was observed.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TypedDict
+from typing import TypedDict, TypeIs
 
 from platform_core.error_codes_fleet import FleetErrorCode
 from platform_core.json_utils import JSONObject, JSONValue, load_json_str
-from typing_extensions import TypeIs
 
 
 class NodeSessions(TypedDict):

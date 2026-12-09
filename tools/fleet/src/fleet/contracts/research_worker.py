@@ -5,6 +5,7 @@ from __future__ import annotations
 import pathlib
 import re
 from enum import StrEnum
+from typing import ReadOnly
 
 from platform_core.json_utils import (
     JSONObject,
@@ -13,7 +14,7 @@ from platform_core.json_utils import (
     require_str,
 )
 from platform_core.members import require_member
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 from fleet.contracts.research import require_digest
 

@@ -190,7 +190,6 @@ attrs = ">=17.3.0"
 frozenlist = ">=1.1.1"
 multidict = ">=4.5,<8.0"
 propcache = ">=0.2.0"
-typing_extensions = {version = ">=4.4", markers = "python_version < \"3.13\""}
 yarl = ">=1.25.1,<2.0"
 
 [package.extras]
@@ -210,7 +209,6 @@ files = [
 
 [package.dependencies]
 frozenlist = ">=1.1.0"
-typing-extensions = {version = ">=4.2", markers = "python_version < \"3.13\""}
 
 [[package]]
 name = "annotated-doc"
@@ -354,7 +352,7 @@ name = "board-watch"
 version = "0.1.0"
 description = "Subscribe a shell to the corvis agent board's change feed, so a Monitor can wake an idle session on an @mention"
 optional = false
-python-versions = "^3.11"
+python-versions = ">=3.14,<3.15"
 groups = ["main"]
 files = []
 develop = true
@@ -849,7 +847,6 @@ httpcore2 = {version = "2.16.2", markers = "sys_platform != \"emscripten\""}
 httpx2-jsfetch = {version = "*", markers = "sys_platform == \"emscripten\" and python_version >= \"3.12\""}
 idna = ">=3.18"
 truststore = {version = ">=0.10", markers = "sys_platform != \"emscripten\""}
-typing-extensions = {version = ">=4.5.0", markers = "python_version < \"3.13\""}
 
 [package.extras]
 brotli = ["brotli (>=1.2.0) ; platform_python_implementation == \"CPython\"", "brotlicffi (>=1.2.0.2) ; platform_python_implementation != \"CPython\""]
@@ -866,7 +863,7 @@ description = "httpx2 transports for Emscripten/Pyodide, backed by the JavaScrip
 optional = false
 python-versions = ">=3.12"
 groups = ["main"]
-markers = "sys_platform == \"emscripten\" and python_version >= \"3.12\""
+markers = "sys_platform == \"emscripten\""
 files = [
     {file = "httpx2_jsfetch-1.0-py3-none-any.whl", hash = "sha256:cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32"},
     {file = "httpx2_jsfetch-1.0.tar.gz", hash = "sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60"},
@@ -1052,7 +1049,7 @@ name = "maketools"
 version = "0.1.0"
 description = "What every Makefile recipe in this monorepo calls instead of a shell: the test launcher, the guard bootstrap, the venv check and the Makefile grammar guard, standard library only, run by path with the system interpreter"
 optional = false
-python-versions = "^3.11"
+python-versions = ">=3.14,<3.15"
 groups = ["main"]
 files = []
 develop = true
@@ -1105,7 +1102,7 @@ name = "monorepo-guards"
 version = "0.1.0"
 description = "Strictly typed guard rules for the monorepo"
 optional = false
-python-versions = "^3.11"
+python-versions = ">=3.14,<3.15"
 groups = ["main"]
 files = []
 develop = true
@@ -1342,10 +1339,7 @@ ast-serialize = ">=0.12.1,<1.0.0"
 librt = {version = ">=0.16.0", markers = "platform_python_implementation != \"PyPy\""}
 mypy_extensions = ">=1.0.0"
 pathspec = ">=1.0.0"
-typing_extensions = [
-    {version = ">=4.6.0", markers = "python_version < \"3.15\""},
-    {version = ">=4.14.0", markers = "python_version >= \"3.15\""},
-]
+typing_extensions = {version = ">=4.6.0", markers = "python_version < \"3.15\""}
 
 [package.extras]
 dmypy = ["psutil (>=4.0)"]
@@ -1431,7 +1425,7 @@ name = "platform-core"
 version = "0.1.0"
 description = "Typed platform event schemas shared across services and clients."
 optional = false
-python-versions = "^3.11"
+python-versions = ">=3.14,<3.15"
 groups = ["main"]
 files = []
 develop = true
@@ -2043,7 +2037,6 @@ files = [
 
 [package.dependencies]
 anyio = ">=3.6.2,<5"
-typing-extensions = {version = ">=4.10.0", markers = "python_version < \"3.13\""}
 
 [package.extras]
 full = ["httpx (>=0.27.0,<0.29.0)", "itsdangerous", "jinja2", "python-multipart (>=0.0.18)", "pyyaml"]
@@ -2442,5 +2435,5 @@ files = [
 
 [metadata]
 lock-version = "2.1"
-python-versions = "^3.11"
-content-hash = "86d0104bca91729b86ea47ec430cfafc9dafbf44c73f01865d6762be7932b123"
+python-versions = ">=3.14,<3.15"
+content-hash = "1b41c3105c56871a1461be0a3bafd08a01348147dca1550a6bbe695d12df4f23"

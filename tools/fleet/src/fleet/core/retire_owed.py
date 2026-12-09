@@ -181,7 +181,7 @@ def turn_path(path: pathlib.Path, run_id: str) -> pathlib.Path:
 
 
 @contextlib.contextmanager
-def _turn(path: pathlib.Path, run_id: str) -> Generator[None, None, None]:
+def _turn(path: pathlib.Path, run_id: str) -> Generator[None]:
     """One run's retire turn, held across this hub's runners and their threads.
 
     A settle closes its row and frees its lease before it retires, so a

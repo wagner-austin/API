@@ -25,10 +25,10 @@ a lowercase letter, then lowercase letters, digits and hyphens.
 from __future__ import annotations
 
 import re
-from typing import Final
+from typing import Final, ReadOnly
 
 from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue, require_int, require_str
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 from fleet.contracts.node import decode_node_name
 

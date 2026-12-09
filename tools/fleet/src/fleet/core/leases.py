@@ -89,7 +89,7 @@ def lock_path(path: pathlib.Path) -> pathlib.Path:
 
 
 @contextlib.contextmanager
-def _turn(path: pathlib.Path) -> Generator[None, None, None]:
+def _turn(path: pathlib.Path) -> Generator[None]:
     """Hold the lease file's turn, across processes, for the ``with`` block.
 
     Reentrant within the process: :data:`REWRITING` is held for the whole

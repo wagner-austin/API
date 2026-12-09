@@ -187,7 +187,7 @@ def answered_inspection(result: _test_hooks.CommandResult) -> JSONObject | None:
         case CliExit.ANSWERED, [line]:
             try:
                 return narrow_json_to_dict(load_json_str(line))
-            except (InvalidJsonError, JSONTypeError):
+            except InvalidJsonError, JSONTypeError:
                 return None
         case _:
             return None

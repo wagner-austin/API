@@ -30,9 +30,7 @@ LIVE_RUN_BUILD_OVERHEAD_SECONDS: Final[int] = 600
 TEARDOWN_OK_MARKER: Final[str] = "LIVE_RUN_TEARDOWN_OK 0_JAVA_PROCESSES"
 
 _TRACE_RE: Final[re.Pattern[str]] = re.compile(r"^TRACE\s+\S+/([0-9a-f-]+)\.ndjson\s*$", re.M)
-_OBJECTIVE_RE: Final[re.Pattern[str]] = re.compile(
-    r"^OSRS_LOGIN_OBJECTIVE_ENDED\s+(.+?)\s*$", re.M
-)
+_OBJECTIVE_RE: Final[re.Pattern[str]] = re.compile(r"^OSRS_LOGIN_OBJECTIVE_ENDED\s+(.+?)\s*$", re.M)
 _FAILURE_RE: Final[re.Pattern[str]] = re.compile(r"^FAILURE\s+(\S+)\s*$", re.M)
 _STAGE_RE: Final[re.Pattern[str]] = re.compile(r"^STAGE\s+(gate|deploy|run)\s+(\d+)\s+ms\s*$", re.M)
 
@@ -249,9 +247,7 @@ def parse_live_run_summary(
     trace_match = _TRACE_RE.search(output)
     trace_id: str | None = f"{trace_match.group(1)}" if trace_match is not None else None
     obj_match = _OBJECTIVE_RE.search(output)
-    objective_ended: str | None = (
-        f"{obj_match.group(1)}".strip() if obj_match is not None else None
-    )
+    objective_ended: str | None = f"{obj_match.group(1)}".strip() if obj_match is not None else None
     fail_match = _FAILURE_RE.search(output)
     failure_path: str | None = f"{fail_match.group(1)}" if fail_match is not None else None
     stages: dict[str, int] = {

@@ -69,7 +69,7 @@ class RuntimeServer:
 @contextmanager
 def runtime(
     handler: Callable[[ServerConnection], None],
-) -> Generator[tuple[str, ...], None, None]:
+) -> Generator[tuple[str, ...]]:
     """Run the actual WebSocket server and return a real proxy child command."""
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

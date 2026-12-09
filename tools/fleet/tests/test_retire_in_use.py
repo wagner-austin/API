@@ -71,7 +71,7 @@ def _pass(path: pathlib.Path, runs: pathlib.Path, at: NodeConfig) -> None:
 
 
 @pytest.fixture(name="holder")
-def _holder(tmp_path: pathlib.Path) -> Generator[subprocess.Popen[bytes], None, None]:
+def _holder(tmp_path: pathlib.Path) -> Generator[subprocess.Popen[bytes]]:
     """A real process whose working directory is inside the demo run's export.
 
     Yields:

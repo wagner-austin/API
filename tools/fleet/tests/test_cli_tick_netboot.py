@@ -153,7 +153,7 @@ class TestTheNetbootLanes:
 
 class TestOneNetbootTick:
     @pytest.fixture(name="clock")
-    def _clock(self) -> Generator[list[int], None, None]:
+    def _clock(self) -> Generator[list[int]]:
         """A clock answering the start, then 12 s later."""
         readings = [STARTED, STARTED + 12]
 

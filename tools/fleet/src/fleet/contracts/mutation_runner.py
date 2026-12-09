@@ -24,6 +24,8 @@ stands in for a measurement it did not make.
 
 from __future__ import annotations
 
+from typing import ReadOnly
+
 from platform_core.json_utils import (
     JSONObject,
     JSONTypeError,
@@ -31,7 +33,7 @@ from platform_core.json_utils import (
     require_float,
     require_str,
 )
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 #: The fields a declaration carries, exactly.
 MUTATION_RUNNER_FIELDS: frozenset[str] = frozenset({"ram_gb", "measurement"})

@@ -253,9 +253,7 @@ def _check_optional_bounded(
     """
     value = require_optional_count(row, key, least=minimum, answer=answer)
     if value is not None and value > maximum:
-        raise malformed(
-            f"liveRunRequest.{key} {value} exceeds maximum {maximum}", answer=answer
-        )
+        raise malformed(f"liveRunRequest.{key} {value} exceeds maximum {maximum}", answer=answer)
     return value
 
 
@@ -287,9 +285,7 @@ def decode_live_run_request(value: JSONValue, *, answer: str) -> LiveRunRequest:
         value, "character", LIVE_RUN_CHARACTER_PATTERN, answer=answer
     )
     if run_file is None and character is None:
-        raise malformed(
-            "liveRunRequest must specify runFile or character (or both)", answer=answer
-        )
+        raise malformed("liveRunRequest must specify runFile or character (or both)", answer=answer)
     objective = _check_optional_pattern(
         value, "objective", LIVE_RUN_OBJECTIVE_PATTERN, answer=answer
     )

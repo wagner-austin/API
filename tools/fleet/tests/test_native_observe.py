@@ -59,7 +59,7 @@ class Runtime:
 
 
 @pytest.fixture(autouse=True)
-def reset_native_hook() -> Generator[None, None, None]:
+def reset_native_hook() -> Generator[None]:
     saved = _test_hooks_native.read
     yield
     _test_hooks_native.read = saved

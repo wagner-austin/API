@@ -43,7 +43,7 @@ def _api_root(tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 @pytest.fixture(name="clock")
-def _clock() -> Generator[list[int], None, None]:
+def _clock() -> Generator[list[int]]:
     """A clock answering the start, then 12 s later, for every tick."""
     readings = [STARTED, STARTED + 12]
 
