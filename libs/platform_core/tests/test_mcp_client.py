@@ -278,7 +278,7 @@ class _Handler(socketserver.StreamRequestHandler):
 
 
 @pytest.fixture(name="server_url")
-def _server_url() -> Generator[str, None, None]:
+def _server_url() -> Generator[str]:
     """Run a real HTTP server on a loopback port for the duration of a test.
 
     Yields:

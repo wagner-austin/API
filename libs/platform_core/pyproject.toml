@@ -14,7 +14,7 @@ readme = "README.md"
 include = ["src/platform_core/py.typed"]
 
 [tool.poetry.dependencies]
-python = ">=3.11,<3.15"
+python = ">=3.14,<3.15"
 fastapi = "^0.163"
 httpx2 = "^2.16"
 rich = "^15.0"
@@ -30,7 +30,7 @@ numpy = "^2.3.5"
 cosmic-ray = "8.7.0"
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.14"
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
@@ -52,7 +52,7 @@ explicit_package_bases = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 src = ["src", "tests", "scripts"]
 exclude = [".venv"]
 

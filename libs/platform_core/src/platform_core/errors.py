@@ -22,7 +22,7 @@ once, to buy a shorter import line and nothing else.
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from platform_core.error_codes import ErrorCode, ErrorCodeBase
 from platform_core.error_codes_fleet import FleetErrorCode
@@ -31,7 +31,7 @@ from platform_core.error_codes_tooling import Hpc3ErrorCode
 ErrorCodeType = TypeVar("ErrorCodeType", bound=ErrorCodeBase)
 
 
-class AppError(Exception, Generic[ErrorCodeType]):
+class AppError[ErrorCodeType: ErrorCodeBase](Exception):
     """Base application error with a structured error code.
 
     Attributes:

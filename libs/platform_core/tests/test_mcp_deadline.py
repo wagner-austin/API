@@ -167,7 +167,7 @@ class Peer:
 
 
 @pytest.fixture(name="peer")
-def _peer() -> Generator[Callable[[Callable[[socket.socket], None]], Peer], None, None]:
+def _peer() -> Generator[Callable[[Callable[[socket.socket], None]], Peer]]:
     """Start one-shot peers, stopping every one at the end.
 
     Yields:

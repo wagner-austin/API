@@ -30,7 +30,7 @@ from platform_core.json_utils import JSONObject, JSONTypeError, require_str
 MemberT = TypeVar("MemberT", bound=StrEnum)
 
 
-def find_member(text: str, members: type[MemberT]) -> MemberT | None:
+def find_member[MemberT: StrEnum](text: str, members: type[MemberT]) -> MemberT | None:
     """Return the member of ``members`` whose value is ``text``, if any.
 
     Args:
@@ -46,7 +46,7 @@ def find_member(text: str, members: type[MemberT]) -> MemberT | None:
     return None
 
 
-def as_member(raw: str, field: str, members: type[MemberT]) -> MemberT:
+def as_member[MemberT: StrEnum](raw: str, field: str, members: type[MemberT]) -> MemberT:
     """Narrow ``raw`` to a member of ``members``, or refuse it.
 
     Args:
@@ -68,7 +68,7 @@ def as_member(raw: str, field: str, members: type[MemberT]) -> MemberT:
     return member
 
 
-def require_member(obj: JSONObject, key: str, members: type[MemberT]) -> MemberT:
+def require_member[MemberT: StrEnum](obj: JSONObject, key: str, members: type[MemberT]) -> MemberT:
     """Read ``obj[key]`` as a string and narrow it to a member of ``members``.
 
     Args:

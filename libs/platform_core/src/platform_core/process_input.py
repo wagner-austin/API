@@ -10,7 +10,7 @@ from typing import IO
 
 
 @contextmanager
-def process_input(payload: bytes | None) -> Generator[int | IO[bytes], None, None]:
+def process_input(payload: bytes | None) -> Generator[int | IO[bytes]]:
     """Provide closed stdin or an anonymous file positioned at its first byte.
 
     A child that never reads stdin must still be governed by subprocess timeout.

@@ -14,7 +14,7 @@ pytest_plugins = ("pytester",)
 
 
 @pytest.fixture(autouse=True)
-def _restore_config_hooks() -> Generator[None, None, None]:
+def _restore_config_hooks() -> Generator[None]:
     """Restore config hooks after each test."""
     original_get_env = _test_hooks.get_env
     original_tomllib_loads = _test_hooks.tomllib_loads
@@ -24,7 +24,7 @@ def _restore_config_hooks() -> Generator[None, None, None]:
 
 
 @pytest.fixture(autouse=True)
-def _restore_json_utils_hooks() -> Generator[None, None, None]:
+def _restore_json_utils_hooks() -> Generator[None]:
     """Restore json_utils hooks after each test."""
     original_json_loads = json_utils_mod._json_loads
     yield

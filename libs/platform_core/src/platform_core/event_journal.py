@@ -11,14 +11,14 @@ from collections.abc import Callable
 from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from .json_utils import JSONObject, dump_json_str, load_json_str, narrow_json_to_dict
 
 State = TypeVar("State")
 
 
-class EventJournal(Generic[State]):
+class EventJournal[State]:
     """Serialize domain decisions against the latest committed state."""
 
     def __init__(

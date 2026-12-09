@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -69,8 +68,10 @@ def test_load_toml_success(tmp_path: Path) -> None:
 def test_load_toml_invalid_syntax_propagates(tmp_path: Path) -> None:
     path = tmp_path / "config.toml"
     path.write_text("123\n", encoding="utf-8")
-    with pytest.raises(tomllib.TOMLDecodeError):
+    with pytest.raises(ValueError) as raised:
         _decode_toml(path)
+    assert type(raised.value).__module__ == "tomllib"
+    assert type(raised.value).__name__ == "TOMLDecodeError"
 
 
 def test_load_toml_uses_hook(tmp_path: Path) -> None:
