@@ -20,7 +20,7 @@ source_git_blobs:
   "tools/fleet/src/fleet/core/runner_dropped_check.py": ea59f5c2549941f7837dd8a99bb414cfd29df883
   "tools/fleet/src/fleet/core/runner_reap_dropped.py": 99720a7f2a335f205c722df15154ecba8f792da0
   "tools/fleet/src/fleet/core/runner_reaper_render.py": 227d7a140ce000cd24092278131aa38039c4ff89
-  "tools/fleet/tests/test_runner_placement_host.py": 04b55c10f12ad279b5d1ee39a9db6423fb98157d
+  "tools/fleet/tests/test_runner_placement_host.py": 4cd7789d6f26d04e3a46743434276776d3f926d1
   "tools/fleet/registry/machines/lavender.json": b9eeb799121795b0cf9586d49c351983b5f9d15f
   "tools/fleet/registry/projects/tools/fleet-execution-runners.json": baeefbb12b207d6e5b71acd6fc7f60f8c6f99858
   "tools/fleet/runners.json": a3ff26cfd9954338c03f2a2f7e88a9d86e060b85
