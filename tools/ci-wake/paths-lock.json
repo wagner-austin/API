@@ -1,6 +1,6 @@
 {
   "members": {
-    "../../libs/platform_core": "1ba11eecee86f3b401c6c673d875b0751e99ac8e0848d8b8b3354995aaedaeb8",
+    "../../libs/platform_core": "222c7068ff40cf0644856268e3b5566dd4994a448ca2ea9edc47a07085b2a729",
     "../board-watch": "2088feb59d2b4672b64ff3bf93b290e7c605a62e1eea8d0f990f12882dbe2044"
   }
 }
