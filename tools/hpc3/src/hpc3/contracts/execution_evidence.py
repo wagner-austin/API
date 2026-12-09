@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import ReadOnly
 
 from platform_core.json_utils import JSONObject, require_dict, require_str
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 from hpc3.contracts.cluster import ClusterFacts
 from hpc3.contracts.status import JobStatus, decode_job_status, encode_job_status

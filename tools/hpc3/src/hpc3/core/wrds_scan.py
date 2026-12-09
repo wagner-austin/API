@@ -42,7 +42,7 @@ def permission_error(error: OSError, denied: list[str]) -> None:
     denied.append(filename)
 
 
-def scan(root: pathlib.Path) -> Generator[tuple[str, str, int, bool, str], None, None]:
+def scan(root: pathlib.Path) -> Generator[tuple[str, str, int, bool, str]]:
     """Yield filesystem metadata, including inaccessible paths and aliases.
 
     Args:

@@ -142,7 +142,7 @@ def _unset_environment(key: str) -> str | None:
 
 
 @pytest.fixture(autouse=True)
-def _reset_hooks() -> Generator[None, None, None]:
+def _reset_hooks() -> Generator[None]:
     """Rebind every hook to production before and after each test, with the
     environment empty and the board unreachable in between.
 
@@ -164,7 +164,7 @@ def _reset_hooks() -> Generator[None, None, None]:
     cli_hooks.reset_hooks()
 
 
-def _make_emitted() -> Generator[list[str], None, None]:
+def _make_emitted() -> Generator[list[str]]:
     """Capture CLI report lines instead of writing them to stdout.
 
     Yields:
@@ -197,7 +197,7 @@ class LoggedEvent:
         self.fields = dict(fields)
 
 
-def _make_errors() -> Generator[list[str], None, None]:
+def _make_errors() -> Generator[list[str]]:
     """Capture CLI refusal lines instead of writing them to stderr.
 
     Yields:
@@ -209,7 +209,7 @@ def _make_errors() -> Generator[list[str], None, None]:
     cli_hooks.reset_hooks()
 
 
-def _make_logged() -> Generator[list[LoggedEvent], None, None]:
+def _make_logged() -> Generator[list[LoggedEvent]]:
     """Capture audit events instead of writing them to the platform logger.
 
     Yields:
@@ -228,7 +228,7 @@ def _make_logged() -> Generator[list[LoggedEvent], None, None]:
 FROZEN_NOW = "2026-08-22T16:00:00+00:00"
 
 
-def _make_frozen_clock() -> Generator[str, None, None]:
+def _make_frozen_clock() -> Generator[str]:
     """Pin the CLI clock so ledger timestamps are assertable.
 
     Yields:
@@ -246,7 +246,7 @@ def _make_frozen_clock() -> Generator[str, None, None]:
 DECLARED_LABEL = "fable-brain-audit-0903"
 
 
-def _make_declared_label() -> Generator[str, None, None]:
+def _make_declared_label() -> Generator[str]:
     """Pin the environment's board label so the recorded submitter is assertable.
 
     Pins :data:`platform_core.config.config_test_hooks.get_env` rather than a
@@ -269,7 +269,7 @@ def _make_declared_label() -> Generator[str, None, None]:
     config_test_hooks.get_env = previous
 
 
-def _make_fake_run() -> Generator[FakeRun, None, None]:
+def _make_fake_run() -> Generator[FakeRun]:
     """Install the fake command runner for the duration of a test.
 
     Yields:
@@ -281,7 +281,7 @@ def _make_fake_run() -> Generator[FakeRun, None, None]:
     core_hooks.reset_hooks()
 
 
-def _make_argv() -> Generator[list[str], None, None]:
+def _make_argv() -> Generator[list[str]]:
     """Give a test control of ``sys.argv`` and restore it afterwards.
 
     Yields:

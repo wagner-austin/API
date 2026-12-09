@@ -6,9 +6,10 @@ import hashlib
 import shlex
 from collections.abc import Sequence
 from pathlib import PurePosixPath
+from typing import ReadOnly
 
 from platform_core.json_utils import JSONObject, require_str
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 from hpc3.core.digest import check_remote_digest, parse_remote_digest
 from hpc3.core.remote import make_directory, remote_digest, run_remote

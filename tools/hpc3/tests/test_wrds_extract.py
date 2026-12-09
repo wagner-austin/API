@@ -37,7 +37,7 @@ NOW = "2026-10-28T16:00:00+00:00"
 
 
 @pytest.fixture(autouse=True)
-def effects(tmp_path: pathlib.Path) -> Generator[None, None, None]:
+def effects(tmp_path: pathlib.Path) -> Generator[None]:
     """Use a private output directory and restore worker effects."""
     _test_hooks.reset_hooks()
     _test_hooks.environment = lambda: {"WRDS_OUTPUT_DIR": str(tmp_path)}

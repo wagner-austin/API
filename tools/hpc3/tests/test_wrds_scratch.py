@@ -19,7 +19,7 @@ NOW = "2026-10-31T03:00:00+00:00"
 
 
 @pytest.fixture(autouse=True)
-def reset_worker_hooks() -> Generator[None, None, None]:
+def reset_worker_hooks() -> Generator[None]:
     _test_hooks.reset_hooks()
     yield
     _test_hooks.reset_hooks()

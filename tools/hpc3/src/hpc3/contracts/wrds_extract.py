@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from typing import ReadOnly
 
 from platform_core.json_utils import (
     JSONObject,
@@ -11,7 +12,7 @@ from platform_core.json_utils import (
     require_int,
     require_str,
 )
-from typing_extensions import ReadOnly, TypedDict
+from typing_extensions import TypedDict
 
 
 class CrspSelection(TypedDict):

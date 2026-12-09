@@ -14,7 +14,7 @@ readme = "README.md"
 include = ["src/hpc3/py.typed"]
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = ">=3.14,<3.15"
 typing-extensions = "^4.12.2"
 platform-core = { path = "../../libs/platform_core", develop = true }
 
@@ -46,7 +46,7 @@ hpc3-triage = "hpc3.cli.triage:entrypoint"
 hpc3-watch = "hpc3.cli.watch:entrypoint"
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.14"
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
@@ -68,7 +68,7 @@ disallow_any_explicit = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 src = ["src", "tests", "scripts"]
 exclude = [".venv"]
 

@@ -61,7 +61,7 @@ def _command_names() -> tuple[str, ...]:
     return tuple(f"hpc3.cli.{p.stem}" for p in command_modules(CLI_DIR))
 
 
-def _capture_errors() -> Generator[list[str], None, None]:
+def _capture_errors() -> Generator[list[str]]:
     """Route refusals into a list for the duration of one test.
 
     Yields:

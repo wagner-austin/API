@@ -31,7 +31,7 @@ def job_environment() -> dict[str, str]:
 
 
 @pytest.fixture(autouse=True)
-def worker_effects() -> Generator[None, None, None]:
+def worker_effects() -> Generator[None]:
     worker_hooks.reset_hooks()
     worker_hooks.environment = job_environment
     yield
