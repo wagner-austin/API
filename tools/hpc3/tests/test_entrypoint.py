@@ -221,7 +221,7 @@ class TestTheProbeRunsForReal:
             (work.as_posix(), "scripts.optimize"),
             (work.as_posix(), "json.tool"),
             (work.as_posix(), "pytest"),
-            (work.as_posix(), "json"),
+            (work.as_posix(), "collections"),
             (work.as_posix(), "nope.mod"),
         ]
         result = self._run(probe_command(env, found, read_stamp=True))
@@ -229,11 +229,12 @@ class TestTheProbeRunsForReal:
         answer = parse_probe(result.stdout, found, read_stamp=True)
         assert (answer["stamp_status"], answer["stamp"]) == (0, _V23_COMMIT)
         verdicts = dict(answer["modules"])
-        # scripts.optimize is only there from the checkout it cds into; json
-        # is a package with no __main__.py, which `python -m json` refuses.
+        # scripts.optimize is only there from the checkout it cds into;
+        # collections is a package with no __main__.py, which
+        # `python -m collections` refuses (Python 3.14 added json/__main__.py).
         assert [pair for pair, reading in answer["modules"] if reading is None] == [
             (work.as_posix(), "scripts.optimize"),
-            (work.as_posix(), "json"),
+            (work.as_posix(), "collections"),
             (work.as_posix(), "nope.mod"),
         ]
         # The checkout's copy is the command's own code; pytest is installed
