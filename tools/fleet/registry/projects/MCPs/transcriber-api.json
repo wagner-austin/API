@@ -9,8 +9,7 @@
   "required_tags": [
     "testdb",
     "cxx",
-    "stack",
-    "gpu"
+    "stack"
   ],
   "node": null,
   "source": {

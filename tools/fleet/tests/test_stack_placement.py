@@ -9,37 +9,44 @@ from fleet.contracts.tags import NodeTag
 from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_workspace
 
+#: The stack checks. None needs a card: doc-extract-api and
+#: transcriber-api run their real docTR and Whisper cases on the
+#: processor (MCPs board task 89579582).
+_STACK_PROJECTS: tuple[str, ...] = ("doc-extract-api", "transcriber-api", "pg-backup-sidecar")
 
-@pytest.mark.parametrize("name", ["doc-extract-api", "transcriber-api", "pg-backup-sidecar"])
+#: Every tag a stack check requires, and nothing else.
+_STACK_TAGS: tuple[NodeTag, ...] = (NodeTag.TESTDB, NodeTag.CXX, NodeTag.STACK)
+
+
+@pytest.mark.parametrize("name", _STACK_PROJECTS)
 def test_stack_projects_admit_capable_workers_and_reject_missing_prerequisites(name: str) -> None:
     """Use real declarations and admission, including a non-pinned worker."""
     workspace = shipped_workspace()
     project = workspace["projects"][f"MCPs/{name}"]
     node = workspace["nodes"]["sedona"]
     state = idle_state(node, free_ram_gb=node["ram_gb"])
-    needed: tuple[NodeTag, ...] = (NodeTag.TESTDB, NodeTag.CXX, NodeTag.STACK)
-    if name != "pg-backup-sidecar":
-        needed = (*needed, NodeTag.GPU)
     assert project["node"] is None
-    assert project["required_tags"] == needed
+    assert project["required_tags"] == _STACK_TAGS
     assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
-    carried = frozenset((*needed, NodeTag.LINUX))
+    carried = frozenset((*_STACK_TAGS, NodeTag.LINUX))
     allowed = assess(node, state, project, carried)
     assert allowed["code"] is None
     assert allowed["workers"] >= project["minimum_workers"]
-    for missing in needed:
+    for missing in _STACK_TAGS:
         refused = assess(node, state, project, carried - {missing})
         assert refused["code"] is FleetErrorCode.NODE_LACKS_TAG
         assert refused["workers"] == 0
 
 
-def test_cpu_only_backup_remains_eligible_without_gpu() -> None:
-    """The CPU backup does not inherit the two CUDA services' requirement."""
+@pytest.mark.parametrize("name", _STACK_PROJECTS)
+def test_stack_projects_are_eligible_on_a_worker_without_a_gpu(name: str) -> None:
+    """A kept CPU worker takes every stack check: none requires the gpu tag."""
     workspace = shipped_workspace()
-    project = workspace["projects"]["MCPs/pg-backup-sidecar"]
+    project = workspace["projects"][f"MCPs/{name}"]
     node = workspace["nodes"]["lacrymal"]
     state = idle_state(node, free_ram_gb=node["ram_gb"])
-    carried = frozenset({NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX, NodeTag.STACK})
+    carried = frozenset({NodeTag.LINUX, *_STACK_TAGS})
+    assert NodeTag.GPU not in carried
     verdict = assess(node, state, project, carried)
     assert verdict["code"] is None
     assert verdict["workers"] >= project["minimum_workers"]
