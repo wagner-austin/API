@@ -333,7 +333,7 @@ class TestTransportShape:
         # go left with the fleet's one Go module (MCPs board task e4187d58).
         assert "report go " not in body
         # cargo is asked with the Rust check's toolchain (test_dialect_linux_rust).
-        asked = ("python3.14", "poetry", "git", "make", "node", "ffmpeg", "tar", "apt-get", "pipx")
+        asked = ("poetry", "git", "make", "node", "ffmpeg", "tar", "apt-get", "pipx")
         for tool in asked:
             assert f"report {tool} {tool}\n" in body
         assert "printf 'cxx=yes=%s\\n' \"$(g++ -dumpfullversion)\"\n" in body
@@ -384,7 +384,6 @@ class TestForRealUnderSh:
 
         assert set(fields) == {
             "python",
-            "python3.14",
             "poetry",
             "git",
             "make",

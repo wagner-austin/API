@@ -48,8 +48,7 @@ __all__ = ["_credentials_in_env", "_sourced_config"]
 
 #: What every ready summary of :data:`UBUNTU_READY` begins with.
 READY_HEAD = (
-    "lavender toolchain ready: python 3.11.15; python3.14 3.14.10; node v24.21.0; "
-    "poetry, git, make, tar present; "
+    "lavender toolchain ready: python 3.14.10; node v24.21.0; poetry, git, make, tar present; "
 )
 
 #: The hooks entry of a gap on a node whose managers are apt-get and pipx:
@@ -274,7 +273,7 @@ class TestAToolchainThatCannotBuild:
         assert any(
             m.startswith(
                 "lavender cannot build; claiming nothing: NODE_PYTHON_MISMATCH: "
-                "lavender (lavender) reports python 'Python 3.12.3' where 3.11 is required; "
+                "lavender (lavender) reports python 'Python 3.12.3' where 3.14 is required; "
                 "each project resolves its lockfile against the minor version it declares"
             )
             for m in messages

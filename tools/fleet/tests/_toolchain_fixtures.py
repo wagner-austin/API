@@ -111,24 +111,33 @@ PYTHON314_LINE = next(
 
 
 def carrying_python314(answer: str) -> str:
-    """DERIVE an answer as its node gives it once it carries python3.14.
+    """DERIVE an answer as its node gives it once Python 3.11 is retired.
 
     Args:
-        answer: A measured answer from before MCPs board task 8a223bb7, with
-            a ``poetry`` line and no ``python3.14`` one.
+        answer: A measured answer from before MCPs board task 944039e6, whose
+            ``python`` line still reports 3.11 (and optionally a transition
+            ``python3.14`` line).
 
     Returns:
-        The answer with :data:`PYTHON314_LINE` before its ``poetry`` line,
-        where the probe asks for it.
+        The answer with ``python=yes=Python 3.14.10`` alone and any
+        transition ``python3.14`` line removed.
     """
-    return answer.replace("poetry=", PYTHON314_LINE + "poetry=", 1)
+    lines = [
+        "python=yes=Python 3.14.10\n" if line.startswith("python=") else line
+        for line in answer.splitlines(keepends=True)
+        if not line.startswith("python3.14=")
+    ]
+    return "".join(lines)
 
+
+#: DERIVED from :data:`SEDONA_2026_12_08`: sedona once MCPs board task 944039e6
+#: retires Python 3.11 and leaves Python 3.14.10 as ``python3`` alone. Ready.
+SEDONA_314_READY = carrying_python314(SEDONA_2026_12_08)
 
 #: DERIVED from :data:`DIPHTHERIA_2026_09_23` and :data:`SEDONA_2026_12_08`:
-#: the Ubuntu node with apt-get and pipx, carrying the python3.14 sedona
-#: answered beside its 3.11, which every node must since MCPs board task
-#: 8a223bb7. Ready. The managers' installs are what a ready NixOS reading
-#: cannot show, since it has none.
+#: the Ubuntu node with apt-get and pipx, carrying Python 3.14.10 as ``python3``
+#: alone (MCPs board task 944039e6). Ready. The managers' installs are what a
+#: ready NixOS reading cannot show, since it has none.
 UBUNTU_READY = carrying_python314(DIPHTHERIA_2026_09_23)
 
 #: DERIVED from :data:`UBUNTU_READY`: the same node with make absent, the
@@ -139,7 +148,7 @@ NO_MAKE = UBUNTU_READY.replace("make=yes=GNU Make 4.3\n", "make=no=\n")
 #: account's PATH, and poetry and pipx with it, which is what a node met
 #: when the build account's PATH lost ``/usr/bin/python3``.
 NO_PYTHON = (
-    UBUNTU_READY.replace("python=yes=Python 3.11.15\n", "python=no=\n")
+    UBUNTU_READY.replace("python=yes=Python 3.14.10\n", "python=no=\n")
     .replace("poetry=yes=Poetry (version 2.5.1)\n", "poetry=no=\n")
     .replace("pipx=yes=1.4.3\n", "pipx=no=\n")
 )
@@ -153,7 +162,7 @@ OLD_NODE = UBUNTU_READY.replace("node=yes=v24.21.0\n", "node=yes=v18.13.0\n")
 
 #: DERIVED from :data:`UBUNTU_READY`: the wrong interpreter, the 3.12.3
 #: diphtheria answered on 2026-09-20 (:data:`DIPHTHERIA`).
-WRONG_PYTHON = UBUNTU_READY.replace("Python 3.11.15", "Python 3.12.3")
+WRONG_PYTHON = UBUNTU_READY.replace("Python 3.14.10", "Python 3.12.3")
 
 #: Why a node is told about ffmpeg, in the tagged gap's words (MCPs board
 #: tasks 939ec5c7 and a717fd3d).

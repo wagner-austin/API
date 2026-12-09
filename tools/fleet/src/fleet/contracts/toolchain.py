@@ -97,13 +97,7 @@ PINNED_POETRY: Final = "2.4.2"
 REQUIRED_TOOLS: Final[tuple[RequiredTool, ...]] = (
     RequiredTool(
         name="python",
-        reason="a project declaring Python 3.11 has poetry build its venv from it",
-        install={},
-        uninstall={},
-    ),
-    RequiredTool(
-        name="python3.14",
-        reason="a project declaring Python 3.14 has poetry build its venv from it",
+        reason="every Python project has poetry build its venv from Python 3.14",
         install={},
         uninstall={},
     ),
@@ -185,21 +179,18 @@ class RequiredPython(TypedDict):
     minor: str
 
 
+#: The single Python minor every fleet node carries and every project resolves
+#: its lockfile against (the operator, 2026-12-08: "lets juwt go to 3.14 and
+#: fix what breaks properly", MCPs board tasks 8a223bb7 and 944039e6).
+REQUIRED_PYTHON: Final = "3.14"
+
 #: Every Python a project's environment may be built from, by its name on
-#: PATH. ``python`` is the one Poetry builds on first, and every project
-#: resolved its lock against it until the operator, 2026-12-08, moved every
-#: repository to 3.14 ("lets juwt go to 3.14 and fix what breaks properly",
-#: MCPs board task 8a223bb7). ``python3.14`` stands beside it: Poetry builds
-#: a project declaring ``python >=3.14`` on the first interpreter on PATH
-#: that satisfies it when ``python`` does not, so each project moves by its
-#: own pyproject, and MCPs board task 944039e6 leaves 3.14 alone once none
-#: still declares 3.11. Rendered into ``rendered/toolchain-pins.json``
+#: PATH: Python 3.14 alone since MCPs board task 944039e6 retired 3.11.
+#: Rendered into ``rendered/toolchain-pins.json``
 #: (:mod:`fleet.core.toolchain_document`) for MCPs' fleet flake, which
-#: builds each of these interpreters, and its audit, which holds a node to
-#: them.
+#: builds this interpreter, and its audit, which holds a node to it.
 REQUIRED_PYTHONS: Final[tuple[RequiredPython, ...]] = (
-    RequiredPython(name="python", minor="3.11"),
-    RequiredPython(name="python3.14", minor="3.14"),
+    RequiredPython(name="python", minor=REQUIRED_PYTHON),
 )
 
 #: The oldest Node major a project's check is built against.
@@ -504,6 +495,7 @@ __all__ = [
     "PACKAGE_MANAGERS",
     "PINNED_POETRY",
     "REQUIRED_NODE_MAJOR",
+    "REQUIRED_PYTHON",
     "REQUIRED_PYTHONS",
     "REQUIRED_TOOLS",
     "RequiredPython",

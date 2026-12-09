@@ -156,7 +156,6 @@ TOOLCHAIN_PROBE_BODY = (
     "  fi\n"
     "}\n"
     "report python python3\n"
-    "report python3.14 python3.14\n"
     "report poetry poetry\n"
     "report git git\n"
     "report make make\n"

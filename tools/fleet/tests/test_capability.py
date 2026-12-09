@@ -287,14 +287,14 @@ class TestTheReadinessGate:
         declared = node("diphtheria", rust="1.98.1", cxx="13.3.0")
         assert toolchain.readiness_gap("diphtheria", declared, reports) is None
         assert toolchain.ready_summary(reports) == (
-            "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
+            "python 3.14.10; node v24.21.0; poetry, git, make, tar present; "
             "cargo 1.98.1; cxx 13.3.0; ffmpeg absent; hooks absent; chrome absent; "
             "pdftotext absent; nixos-test absent"
         )
 
     def test_a_node_without_either_says_nothing_of_them(self) -> None:
         assert toolchain.ready_summary(toolchain.read_reports(UBUNTU_READY)) == (
-            "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
+            "python 3.14.10; node v24.21.0; poetry, git, make, tar present; "
             "ffmpeg absent; hooks absent; chrome absent; pdftotext absent; nixos-test absent"
         )
 

@@ -358,7 +358,7 @@ def test_this_suites_venv_runs_the_fleets_pinned_python() -> None:
     ``python3.14`` minor.
     """
     running = f"{sys.version_info.major}.{sys.version_info.minor}"
-    pinned = {required["name"]: required["minor"] for required in REQUIRED_PYTHONS}["python3.14"]
+    pinned = {required["name"]: required["minor"] for required in REQUIRED_PYTHONS}["python"]
 
     assert running == pinned, sys.executable
 

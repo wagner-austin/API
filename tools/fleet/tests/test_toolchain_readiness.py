@@ -14,16 +14,15 @@ from fleet.core import _test_hooks, toolchain
 from tests._toolchain_fixtures import (
     NO_PYTHON,
     OLD_NODE,
-    SEDONA_2026_12_08,
+    SEDONA_314_READY,
     UBUNTU_READY,
     node,
 )
 from tests.conftest import FakeRun, failed, ok
 
-#: What every summary of :data:`UBUNTU_READY` begins with: each judged
-#: interpreter's version, the 3.11.15 diphtheria answered and the 3.14.10
-#: sedona did, then Node.js, then the other required tools by name.
-READY_HEAD = "python 3.11.15; python3.14 3.14.10; node v24.21.0; poetry, git, make, tar present; "
+#: What every summary of :data:`UBUNTU_READY` begins with: the judged
+#: interpreter's version (3.14.10), then Node.js, then the other required tools.
+READY_HEAD = "python 3.14.10; node v24.21.0; poetry, git, make, tar present; "
 
 
 class TestAttemptToolchain:
@@ -35,7 +34,6 @@ class TestAttemptToolchain:
         assert answered == toolchain.read_reports(UBUNTU_READY)
         assert [report["name"] for report in toolchain.read_reports(UBUNTU_READY)] == [
             "python",
-            "python3.14",
             "poetry",
             "git",
             "make",
@@ -68,14 +66,11 @@ class TestAttemptToolchain:
 
 
 class TestReadySummary:
-    def test_a_switched_nixos_node_s_summary_versions_both_interpreters(self) -> None:
-        """sedona's verbatim reading after its switch: 3.11.18 and 3.14.10,
-        each printed since each is judged (MCPs board task 8a223bb7)."""
-        summary = toolchain.ready_summary(toolchain.read_reports(SEDONA_2026_12_08))
+    def test_a_switched_nixos_node_s_summary_versions_python_314(self) -> None:
+        """DERIVED from sedona's reading after retiring 3.11: 3.14.10 alone."""
+        summary = toolchain.ready_summary(toolchain.read_reports(SEDONA_314_READY))
 
-        assert summary.startswith(
-            "python 3.11.18; python3.14 3.14.10; node v24.22.1; poetry, git, make, tar present; "
-        )
+        assert summary.startswith("python 3.14.10; node v24.22.1; poetry, git, make, tar present; ")
 
     def test_it_names_what_a_ready_node_was_judged_on(self) -> None:
         assert toolchain.ready_summary(toolchain.read_reports(UBUNTU_READY)) == (

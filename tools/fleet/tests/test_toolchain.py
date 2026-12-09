@@ -45,7 +45,7 @@ from tests._toolchain_fixtures import (
     PDFTOTEXT_APT,
     PDFTOTEXT_NO_INSTALL,
     PDFTOTEXT_REASON,
-    SEDONA_2026_12_08,
+    SEDONA_314_READY,
     UBUNTU_READY,
     WRONG_PYTHON,
     node,
@@ -285,8 +285,8 @@ class TestVersionNumber:
 
 class TestDescribeGap:
     def test_a_ready_node_says_so(self) -> None:
-        """sedona's reading after its switch to 3.14 beside 3.11, verbatim."""
-        assert describe_gap("sedona", toolchain.parse_probe(SEDONA_2026_12_08)) == ("sedona: ready")
+        """sedona's reading once Python 3.14.10 is python3 alone."""
+        assert describe_gap("sedona", toolchain.parse_probe(SEDONA_314_READY)) == ("sedona: ready")
 
     def test_it_names_the_install_command(self) -> None:
         """The reader's next question is always how to fix it."""
@@ -304,7 +304,7 @@ class TestDescribeGap:
     def test_the_wrong_python_is_named_with_what_was_found(self) -> None:
         described = describe_gap("colossus", toolchain.parse_probe(WRONG_PYTHON))
 
-        assert "python 3.11 (found Python 3.12.3)" in described
+        assert "python 3.14 (found Python 3.12.3)" in described
 
     def test_an_unreported_python_reads_as_unknown(self) -> None:
         described = describe_gap("odd", (ToolReport(name="git", present=True, version="x"),))
