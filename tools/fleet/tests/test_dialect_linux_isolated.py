@@ -350,21 +350,17 @@ def test_this_suite_itself_runs_as_execdocker_and_cannot_reach_the_stack() -> No
 
 @pytest.mark.host_linux_docker
 def test_this_suites_venv_runs_the_fleets_pinned_python() -> None:
-    """The venv the isolated build made for this suite is on the pinned 3.11.
+    """The venv the isolated build made for this suite is on the pinned 3.14.
 
-    Poetry builds a venv on the first ``python`` on PATH and takes no
-    ``python3``; with none on execdocker's cleared PATH, as on every Ubuntu
-    node until MCPs scripts/host/lib/fleet-exec-docker.sh step_exec_poetry
-    linked /usr/local/bin/python to /usr/bin/python3.11 (MCPs board task
-    53b4725d), it fell back to /usr/bin/python3.12, which this package's
-    ``python = "^3.11"`` accepts. So the interpreter running this case is
-    the one Poetry chose in this node's lane: ``python``'s minor, since this
-    package has not moved to 3.14 (MCPs board task e7c1e31a).
+    Poetry builds a venv on the first compatible interpreter on PATH; now
+    that tools/fleet declares ``python = ">=3.14,<3.15"`` (MCPs board task
+    e7c1e31a), the interpreter running this case is the fleet's pinned
+    ``python3.14`` minor.
     """
     running = f"{sys.version_info.major}.{sys.version_info.minor}"
-    first = {required["name"]: required["minor"] for required in REQUIRED_PYTHONS}["python"]
+    pinned = {required["name"]: required["minor"] for required in REQUIRED_PYTHONS}["python3.14"]
 
-    assert running == first, sys.executable
+    assert running == pinned, sys.executable
 
 
 @pytest.mark.host_linux_docker
