@@ -255,13 +255,20 @@ def _recipe(
     return project
 
 
-def _script(root: pathlib.Path, project: pathlib.Path, *, after: str) -> pathlib.Path:
+def _script(
+    root: pathlib.Path,
+    project: pathlib.Path,
+    *,
+    after: str,
+    before: tuple[str, ...] = (),
+) -> pathlib.Path:
     """The shared virtualenv's lines in a script, then a command, then the answers.
 
     Args:
         root: The case's directory, holding the cache generation and the log.
         project: The project directory.
         after: A command run once the lines have, under the lock.
+        before: Optional POSIX sh setup lines run before ``shared_venv_lines``.
 
     Returns:
         The script's path.
@@ -270,6 +277,7 @@ def _script(root: pathlib.Path, project: pathlib.Path, *, after: str) -> pathlib
     body = "\n".join(
         (
             "set -eu",
+            *before,
             f"tool_cache='{root / 'generation'}'",
             *lines,
             after,
@@ -281,18 +289,12 @@ def _script(root: pathlib.Path, project: pathlib.Path, *, after: str) -> pathlib
     return path
 
 
-def _run(
-    script: pathlib.Path,
-    *,
-    seconds: int = 60,
-    env: dict[str, str] | None = None,
-) -> subprocess.CompletedProcess[str]:
+def _run(script: pathlib.Path, *, seconds: int = 60) -> subprocess.CompletedProcess[str]:
     """Run a script under ``/bin/sh``, killed after ``seconds`` by ``timeout``.
 
     Args:
         script: The script.
         seconds: How long it may run.
-        env: Optional environment override for the child shell.
 
     Returns:
         The finished process.
@@ -302,8 +304,22 @@ def _run(
         capture_output=True,
         text=True,
         check=False,
-        env=env,
     )
+
+
+def _require_executable(name: str) -> str:
+    """Locate a required executable on PATH for a real shell test.
+
+    Args:
+        name: The executable basename.
+
+    Returns:
+        Its resolved path on PATH.
+    """
+    found = shutil.which(name)
+    if found is None:
+        raise AssertionError(f"{name} not found on PATH")
+    return found
 
 
 def _key(project: pathlib.Path) -> str:
@@ -511,8 +527,7 @@ class TestTheLinesRunForReal:
     def test_a_project_declaring_python_314_selects_python314_from_path(
         self, tmp_path: pathlib.Path
     ) -> None:
-        python3 = shutil.which("python3")
-        assert python3 is not None
+        python3 = _require_executable("python3")
         bin_dir = tmp_path / "py314-bin"
         bin_dir.mkdir()
         called = tmp_path / "py314-calls.log"
@@ -528,9 +543,15 @@ class TestTheLinesRunForReal:
         )
         project = _recipe(tmp_path, "lock 314\n", pyproject=pyproject)
         venv = _venvs(tmp_path) / _key(project)
-        env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
 
-        made = _run(_script(tmp_path, project, after=":"), env=env)
+        made = _run(
+            _script(
+                tmp_path,
+                project,
+                before=(f'PATH="{bin_dir}:$PATH"', "export PATH"),
+                after=":",
+            )
+        )
 
         assert made.returncode == 0, made.stderr
         assert made.stdout.splitlines() == ["cold", str(venv)]
@@ -540,22 +561,24 @@ class TestTheLinesRunForReal:
     def test_a_project_declaring_python_314_fails_by_name_when_python314_is_absent(
         self, tmp_path: pathlib.Path
     ) -> None:
-        python3 = shutil.which("python3")
-        timeout = shutil.which("timeout")
-        assert python3 is not None
-        assert timeout is not None
+        python3 = _require_executable("python3")
         bin_dir = tmp_path / "no-py314-bin"
         bin_dir.mkdir()
         (bin_dir / "python3").symlink_to(python3)
-        (bin_dir / "timeout").symlink_to(timeout)
         pyproject = (
             '[tool.poetry]\nname = "embed-api"\n\n'
             '[tool.poetry.dependencies]\npython = ">=3.14,<3.15"\n'
         )
         project = _recipe(tmp_path, "lock 314\n", pyproject=pyproject)
-        env = {**os.environ, "PATH": str(bin_dir)}
 
-        failed = _run(_script(tmp_path, project, after=":"), env=env)
+        failed = _run(
+            _script(
+                tmp_path,
+                project,
+                before=(f'PATH="{bin_dir}"', "export PATH"),
+                after=":",
+            )
+        )
 
         assert failed.returncode == 1
         assert failed.stderr.splitlines()[-1] == "shared-venv: python3.14 not on PATH"
