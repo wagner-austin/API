@@ -11,7 +11,7 @@ package-mode = false
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = ">=3.14,<3.15"
 typing-extensions = "^4.12.2"
 platform-core = { path = "../../libs/platform_core", develop = true }
 
@@ -24,7 +24,7 @@ pytest-cov = "^7.1.0"
 pytest-xdist = "^3.8.0"
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.14"
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
@@ -45,7 +45,7 @@ disallow_any_explicit = true
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 src = ["tests", "scripts"]
 exclude = [".venv"]
 

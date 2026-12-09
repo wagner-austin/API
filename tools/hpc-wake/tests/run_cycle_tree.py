@@ -44,7 +44,7 @@ class RecordingRunner:
         return self.results[len(self.calls) - 1]
 
 
-def make_runner() -> Generator[RecordingRunner, None, None]:
+def make_runner() -> Generator[RecordingRunner]:
     """Install a recording runner, and put the real one back afterwards.
 
     Scripted with one result per publisher and one for the recorder row
