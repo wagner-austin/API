@@ -13,7 +13,7 @@ from monorepo_guards.util import module_nodes, parse_source, read_lines
 class TypingRule:
     name = "typing"
 
-    def _iter_tokens(self, text: str) -> Generator[tokenize.TokenInfo, None, None]:
+    def _iter_tokens(self, text: str) -> Generator[tokenize.TokenInfo]:
         reader = StringIO(text).readline
         yield from tokenize.generate_tokens(reader)
 
