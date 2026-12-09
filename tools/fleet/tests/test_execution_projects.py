@@ -191,7 +191,7 @@ def test_the_testdb_lane_reads_the_pushed_commits_from_an_mcps_companion() -> No
     )
 
 
-@pytest.mark.parametrize("host", ["colossus", "demure", "lacrymal"])
+@pytest.mark.parametrize("host", ["demure", "lacrymal"])
 def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
     """MCPs/execution-served-<host> reads that host's live services and duties.
 

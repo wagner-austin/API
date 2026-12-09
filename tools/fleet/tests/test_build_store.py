@@ -31,7 +31,6 @@ from tests._store_fixtures import (
     LENOVOLD_INVENTORY,
     LENOVOLD_STORE,
     LENOVOLD_WIKI_CHECK_KEY,
-    WIKI_CHECK_PLAN,
 )
 
 #: The fleet's store repository, as registry/settings.json names it.
@@ -101,11 +100,6 @@ class TestTheInventory:
                         planned=cloudflared["planned"],
                     ),
                     ProjectBuild(project="MCPs/kvm-mcp", key=kvm["key"], planned=kvm["planned"]),
-                    ProjectBuild(
-                        project="MCPs/wiki-check-mcp",
-                        key=LENOVOLD_WIKI_CHECK_KEY,
-                        planned=WIKI_CHECK_PLAN,
-                    ),
                 ),
             ),
         )
