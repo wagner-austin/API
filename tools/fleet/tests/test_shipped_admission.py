@@ -143,7 +143,7 @@ from tests._registry import idle_state, shipped_workspace
 #: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
     "diphtheria": ("MCPs/execution-egress-diphtheria", 6),
-    "lenovold": ("MCPs/netfile-mcp", 2),
+    "lenovold": ("MCPs/kvm-mcp", 2),
     "serendipity": ("MCPs/mcp-shared", 3),
 }
 

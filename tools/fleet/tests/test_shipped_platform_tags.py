@@ -30,29 +30,12 @@ from fleet.contracts.tags import TOOL_TAG, node_tags
 from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_document, shipped_workspace
 
-#: The projects that required windows until board task e705f08c. Whether
-#: each one's check passes on Linux is its own fleet check's answer, and a
-#: Windows dependency it finds is removed from that project, never answered
-#: by giving the tag back.
-FORMERLY_WINDOWS = (
-    "corvis-stick",
-    "tree-bot",
+#: Active Linux projects checked for grantable capacity on enabled nodes.
+GRANTED_PROJECTS: tuple[str, ...] = (
+    "MCPs/mcp-shared",
+    "centipede",
+    "coax-drone",
 )
-
-#: The projects whose windows tag was dropped because nothing in them needed
-#: it (MCPs board tasks 6c89be43 and e35812cc).
-LINUX_PROJECTS = (
-    "Dashboards",
-    "Dashboards/rabbit",
-    "LSTM",
-    "metabolomics-dashboard",
-)
-# libs/cleargbm_rs, libs/covenant_nn and services/Model-Trainer were here
-# until API's ML research was archived on 2026-12-08 (MCPs board task
-# 067cc19d) and their registry rows left with them.
-
-#: Every project the grant case reads, both groups above.
-GRANTED_PROJECTS: tuple[str, ...] = (*FORMERLY_WINDOWS, *LINUX_PROJECTS)
 
 #: The words no row may require: no node carries either.
 RETIRED_TAGS = ("windows", "elevated")
@@ -79,7 +62,7 @@ def test_no_project_row_requires_windows_or_elevated() -> None:
         if tag in _required(row)
     )
 
-    assert len(rows) > 100, f"read {len(rows)} project rows; the registry ships more"
+    assert len(rows) > 50, f"read {len(rows)} project rows; the registry ships more"
     assert naming == []
 
 

@@ -41,11 +41,6 @@ LOOPBACK_REASONS = {
         "gpu for its WebGL, and its lint checks lifted files against lift-lock.json without "
         "fetching (MCPs board task 2a06915d)"
     ),
-    "fairy/app": (
-        "its browser suite drives headless Chromium against vitest's Vite server on "
-        "localhost, and its make setup, run as the install step, installs node_modules "
-        "and Playwright's Chromium so make check fetches nothing (MCPs board task 2f112284)"
-    ),
 }
 
 #: What a declaration that is no boolean is refused with.

@@ -112,7 +112,7 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # task 3721bb21). 81 since MCPs/packages/ci-contracts, compose-contracts,
     # and docs-contracts split out of MCPs/repo-contracts (MCPs board task
     # 8c7d2b3c).
-    assert len(prepared) == 81
+    assert len(prepared) == 59
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(
@@ -205,7 +205,7 @@ def test_a_test_database_step_names_its_container_and_its_phase() -> None:
     # and commit through the Books store (MCPs board task 5d0b7ad8); 33 since
     # brief-generator, recap-generator and voice-call were retired (MCPs board
     # task ed6b7418).
-    assert len(databases) == 33
+    assert len(databases) == 25
     assert {step["phase"] for step in databases} == {"test-database"}
     assert {step["argv"][5:] for step in databases} == {("CONTAINER=corvis-fleet-testdb",)}
 
@@ -346,7 +346,6 @@ def test_a_served_lane_step_runs_last_and_only_for_the_served_projects() -> None
     }
 
     assert sorted(marking) == [
-        "MCPs/execution-served-colossus",
         "MCPs/execution-served-demure",
         "MCPs/execution-served-diphtheria",
         "MCPs/execution-served-lacrymal",
@@ -354,7 +353,6 @@ def test_a_served_lane_step_runs_last_and_only_for_the_served_projects() -> None
     # The gateway host's lane migrates corvis_test first, for its usage-limit
     # case (MCPs board task ea46a7a4); the marker still comes last.
     assert {name: [step["phase"] for step in steps] for name, steps in marking.items()} == {
-        "MCPs/execution-served-colossus": ["install", "workspace-build", "served-lane"],
         "MCPs/execution-served-demure": ["install", "workspace-build", "served-lane"],
         "MCPs/execution-served-lacrymal": ["install", "workspace-build", "served-lane"],
         "MCPs/execution-served-diphtheria": [

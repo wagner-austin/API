@@ -47,7 +47,7 @@ def test_the_workspace_still_declares_its_live_neighbours() -> None:
     a key shape no project matches. centipede is keyed at the registry's
     root as slime and idle were, so it stands for that shape.
     """
-    assert "MCPs/netfile-mcp" in shipped_workspace()["projects"]
+    assert "MCPs/kvm-mcp" in shipped_workspace()["projects"]
     assert "centipede" in shipped_workspace()["projects"]
 
 

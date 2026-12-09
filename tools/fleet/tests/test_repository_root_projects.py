@@ -52,9 +52,6 @@ from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import decode_fleet_workspace, require_project
 from tests._registry import shipped_document
 
-#: The install step of every npm repository's root check.
-NPM_CI = InstallStep(phase="install", argv=("npm", "ci"))
-
 #: MCPs, staged beside a project whose check runs MCPs' published maketools.
 MCPS_COMPANION = ProjectCompanion(
     remote="https://github.com/wagner-austin/MCPs.git", ref="main", directory="MCPs"
@@ -96,10 +93,6 @@ MCPS_COMPANION = ProjectCompanion(
             ),
             (MCPS_COMPANION,),
         ),
-        ("metabolomics-dashboard", (), (), (MCPS_COMPANION,)),
-        ("corvis-stick", (NodeTag.LINUX,), (NPM_CI,), (MCPS_COMPANION,)),
-        ("tree-bot", (), (), ()),
-        ("LSTM", (NodeTag.GPU,), (), ()),
     ],
 )
 def test_each_repository_s_root_check_is_declared_with_what_it_reads(
@@ -125,18 +118,6 @@ def test_the_wiki_holds_the_node_s_test_database_for_its_whole_run() -> None:
     assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
 
 
-def test_rabbit_is_checked_from_its_directory_in_dashboards() -> None:
-    workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "Dashboards/rabbit")
-    assert project["required_tags"] == ()
-    assert project["source"] == ProjectSource(
-        remote="https://github.com/wagner-austin/Dashboards.git",
-        path="rabbit",
-        install=(),
-        companions=(),
-    )
-
-
 def test_extraction_eval_is_checked_from_its_directory_in_the_wiki() -> None:
     """The wiki's one Python package, a poetry project whose check reads
     nothing beside it; its recipes run under either platform's shell since
@@ -151,29 +132,4 @@ def test_extraction_eval_is_checked_from_its_directory_in_the_wiki() -> None:
         path="personal/tools/extraction-eval",
         install=(),
         companions=(),
-    )
-
-
-def test_the_dashboards_root_carries_the_validator_and_the_wikis_it_reads() -> None:
-    workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "Dashboards")
-    assert project["required_tags"] == ()
-    assert project["source"] == ProjectSource(
-        remote="https://github.com/wagner-austin/Dashboards.git",
-        path="",
-        install=(),
-        companions=(
-            ProjectCompanion(
-                remote="https://github.com/wagner-austin/deliverable-write.git",
-                ref="master",
-                directory="deliverable-write",
-            ),
-            ProjectCompanion(
-                remote="https://github.com/wagner-austin/wiki.git", ref="main", directory="wiki"
-            ),
-            MCPS_COMPANION,
-            ProjectCompanion(
-                remote="https://github.com/wagner-austin/API.git", ref="main", directory="API"
-            ),
-        ),
     )

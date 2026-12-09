@@ -142,25 +142,6 @@ TWIN_CORES_MEASUREMENT = (
     "cores are fewer than 8 (serendipity's 6) refuses it."
 )
 
-#: The runs MCPs/packages/council-inventory's registry row names beside its
-#: worker_cores 2 and minimum_workers 3.
-INVENTORY_CORES_MEASUREMENT = (
-    "Fleet jobs f28d5812, 2567648a and 02c96602 on colossus at 4 workers (2026-11-25) read "
-    "dispatch=1775s/344s, 2008s/344s and 2259s/364s, and 8d4476df there at 2 read "
-    "3525s/776s/throttled:239s: 1.3 to 1.6 cores a worker at 4 and 2.3 at 2, a run drawing "
-    "4.5 to 6 cores whatever its workers, because its make check ends in mcp-shared's "
-    "StrykerJS mutation step, whose TypeScript checkers run beside its test runners; those "
-    "four ran before MCPs f8336e98c, which starts a checker and a runner for each worker "
-    "granted. Charged one core with a minimum of 2, lenovold (4 threads, 2 reserved, its "
-    "slice held to 2 CPUs) was granted 2 workers, and fleet jobs 1b821fb5, fa069997 and "
-    "589e9282 there read throttled 725 s, 816 s and 1554 s and stopped MUTATION_OVER_BOUND at "
-    "870 s of 900 on 299, 183 and 183 mutants whose mutation step colossus at 4 workers "
-    "finished in 340 s (480ce217) and 313 s (2567648a), MCPs board task 0a0d442b. The minimum "
-    "of 3 is set by that bound: the largest measured mutation, 806 mutants in fleet job "
-    "b5e4cca4 on colossus, spent about 3600 CPU-seconds, more than 4 cores can do in 870 s, "
-    "so 3 workers of 2 cores and lenovold refuses it."
-)
-
 #: The runs centipede's registry row names beside its worker_cores 2.
 CENTIPEDE_CORES_MEASUREMENT = (
     "Fleet job 59e301b9 (centipede b1de6ca49, 2026-12-08) on lavender at 7 workers, sampled "
@@ -241,7 +222,7 @@ def test_lavender_books_mcp_shared_at_the_cores_its_workers_use() -> None:
     retired package's did (MCPs board task ed6b7418), is."""
     workspace = shipped_workspace()
     shared = workspace["projects"]["MCPs/mcp-shared"]
-    netfile = workspace["projects"]["MCPs/netfile-mcp"]
+    netfile = workspace["projects"]["MCPs/kvm-mcp"]
     contracts = workspace["projects"]["MCPs/repo-contracts"]
     node = workspace["nodes"]["lavender"]
     shared_tags = node_tags(node) | frozenset(shared["required_tags"])
@@ -295,7 +276,7 @@ def test_execution_twin_takes_lavenders_whole_share_and_one_worker_anywhere() ->
     workspace = shipped_workspace()
     twin = workspace["projects"]["MCPs/execution-twin"]
     contracts = workspace["projects"]["MCPs/repo-contracts"]
-    netfile = workspace["projects"]["MCPs/netfile-mcp"]
+    netfile = workspace["projects"]["MCPs/kvm-mcp"]
     lavender = workspace["nodes"]["lavender"]
     twin_tags = node_tags(lavender) | frozenset(twin["required_tags"])
     contracts_tags = node_tags(lavender) | frozenset(contracts["required_tags"])
@@ -393,48 +374,6 @@ def test_lavender_books_repo_contracts_so_watcher_runs_beside_it_at_its_minimum(
     )
 
 
-def test_lenovold_refuses_the_council_inventory_and_three_other_nodes_grant_it_three() -> None:
-    """MCPs board task 0a0d442b: charged one core a worker with a minimum of 2,
-    MCPs/packages/council-inventory was granted 2 workers on lenovold, whose
-    slice systemd holds to 2 CPUs (CPUQuotaPerSecUSec=2s, measured
-    2026-11-25T11:18:33Z), and three of its runs there stopped at the mutation
-    step's 900 s bound. Charged 2 cores with a minimum of 3, lenovold's 2
-    spare cores afford 1 worker idle and its quota leaves 2 cores where the
-    minimum occupies 6, so it is refused either way; lavender and colossus,
-    whose slices are held to 8 CPUs, and serendipity, held to 6, each grant 3
-    workers."""
-    workspace = shipped_workspace()
-    inventory = workspace["projects"]["MCPs/packages/council-inventory"]
-
-    assert (inventory["worker_cores"], inventory["minimum_workers"]) == (2, 3)
-    assert inventory["worker_cores_measurement"] == INVENTORY_CORES_MEASUREMENT
-
-    lenovold = workspace["nodes"]["lenovold"]
-    lenovold_tags = node_tags(lenovold) | frozenset(inventory["required_tags"])
-    state = idle_state(lenovold)
-    idle = assess(lenovold, state, inventory, lenovold_tags)
-    assert (idle["workers"], idle["code"]) == (0, FleetErrorCode.NODE_MEMORY_EXHAUSTED)
-    assert idle["reason"].startswith(
-        "lenovold affords 1 worker(s) for a suite that declares a minimum of 3: 4 cores "
-        "against 2 reserved, 24.0 GB free, 0.5 GB per worker, 1.5 GB reserved for the node's "
-        "owner"
-    )
-    state["check_cpu_quota"] = 2.0
-    held = assess(lenovold, state, inventory, lenovold_tags)
-    assert (held["workers"], held["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
-    assert held["reason"].startswith(
-        "lenovold's checks are held to 2.00 CPU(s) by the quota systemd keeps on their slice, "
-        "so 2 core(s) are left where the suite's minimum of 3 worker(s) occupies 6"
-    )
-
-    for host, quota in (("lavender", 8.0), ("colossus", 8.0), ("serendipity", 6.0)):
-        node = workspace["nodes"][host]
-        tags = node_tags(node) | frozenset(inventory["required_tags"])
-        state = idle_state(node)
-        state["check_cpu_quota"] = quota
-        assert assess(node, state, inventory, tags) == {"workers": 3, "code": None, "reason": ""}
-
-
 def test_lavender_books_centipede_on_all_its_spare_cores_and_places_nothing_beside_it() -> None:
     """MCPs board task 508338bc: charged one core a worker, centipede's 7
     workers booked 7 of lavender's 14 spare cores while they used 6.5 to 8.8
@@ -445,7 +384,7 @@ def test_lavender_books_centipede_on_all_its_spare_cores_and_places_nothing_besi
     18 spare cores grant it 7 and leave 4 to a check beside it."""
     workspace = shipped_workspace()
     centipede = workspace["projects"]["centipede"]
-    netfile = workspace["projects"]["MCPs/netfile-mcp"]
+    netfile = workspace["projects"]["MCPs/kvm-mcp"]
     beside = LiveLoad(runs=1, workers=7, cores=14, ram_gb=10.5)
 
     assert (centipede["worker_cores"], centipede["minimum_workers"]) == (2, 7)
