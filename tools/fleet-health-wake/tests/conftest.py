@@ -133,7 +133,7 @@ def set_offset(journal: pathlib.Path, offset: int) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _reset_hooks() -> Generator[None, None, None]:
+def _reset_hooks() -> Generator[None]:
     """Rebind every touched seam to production before and after each test."""
     _test_hooks.reset_hooks()
     original_env = config_test_hooks.get_env
@@ -155,7 +155,7 @@ def pin_env(values: dict[str, str]) -> None:
     config_test_hooks.get_env = _env
 
 
-def _make_emitted() -> Generator[list[str], None, None]:
+def _make_emitted() -> Generator[list[str]]:
     """Capture report lines instead of writing them to stdout.
 
     Yields:
