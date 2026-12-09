@@ -141,6 +141,14 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     books = decode_fleet_workspace(shipped_document())["projects"]["MCPs/books-mcp"]
     assert books["exclusive_resources"] == ("corvis-fleet-testdb",)
     assert NodeTag.TESTDB in books["required_tags"]
+    # MCPs board task 73ed3f36: cloudflared's and google-calendar's suites never
+    # open corvis_test, so they neither prepare nor hold the node's test
+    # database and do not queue behind the checks that do.
+    projects = decode_fleet_workspace(shipped_document())["projects"]
+    for name in ("MCPs/cloudflared", "MCPs/google-calendar"):
+        assert prepared[name] == prepared["MCPs/media-review-mcp"]
+        assert projects[name]["exclusive_resources"] == ()
+        assert projects[name]["required_tags"] == (NodeTag.CXX,)
     assert unprepared == ["MCPs/phone-release-execution"]
     # Board task 007bfc7e: these lanes run execution and its nested proxy
     # twin. The existing planner includes their dependencies and generated
@@ -189,23 +197,11 @@ def test_a_test_database_step_names_its_container_and_its_phase() -> None:
         if step["argv"][:4] == PREPARE and step["argv"][4] == "test-database"
     ]
 
-    # 28 since MCPs/execution-testdb (MCPs board task c04519f9, A2); 29 since
-    # MCPs/brief-generator (MCPs board task b1089284); 30 since
-    # MCPs/packages/session-audit (MCPs board task 55189157); 31 since its
-    # Linux lane, MCPs/packages/session-audit-linux (MCPs board task 31e0a1eb);
-    # 30 again since the package dropped its Windows lane (MCPs board task
-    # c8cb0ac5); 31 since MCPs/execution-lead-lacrymal (MCPs board task
-    # 770837b7); 32 since MCPs/execution-served-diphtheria, for its
-    # usage-limit case (MCPs board task ea46a7a4); 33 since
-    # MCPs/instagram-mcp, for its scheduled publications (MCPs board task 4fd6d24a);
-    # 34 since MCPs/packages/claude-hooks-linux, for its live watcher cases'
-    # disposable board (MCPs board task c35a9ac3); 35 since
-    # MCPs/packages/council-inventory, whose runs are stored in corvis_test
-    # (MCPs board task ed80074e); 36 since MCPs/books-mcp, whose tools read
-    # and commit through the Books store (MCPs board task 5d0b7ad8); 33 since
-    # brief-generator, recap-generator and voice-call were retired (MCPs board
-    # task ed6b7418).
-    assert len(databases) == 25
+    # Every project whose suite opens corvis_test, and no other: 23 since
+    # MCPs/cloudflared and MCPs/google-calendar, whose suites never open it,
+    # stopped taking the node's test database (MCPs board task 73ed3f36).
+    # git log -p on this line holds the earlier counts.
+    assert len(databases) == 23
     assert {step["phase"] for step in databases} == {"test-database"}
     assert {step["argv"][5:] for step in databases} == {("CONTAINER=corvis-fleet-testdb",)}
 
