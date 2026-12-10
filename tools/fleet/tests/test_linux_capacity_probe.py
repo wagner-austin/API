@@ -8,8 +8,10 @@ by its ``OOMScoreAdjust`` instead (:mod:`fleet.core.linux_capacity_probe`).
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -427,6 +429,52 @@ class TestTheReservationsUnderSh:
         assert fields["reservation_unreadable"] == (held / "bad.reservation").as_posix()
         assert "reserved_cores" not in fields
         assert fields["logical_cores"].isdigit()
+
+    def test_a_file_its_holder_removes_as_awk_opens_it_is_released_not_unreadable(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        """MCPs board task bedb67c2: a hub run removes its reservation as its
+        unit stops, which can fall after the glob listed the file and before
+        awk opened it. The awk the probe finds first here removes the file and
+        then runs the real one, as such a stop would, so a test of the file
+        before awk reads it passes and awk finds it gone: the probe still
+        prints its sum, of the reservation that stayed alone. A glob that
+        matched nothing reaches the same test, which
+        test_an_empty_directory_holds_nothing reads."""
+        held = tmp_path / "reservations"
+        _reserve(held, "gone.reservation", "holder=hub-run-a\ncores=4\nuntil_unix=99999999999\n")
+        _reserve(held, "kept.reservation", "holder=hub-run-b\ncores=3\nuntil_unix=99999999999\n")
+        real_awk = shutil.which("awk")
+        assert real_awk is not None
+        shims = tmp_path / "shims"
+        shims.mkdir()
+        shim = shims / "awk"
+        shim.write_text(
+            '#!/bin/sh\nfor last in "$@"; do :; done\n'
+            f'[ "$last" = "{(held / "gone.reservation").as_posix()}" ] && rm "$last"\n'
+            f'exec {real_awk} "$@"\n',
+            encoding="utf-8",
+        )
+        shim.chmod(0o755)
+
+        completed = _probe(
+            tmp_path,
+            held,
+            PRESSURE,
+            IO_PRESSURE,
+            # HOME too, so the prologue's own directories, put first, hold no awk.
+            wrapper=(
+                "env",
+                f"HOME={tmp_path.as_posix()}",
+                f"PATH={shims.as_posix()}:{os.environ['PATH']}",
+            ),
+        )
+
+        assert completed.returncode == 0, completed.stderr
+        fields = fields_of(completed.stdout)
+        assert not (held / "gone.reservation").exists()
+        assert "reservation_unreadable" not in fields
+        assert fields["reserved_cores"] == "3"
 
 
 def _supply(

@@ -93,7 +93,8 @@ THE NODE'S RESERVATIONS ARE CHARGED LAST (MCPs board task 84a2b690,
 the capacity check takes off the node's cores; an expired one counts
 nothing. A file the probe cannot read prints ``reservation_unreadable=`` with
 its path and ends the probe, so the node's reading is refused by name rather
-than read as holding nothing.
+than read as holding nothing; one its holder removed before the probe read
+it was released, and counts nothing (MCPs board task bedb67c2).
 """
 
 from __future__ import annotations
@@ -206,16 +207,27 @@ RESERVATIONS_LINE = f'reservations="$HOME/{reservations.DIRECTORY}"\n'
 #: file ends the probe with them already printed; the dialect's CI-slice
 #: lines come after the body and are not printed then, which costs nothing,
 #: since the node's reading is refused.
+#:
+#: A file is asked whether it is there only once awk has failed on it (MCPs
+#: board task bedb67c2): a holder removes its file as its work ends, and the
+#: hub runner's runs do so many times an hour, so a file the glob listed and
+#: its holder then removed is released, not unreadable, whereas a test before
+#: awk left a window in which awk found it gone (gawk: "cannot open file",
+#: exit 2) and the node's reading was refused. The same test skips the glob's
+#: own pattern when the directory holds no reservation. awk's own complaint
+#: is not printed: a gone file is no fault, and a file still there that awk
+#: could not read is named in ``reservation_unreadable=``.
 RESERVATIONS_PART = (
     RESERVATIONS_LINE
     + "now=$(date +%s)\n"
     + "reserved=0\n"
     + f'for reservation in "$reservations"/*{reservations.SUFFIX}; do\n'
-    + '  [ -e "$reservation" ] || continue\n'
     + '  if ! held=$(awk -F= -v now="$now" \''
     + '$1 == "cores" { cores = $2 } $1 == "until_unix" { ends = $2 }'
     + " END { if (cores !~ /^[0-9]+$/ || ends !~ /^[0-9]+$/) exit 1;"
-    + ' if (ends + 0 > now + 0) print cores + 0; else print 0 }\' "$reservation"); then\n'
+    + ' if (ends + 0 > now + 0) print cores + 0; else print 0 }\' "$reservation"'
+    + " 2>/dev/null); then\n"
+    + '    [ -e "$reservation" ] || continue\n'
     + f"    printf '{reservations.UNREADABLE_FIELD}=%s\\n' \"$reservation\"\n"
     + "    exit 0\n"
     + "  fi\n"
