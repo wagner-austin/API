@@ -40,6 +40,7 @@ from fleet.cli import _config
 from fleet.contracts.build_store import store_projects, tick_prepare
 from fleet.contracts.detection import detected_tags, tag_drift
 from fleet.contracts.dispatch import DispatchJob
+from fleet.contracts.host_claim import LaunchingPlan
 from fleet.contracts.node import LiveLoad, NodeConfig, NodeState
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.runner_tick import RunnerTick, TickLoad
@@ -48,6 +49,7 @@ from fleet.contracts.toolchain import ToolReport
 from fleet.contracts.width_offer import WidthOffer
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import capacity, capacity_width, probe, records, run_lease, toolchain
+from fleet.core.spec_plans import SpecCandidate
 
 _log = get_logger(__name__)
 
@@ -73,10 +75,15 @@ class Ready(TypedDict):
         state: What it reported when probed this tick.
         tags: The tags its runner claims with: every one its toolchain
             probe found this tick.
-        fits: The registered projects it could launch now
-            (:func:`fleet.core.capacity.fitting_projects`), which its claim
-            names so the queue offers it nothing it would refuse. Never
-            empty: a node that fits none claims nothing.
+        fits: The claim keys it could launch now
+            (:func:`fleet.core.capacity.fitting_projects`): each registered
+            project's name and each queued project spec's digest
+            (:func:`fleet.contracts.dispatch.claim_key`, MCPs board task
+            30ca8546), which its claim names so the queue offers it nothing
+            it would refuse. Never empty: a node that fits none claims nothing.
+        specs: The project of each spec digest among ``fits``, which the
+            claim names as ``specs`` rather than ``projects``.
+        plans: The plan of each of ``fits``, by its key.
         widths: Current grants for ``fits`` plus GPU offers feasible once
             live bookings drain. Only ``fits`` permits launch; the extra
             offers let the queue leave capacity free without claiming the
@@ -91,6 +98,8 @@ class Ready(TypedDict):
     state: NodeState
     tags: frozenset[NodeTag]
     fits: tuple[str, ...]
+    specs: Mapping[str, str]
+    plans: Mapping[str, ProjectConfig]
     widths: tuple[WidthOffer, ...]
     waiting: int
 
@@ -115,7 +124,8 @@ def ready_state(
     alias: str,
     node: NodeConfig,
     launching: LiveLoad,
-    launching_projects: frozenset[str],
+    launching_plans: Sequence[LaunchingPlan],
+    specs: Mapping[str, SpecCandidate],
     withhold: Withhold,
     queued: Sequence[DispatchJob],
 ) -> Gate:
@@ -128,8 +138,11 @@ def ready_state(
         launching: What this runner's launches under way were granted, which
             the room is charged with beside the ledger's live runs, since no
             ledger row names them yet (:mod:`fleet.cli.node_launch`).
-        launching_projects: Their projects, whose declared resources are
-            reserved before the launch takes its lease.
+        launching_plans: Their projects, whose leases they will take, and
+            plans, whose declared resources are reserved before then.
+        specs: The queued project specs this runner may fit, by digest
+            (:func:`fleet.core.spec_plans.spec_candidates`), fitted beside
+            the registered projects (MCPs board task 30ca8546).
         withhold: Names each project the node fits that it leaves out now,
             with why: a served project whose host does not yet run what its
             queued jobs check (:func:`fleet.cli.node_served.withheld`).
@@ -148,7 +161,7 @@ def ready_state(
     if not node["enabled"]:
         verdict = f"is disabled in registry/machines/{alias}.json; claiming nothing"
         return closed(alias, None, verdict)
-    recorded = records.live_load(loaded.ledger, node=alias, projects=loaded.workspace["projects"])
+    recorded = records.live_load(loaded.ledger, node=alias, plan_of=loaded.run_plan)
     live = LiveLoad(
         runs=recorded["runs"] + launching["runs"],
         workers=recorded["workers"] + launching["workers"],
@@ -180,7 +193,8 @@ def ready_state(
         node=node,
         state=state,
         answered=answered,
-        launching_projects=launching_projects,
+        launching_plans=launching_plans,
+        specs=specs,
         withhold=withhold,
         queued=queued,
     )
@@ -250,10 +264,30 @@ def closed(
     )
 
 
+def _named(
+    offers: tuple[WidthOffer, ...], project_of: Mapping[str, str]
+) -> tuple[WidthOffer, ...]:
+    """Offers by project name, as ``dispatch_claim``'s ``widths`` takes them.
+
+    Args:
+        offers: Offers by claim key: a project's name or a spec's digest.
+        project_of: Each key's project.
+
+    Returns:
+        One offer per project, a spec's under its project's name, the
+        narrowest where one name has several, in name order.
+    """
+    workers: dict[str, int] = {}
+    for offer in offers:
+        name = project_of[offer["project"]]
+        workers[name] = min(workers.get(name, offer["workers"]), offer["workers"])
+    return tuple(WidthOffer(project=name, workers=workers[name]) for name in sorted(workers))
+
+
 def _narrowed(
     alias: str,
     node: NodeConfig,
-    registered: Mapping[str, ProjectConfig],
+    candidates: Mapping[str, ProjectConfig],
     offers: tuple[WidthOffer, ...],
     *,
     others: int,
@@ -263,8 +297,8 @@ def _narrowed(
     Args:
         alias: This node's workspace name.
         node: Its declaration.
-        registered: Every registered project, by name.
-        offers: What :func:`fleet.core.capacity.assess` grants each project.
+        candidates: Every plan it may fit, by claim key.
+        offers: What :func:`fleet.core.capacity.assess` grants each, by key.
         others: How many other checks it fits would wait.
 
     Returns:
@@ -275,7 +309,7 @@ def _narrowed(
         WidthOffer(
             project=offer["project"],
             workers=capacity_width.narrowed(
-                node, registered[offer["project"]], offer["workers"], others=others
+                node, candidates[offer["project"]], offer["workers"], others=others
             ),
         )
         for offer in offers
@@ -298,11 +332,17 @@ def _claimable(
     node: NodeConfig,
     state: NodeState,
     answered: tuple[ToolReport, ...],
-    launching_projects: frozenset[str],
+    launching_plans: Sequence[LaunchingPlan],
+    specs: Mapping[str, SpecCandidate],
     withhold: Withhold,
     queued: Sequence[DispatchJob],
 ) -> Gate:
     """Read a ready node's claim tags and the projects it fits, or say why none.
+
+    Every registered project is a candidate by its name and every queued
+    spec by its digest (MCPs board task 30ca8546), each assessed, leased and
+    narrowed by the same rules; only a registered project can be withheld,
+    since only the registry declares a served lane.
 
     Args:
         loaded: The workspace and its resolved record paths.
@@ -310,8 +350,9 @@ def _claimable(
         node: Its declaration.
         state: What it reported when probed this tick.
         answered: What its toolchain probe answered, already judged ready.
-        launching_projects: The projects this runner's launches under way
-            will lease.
+        launching_plans: The projects and plans this runner's launches
+            under way will lease.
+        specs: The queued specs it may fit, by digest.
         withhold: Names each project left that the node leaves out now, with why.
         queued: The unclaimed queued jobs naming this node or none.
 
@@ -335,14 +376,22 @@ def _claimable(
     tags = detected_tags(answered)
     load = tick_load(state, loaded.workspace)
     registered = loaded.workspace["projects"]
-    full = capacity.room_for_any(node, state, tuple(registered.values()), tags)
+    candidates: dict[str, ProjectConfig] = {
+        **registered,
+        **{digest: spec["plan"] for digest, spec in specs.items()},
+    }
+    project_of: dict[str, str] = {
+        **{name: name for name in registered},
+        **{digest: spec["project"] for digest, spec in specs.items()},
+    }
+    full = capacity.room_for_any(node, state, tuple(candidates.values()), tags)
     if full is not None:
         return closed(alias, load, f"has room for nothing; claiming nothing: {full}", tags=tags)
-    offers = capacity.fitting_projects(node, state, registered, tags)
+    offers = capacity.fitting_projects(node, state, candidates, tags)
     roomy = tuple(offer["project"] for offer in offers)
     by_project = {
         offer["project"]: offer
-        for offer in offers + capacity.draining_projects(node, state, registered, tags, offers)
+        for offer in offers + capacity.draining_projects(node, state, candidates, tags, offers)
     }
     offers = tuple(by_project[name] for name in sorted(by_project))
     considered = tuple(offer["project"] for offer in offers)
@@ -350,7 +399,8 @@ def _claimable(
         loaded.leases,
         node=alias,
         names=considered,
-        projects=registered,
+        projects=candidates,
+        project_of=project_of,
         node_local=loaded.workspace["node_local_resources"],
     )
     if held:
@@ -363,15 +413,16 @@ def _claimable(
     node_local = loaded.workspace["node_local_resources"]
     reserved = frozenset(
         resource
-        for name in launching_projects
-        for resource in run_lease.held_names(registered[name], node=alias, node_local=node_local)
+        for launching in launching_plans
+        for resource in run_lease.held_names(launching["plan"], node=alias, node_local=node_local)
     )
+    launching_projects = frozenset(launching["project"] for launching in launching_plans)
     launched_here = tuple(
         name
         for name in considered
-        if name in launching_projects
+        if project_of[name] in launching_projects
         or reserved.intersection(
-            run_lease.held_names(registered[name], node=alias, node_local=node_local)
+            run_lease.held_names(candidates[name], node=alias, node_local=node_local)
         )
     )
     if launched_here:
@@ -381,7 +432,7 @@ def _claimable(
             ", ".join(launched_here),
         )
     unleased = tuple(name for name in roomy if name not in held and name not in launched_here)
-    withheld = withhold(fits=unleased)
+    withheld = withhold(fits=tuple(name for name in unleased if name in registered))
     for name in sorted(withheld):
         _log.info(
             "%s leaves out %s until its host runs what its queued jobs check: %s",
@@ -417,16 +468,26 @@ def _claimable(
     widths = _narrowed(
         alias,
         node,
-        registered,
+        candidates,
         tuple(offer for offer in offers if offer["project"] not in left_out),
         others=others,
     )
+    fit_specs = {key: project_of[key] for key in fits if key in specs}
     return Gate(
-        ready=Ready(state=state, tags=tags, fits=fits, widths=widths, waiting=others),
+        ready=Ready(
+            state=state,
+            tags=tags,
+            fits=fits,
+            specs=fit_specs,
+            plans={key: candidates[key] for key in fits},
+            widths=_named(widths, project_of),
+            waiting=others,
+        ),
         tick=RunnerTick(
             node=alias,
             tags=tuple(sorted(tags)),
-            fits=fits,
+            # The queue reads a tick's fits as project names, a spec's too.
+            fits=tuple(sorted({project_of[key] for key in fits})),
             load=load,
             claiming=True,
             verdict=f"fits {len(fits)} project(s); asking the queue",

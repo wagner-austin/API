@@ -83,7 +83,7 @@ from __future__ import annotations
 
 import functools
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from board_watch import config as board_config
 from platform_core import cli_args
@@ -117,7 +117,17 @@ from fleet.contracts.dispatch import DispatchJob
 from fleet.contracts.node import NodeConfig
 from fleet.contracts.tags import node_tags
 from fleet.contracts.workspace import require_node
-from fleet.core import _test_hooks, host_claims, names, queue, rolled, tick_report
+from fleet.core import (
+    _test_hooks,
+    host_claims,
+    names,
+    queue,
+    queue_specs,
+    rolled,
+    spec_plans,
+    tick_report,
+)
+from fleet.core.spec_plans import SpecCandidate
 
 _log = get_logger(__name__)
 
@@ -207,6 +217,10 @@ def claim_pass(
             recovery.
     """
     runner = names.node_runner_label(alias)
+    # Read before the turn, so the host's other runner never waits on it.
+    specs = spec_plans.spec_candidates(
+        loaded.workspace, queue_specs.queued_specs(credentials), alias=alias
+    )
     with host_claims.claim_turn(loaded.host_claims, alias=alias, runner=runner):
         return _claim_in_turn(
             loaded,
@@ -217,6 +231,7 @@ def claim_pass(
             launcher=launcher,
             roll=roll,
             queued=queued,
+            specs=specs,
             on_ready=on_ready,
         )
 
@@ -231,6 +246,7 @@ def _claim_in_turn(
     launcher: Launcher,
     roll: RollGuard,
     queued: Sequence[DispatchJob],
+    specs: Mapping[str, SpecCandidate],
     on_ready: Callable[[Ready | None], None],
 ) -> str | None:
     """The claim pass's gate and claim, run while this runner holds its host's turn.
@@ -251,6 +267,8 @@ def _claim_in_turn(
         launcher: The serve's launches, which the claimed job's launch joins.
         roll: Whether the ref still names the serve's commit.
         queued: The unclaimed queued jobs naming this node or none.
+        specs: The queued project specs it may fit, by digest (MCPs board
+            task 30ca8546).
         on_ready: Sink for this attempt's readiness outcome.
 
     Returns:
@@ -265,7 +283,8 @@ def _claim_in_turn(
         alias=alias,
         node=node,
         launching=host_claims.host_load(claims),
-        launching_projects=frozenset(claim["project"] for claim in claims),
+        launching_plans=loaded.launching_plans(claims),
+        specs=specs,
         withhold=functools.partial(
             node_served.withheld, loaded, credentials, alias=alias, node=node
         ),
@@ -281,9 +300,7 @@ def _claim_in_turn(
         node_roll.skip_claim(credentials, identity, gate["tick"], alias=alias, moved=moved)
         return None
     probe_projects = tuple(
-        name
-        for name in ready["fits"]
-        if loaded.workspace["projects"][name]["probe_target"] is not None
+        key for key in ready["fits"] if ready["plans"][key]["probe_target"] is not None
     )
     job = ask_queue(
         credentials,

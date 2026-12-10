@@ -49,7 +49,7 @@ from platform_core.report_line import emit_error_line, emit_line
 from fleet.cli import _config
 from fleet.contracts.ledger import LedgerEntry, is_live
 from fleet.contracts.project import ProjectConfig
-from fleet.contracts.workspace import require_node, require_project
+from fleet.contracts.workspace import require_node
 from fleet.core import cache_generations, collect, dispatch, records, retire_owed
 
 _log = get_logger(__name__)
@@ -107,7 +107,7 @@ def collect_one(loaded: _config.LoadedWorkspace, row: LedgerEntry) -> str:
     if result is None:
         return f"{row['run_id']}: still running on {row['node']}"
 
-    plan = require_project(loaded.workspace, row["project"])
+    plan = loaded.require_run_plan(row)
     if collect.outlived_its_lease(row, plan, finished_unix=result["finished_unix"]):
         raise lapsed_lease_refusal(row, plan, finished_unix=result["finished_unix"])
 

@@ -60,6 +60,16 @@ _PROJECTS = {
 }
 
 
+def _registered(row: LedgerEntry) -> ProjectConfig | None:
+    """The plan of a row's project in :data:`_PROJECTS`, as the registry reads it."""
+    return _PROJECTS.get(row["project"])
+
+
+def _unplanned(_row: LedgerEntry) -> ProjectConfig | None:
+    """No plan for any row: neither registered nor kept as a spec."""
+    return None
+
+
 def _row(
     *,
     run_id: str = "run-1",
@@ -405,13 +415,13 @@ class TestLedgerRecords:
         records.append_ledger(path, _row(run_id="c", node="loki", outcome="running"))
         records.append_ledger(path, _row(run_id="d", node="loki", outcome="running"))
 
-        assert records.live_load(path, node="lavender", projects=_PROJECTS) == LiveLoad(
+        assert records.live_load(path, node="lavender", plan_of=_registered) == LiveLoad(
             runs=1, workers=6, cores=6, ram_gb=9.0
         )
-        assert records.live_load(path, node="loki", projects=_PROJECTS) == LiveLoad(
+        assert records.live_load(path, node="loki", plan_of=_registered) == LiveLoad(
             runs=2, workers=12, cores=12, ram_gb=18.0
         )
-        assert records.live_load(path, node="sedona", projects=_PROJECTS) == LiveLoad(
+        assert records.live_load(path, node="sedona", plan_of=_registered) == LiveLoad(
             runs=0, workers=0, cores=0, ram_gb=0.0
         )
 
@@ -423,7 +433,7 @@ class TestLedgerRecords:
         records.append_ledger(path, _row(run_id="a"))
         records.append_ledger(path, _row(run_id="b", project="MCPs/fleet-nixos", workers=1))
 
-        assert records.live_load(path, node="lavender", projects=_PROJECTS) == LiveLoad(
+        assert records.live_load(path, node="lavender", plan_of=_registered) == LiveLoad(
             runs=2, workers=7, cores=14, ram_gb=25.0
         )
 
@@ -433,11 +443,12 @@ class TestLedgerRecords:
         records.append_ledger(path, _row(run_id="a", node="lavender", outcome="running"))
 
         with pytest.raises(AppError) as excinfo:
-            records.live_load(path, node="lavender", projects={})
+            records.live_load(path, node="lavender", plan_of=_unplanned)
 
         assert excinfo.value.code is FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN
         assert excinfo.value.message.startswith(
-            "live run a on lavender is of services/Model-Trainer, which the registry no longer"
+            "live run a on lavender is of services/Model-Trainer, which neither the registry "
+            "registers nor a kept project spec declares"
         )
 
 

@@ -159,7 +159,7 @@ def _plant_lease(
 def _live_runs(config_path: pathlib.Path) -> int:
     """How many runs lavender's capacity check counts."""
     loaded = _config.load_workspace({_config.CONFIG_FLAG: str(config_path)})
-    live = records.live_load(loaded.ledger, node="lavender", projects=loaded.workspace["projects"])
+    live = records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan)
     return live["runs"]
 
 

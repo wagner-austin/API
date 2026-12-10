@@ -203,6 +203,7 @@ class TestWhatARunnerLeavesOut:
                 node=node,
                 names=(DEMO_PROJECT,),
                 projects=workspace["projects"],
+                project_of={DEMO_PROJECT: DEMO_PROJECT},
                 node_local=workspace["node_local_resources"],
             )
 
@@ -328,8 +329,14 @@ class TestCompanions:
         )
 
         def ask(node: str) -> tuple[str, ...]:
+            names = ("Dashboards", "tree-bot")
             return run_lease.held_on_node(
-                path, node=node, names=("Dashboards", "tree-bot"), projects=projects, node_local=()
+                path,
+                node=node,
+                names=names,
+                projects=projects,
+                project_of={name: name for name in names},
+                node_local=(),
             )
 
         _test_hooks.now = FakeClock(DEMO_NOW)

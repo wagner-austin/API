@@ -192,9 +192,10 @@ def held_on_node(
     node: str,
     names: tuple[str, ...],
     projects: Mapping[str, ProjectConfig],
+    project_of: Mapping[str, str],
     node_local: tuple[str, ...],
 ) -> tuple[str, ...]:
-    """The projects among ``names`` that :func:`take` would refuse on one node now.
+    """The candidates among ``names`` that :func:`take` would refuse on one node now.
 
     A RUNNER ASKS THIS BEFORE IT CLAIMS (MCPs board task 939ec5c7). Once a
     node runs several jobs at once, the projects it fits by capacity include
@@ -213,8 +214,12 @@ def held_on_node(
     Args:
         leases_path: The lease file.
         node: The node's workspace name.
-        names: The projects to ask about, each registered in ``projects``.
-        projects: Every registered project, for its declared resources.
+        names: The candidates to ask about, each a key of ``projects`` and of
+            ``project_of``: a registered project's name or a queued spec's
+            digest (MCPs board task 30ca8546).
+        projects: Each candidate's plan, for its declared resources.
+        project_of: Each candidate's project, whose lease its run takes, so a
+            spec of a project running on the node is held as that project is.
         node_local: The workspace's node-local resource names.
 
     Returns:
@@ -224,7 +229,8 @@ def held_on_node(
     return tuple(
         name
         for name in names
-        if leases.find_holder(leases_path, node=node, project=name, now_unix=now_unix) is not None
+        if leases.find_holder(leases_path, node=node, project=project_of[name], now_unix=now_unix)
+        is not None
         or leases.contended_by(
             leases_path,
             wanted=held_names(projects[name], node=node, node_local=node_local),

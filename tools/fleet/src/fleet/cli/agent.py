@@ -236,6 +236,7 @@ def claim_pass(
                 tags=(),
                 node=node,
                 projects=None,
+                specs=(),
                 widths=(),
                 lease_seconds=hub_jobs.PRESTART_LEASE_SECONDS,
                 identity=identity,

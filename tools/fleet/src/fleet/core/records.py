@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import os
 import pathlib
-from collections.abc import Mapping
+from collections.abc import Callable
 from typing import Final
 
 from platform_core.errors import AppError, FleetErrorCode
@@ -244,15 +244,19 @@ def latest_rows(path: pathlib.Path) -> tuple[LedgerEntry, ...]:
     return tuple(latest.values())
 
 
-def live_load(path: pathlib.Path, *, node: str, projects: Mapping[str, ProjectConfig]) -> LiveLoad:
+def live_load(
+    path: pathlib.Path, *, node: str, plan_of: Callable[[LedgerEntry], ProjectConfig | None]
+) -> LiveLoad:
     """Sum what the dispatches still holding resources on one node were granted.
 
     Args:
         path: The ledger file.
         node: The node's workspace name.
-        projects: Every registered project, for each run's ``worker_cores``
-            and the memory it was booked
-            (:func:`~fleet.contracts.project.run_ram_gb`).
+        plan_of: The plan each run runs under, for its ``worker_cores`` and
+            the memory it was booked (:func:`~fleet.contracts.project.run_ram_gb`):
+            its kept project spec's, else its registered project's
+            (:meth:`fleet.cli._config.LoadedWorkspace.run_plan`, MCPs board
+            task 30ca8546).
 
     Returns:
         How many dispatches on that node are CURRENTLY running -- see
@@ -262,20 +266,22 @@ def live_load(path: pathlib.Path, *, node: str, projects: Mapping[str, ProjectCo
 
     Raises:
         AppError: With ``WORKSPACE_PROJECT_UNKNOWN`` when a live run's project
-            is no longer registered, since what its workers cost is then
-            unknown, and guessing low is how a node gets overloaded.
+            is neither registered nor kept as its spec, since what its
+            workers cost is then unknown, and guessing low is how a node gets
+            overloaded.
     """
     live = [row for row in latest_rows(path) if row["node"] == node and is_live(row)]
     cores = 0
     ram_gb = 0.0
     for row in live:
-        project = projects.get(row["project"])
+        project = plan_of(row)
         if project is None:
             raise AppError(
                 FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN,
-                f"live run {row['run_id']} on {node} is of {row['project']}, which the registry "
-                "no longer registers, so what its workers hold is unknown; register the project "
-                "again or let the run end before this node takes more work",
+                f"live run {row['run_id']} on {node} is of {row['project']}, which neither the "
+                "registry registers nor a kept project spec declares, so what its workers hold "
+                "is unknown; register the project again or let the run end before this node "
+                "takes more work",
             )
         cores += row["workers"] * project["worker_cores"]
         ram_gb += run_ram_gb(project, row["workers"])

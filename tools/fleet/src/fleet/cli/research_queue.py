@@ -236,6 +236,7 @@ def tick(
             tags=(),
             node=worker["node"],
             projects=("research/hpc3", "research/wrds"),
+            specs=(),
             widths=(),
             lease_seconds=QUEUE_LEASE_SECONDS,
             identity=identity,

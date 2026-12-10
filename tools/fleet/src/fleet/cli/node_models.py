@@ -276,6 +276,7 @@ def models_pass(
             tags=(),
             node=alias,
             projects=None,
+            specs=(),
             widths=(),
             lease_seconds=MODEL_LEASE_SECONDS,
             identity=identity,

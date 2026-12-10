@@ -467,11 +467,17 @@ class TestClaiming:
 
 
 def _ready(*, fits: tuple[str, ...], tags: frozenset[NodeTag]) -> Ready:
-    """Minimal ready state for testing :func:`needs_recheck` and :class:`QueueWatch`."""
+    """Minimal ready state for testing :func:`needs_recheck` and :class:`QueueWatch`.
+
+    Neither reads a fit's plan, so every fit carries one shipped plan.
+    """
+    shipped = shipped_workspace()
     return Ready(
-        state=idle_state(shipped_workspace()["nodes"]["lavender"]),
+        state=idle_state(shipped["nodes"]["lavender"]),
         tags=tags,
         fits=fits,
+        specs={},
+        plans={fit: shipped["projects"]["centipede"] for fit in fits},
         widths=(),
         waiting=0,
     )

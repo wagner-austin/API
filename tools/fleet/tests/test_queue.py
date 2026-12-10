@@ -28,6 +28,10 @@ from tests._queue_fakes import (
     FakeRefusingQueue,
     queue_job,
 )
+from tests._specs import demo_document, spec_of
+
+#: A queued spec's digest, which the claim names under ``specs``.
+SPEC_DIGEST = spec_of(demo_document(minimum_workers=1))["digest"]
 
 
 class TestCredentials:
@@ -116,6 +120,7 @@ class TestClaim:
                 tags=(),
                 node=None,
                 projects=None,
+                specs=(),
                 widths=(),
                 lease_seconds=3600,
                 identity=RUNNER_IDENTITY,
@@ -136,6 +141,7 @@ class TestClaim:
             tags=(NodeTag.LINUX, NodeTag.GPU),
             node=None,
             projects=None,
+            specs=(),
             widths=(),
             lease_seconds=900,
             identity=RUNNER_IDENTITY,
@@ -165,6 +171,7 @@ class TestClaim:
             "live_run_request": None,
             "model": None,
             "test_filter": None,
+            "project_spec": None,
         }
         assert endpoint.tools == ["dispatch_claim"]
         assert endpoint.arguments[0] == {
@@ -186,6 +193,7 @@ class TestClaim:
             tags=(NodeTag.LINUX,),
             node="lavender",
             projects=("libs/demo", "tools/fleet"),
+            specs=(SPEC_DIGEST,),
             widths=(
                 WidthOffer(project="libs/demo", workers=4),
                 WidthOffer(project="tools/fleet", workers=2),
@@ -197,6 +205,8 @@ class TestClaim:
         assert endpoint.arguments[0]["node"] == "lavender"
         assert endpoint.arguments[0]["lane"] == "node"
         assert endpoint.arguments[0]["projects"] == ["libs/demo", "tools/fleet"]
+        # MCPs board task 30ca8546: a fitting spec is named by its digest.
+        assert endpoint.arguments[0]["specs"] == [SPEC_DIGEST]
         assert endpoint.arguments[0]["widths"] == [
             {"project": "libs/demo", "workers": 4},
             {"project": "tools/fleet", "workers": 2},
@@ -212,6 +222,7 @@ class TestClaim:
             tags=(),
             node=None,
             projects=None,
+            specs=(),
             widths=(),
             lease_seconds=900,
             identity=RUNNER_IDENTITY,
@@ -220,6 +231,7 @@ class TestClaim:
         assert endpoint.arguments[0]["lane"] == "hub"
         assert endpoint.arguments[0]["tags"] == []
         assert "widths" not in endpoint.arguments[0]
+        assert "specs" not in endpoint.arguments[0]
 
 
 #: A job this runner holds, under its third claim.

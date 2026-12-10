@@ -64,6 +64,7 @@ from fleet.core import (
     remote,
     run_lease,
     run_registry,
+    spec_records,
     staging,
 )
 from fleet.core.recipe import Recipe, loopback_unit
@@ -552,6 +553,7 @@ def finish(
         row, outcome=outcome, exit_code=exit_code, ended_unix=ended_unix, detail=detail
     )
     records.append_ledger(loaded_ledger, closing)
+    spec_records.drop_run(loaded_ledger, row["run_id"])
     run_lease.emit(
         loaded_feed,
         run_id=row["run_id"],

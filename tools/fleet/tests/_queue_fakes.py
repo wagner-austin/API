@@ -30,6 +30,7 @@ from platform_core.mcp_client import McpCredentials, McpHttpResponse
 from platform_core.mcp_testing import DECLARED_FLEET_URL
 
 from fleet.contracts.dispatch import DispatchJob, decode_claim
+from fleet.contracts.job_spec import JobSpec
 from fleet.core import queue
 from tests.conftest import DEMO_PROJECT
 
@@ -94,12 +95,19 @@ class FakeQueue:
     scripting it into every claim test would bury each one's subject under a
     call it does not assert on; the tests that do read ``ticks``.
 
+    ``dispatch_queued_specs`` is answered on its own too, from ``specs``, in
+    one page, and kept apart in ``spec_reads``: every node runner's claim
+    pass reads it first (MCPs board task 30ca8546), for the same reason.
+
     Attributes:
-        tools: Every tool name it was asked for, ``dispatch_tick`` aside, in
-            order.
-        arguments: Every arguments object it was sent, ``dispatch_tick``'s
+        tools: Every tool name it was asked for, ``dispatch_tick`` and
+            ``dispatch_queued_specs`` aside, in order.
+        arguments: Every arguments object it was sent, those two tools'
             aside, in order.
         ticks: Every ``dispatch_tick`` arguments object, in order.
+        specs: The ``{project, digest, text}`` rows ``dispatch_queued_specs``
+            answers with.
+        spec_reads: Every ``dispatch_queued_specs`` arguments object, in order.
         urls: The URL each call in ``tools`` was posted to, in order, so a
             case can tell the board's endpoint from the queue's.
     """
@@ -107,10 +115,19 @@ class FakeQueue:
     tools: list[str]
     arguments: list[JSONObject]
     ticks: list[JSONObject]
+    specs: list[JSONObject]
+    spec_reads: list[JSONObject]
     urls: list[str]
     _replies: list[str | ToolRefusal | Unanswered]
+    _spec_pages: list[str]
 
-    def __init__(self, replies: Sequence[str | ToolRefusal | Unanswered]) -> None:
+    def __init__(
+        self,
+        replies: Sequence[str | ToolRefusal | Unanswered],
+        *,
+        specs: Sequence[JSONObject] = (),
+        spec_pages: Sequence[str] = (),
+    ) -> None:
         """Build a queue that will answer with these tool texts in order.
 
         Args:
@@ -119,10 +136,17 @@ class FakeQueue:
                 still recorded. Running out is an error rather than a default:
                 a test that made more calls than it declared has changed
                 behaviour it did not mean to assert on.
+            specs: The queued project specs it lists, in one page, on every
+                read; none by default.
+            spec_pages: Rendered ``dispatch_queued_specs`` answers given, in
+                order, to the first reads, for a case about the paging itself.
         """
         self.tools = []
         self.arguments = []
         self.ticks = []
+        self.specs = list(specs)
+        self.spec_reads = []
+        self._spec_pages = list(spec_pages)
         self.urls = []
         self._replies = list(replies)
 
@@ -156,6 +180,10 @@ class FakeQueue:
         if tool == "dispatch_tick":
             self.ticks.append(arguments)
             return _framed({"content": [{"text": TICK_RECORDED}]})
+        if tool == "dispatch_queued_specs":
+            self.spec_reads.append(arguments)
+            text = self._spec_pages.pop(0) if self._spec_pages else specs_page(self.specs, None)
+            return _framed({"content": [{"text": text}]})
         self.tools.append(tool)
         self.arguments.append(arguments)
         self.urls.append(url)
@@ -295,6 +323,7 @@ def queue_job(**overrides: JSONValue) -> JSONObject:
         "liveRunRequest": None,
         "claimedAt": None,
         "leaseExpiresAt": None,
+        "projectSpec": None,
     }
     row.update(overrides)
     return row
@@ -323,6 +352,44 @@ def listing_page(jobs: list[JSONObject], next_offset: int | None) -> str:
         The rendered answer.
     """
     return dump_json_str({"jobs": jobs, "pagination": {"nextOffset": next_offset}})
+
+
+def specs_page(rows: Sequence[JSONObject], next_offset: int | None) -> str:
+    """One page of a ``dispatch_queued_specs`` answer, with its pagination block.
+
+    Args:
+        rows: The page's ``{project, digest, text}`` rows.
+        next_offset: Where the next page begins, or None on the last.
+
+    Returns:
+        The rendered answer.
+    """
+    return dump_json_str({"specs": list(rows), "pagination": {"nextOffset": next_offset}})
+
+
+def spec_row(project: str, spec: JobSpec) -> JSONObject:
+    """One ``dispatch_queued_specs`` row, as the queue renders it.
+
+    Args:
+        project: The checks' project key.
+        spec: Their spec.
+
+    Returns:
+        The wire row.
+    """
+    return {"project": project, "digest": spec["digest"], "text": spec["text"]}
+
+
+def wire_spec(spec: JobSpec) -> JSONObject:
+    """A job's ``projectSpec``, as the queue renders it.
+
+    Args:
+        spec: The spec.
+
+    Returns:
+        The wire object.
+    """
+    return {"text": spec["text"], "digest": spec["digest"]}
 
 
 def trail_answer(job: JSONObject, claims: list[tuple[str, int]]) -> str:

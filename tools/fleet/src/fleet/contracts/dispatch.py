@@ -29,6 +29,7 @@ from platform_core.json_utils import JSONTypeError, JSONValue
 from platform_core.members import find_member
 from typing_extensions import TypedDict
 
+from fleet.contracts.job_spec import JobSpec, decode_optional_job_spec
 from fleet.contracts.live_run import LiveRunRequest, decode_live_run_request
 from fleet.contracts.model_host import CatalogModel, decode_catalog_model
 from fleet.contracts.queue_answer import (
@@ -191,6 +192,10 @@ class DispatchJob(TypedDict):
         model: The catalog row a model job names (MCPs mig 896), else None.
         test_filter: Validated targeted test filter for ``probe`` (MCPs mig
             1126, board task fbda6232), else None.
+        project_spec: The project spec a check carries in place of the
+            registry's file (MCPs mig 1139, board task 30ca8546), else None:
+            the queue matches such a job only by the spec's digest
+            (:func:`claim_key`).
     """
 
     job_id: str
@@ -216,6 +221,21 @@ class DispatchJob(TypedDict):
     live_run_request: LiveRunRequest | None
     model: CatalogModel | None
     test_filter: str | None
+    project_spec: JobSpec | None
+
+
+def claim_key(job: DispatchJob) -> str:
+    """The key the queue matches a job against a claim's fits by.
+
+    Args:
+        job: A queued or claimed job.
+
+    Returns:
+        Its project spec's digest when it carries one, else its project's
+        name: the two keys a claim names, as ``specs`` and ``projects``.
+    """
+    spec = job["project_spec"]
+    return job["project"] if spec is None else spec["digest"]
 
 
 def _require_status(row: dict[str, JSONValue], *, answer: str) -> DispatchStatus:
@@ -366,6 +386,7 @@ def decode_job(value: JSONValue, *, answer: str) -> DispatchJob:
             else None
         ),
         test_filter=require_optional_str(value, "testFilter", answer=answer),
+        project_spec=decode_optional_job_spec(value, answer=answer),
     )
 
 
@@ -505,6 +526,7 @@ __all__ = [
     "DispatchLane",
     "DispatchStatus",
     "TrailClaim",
+    "claim_key",
     "decode_claim",
     "decode_job",
     "decode_reported",

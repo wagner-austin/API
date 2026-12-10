@@ -65,7 +65,7 @@ def preflight_named_node(loaded: _config.LoadedWorkspace, *, project: str, node:
     """
     declared = require_node(loaded.workspace, node)
     wanted = require_project(loaded.workspace, project)
-    live = records.live_load(loaded.ledger, node=node, projects=loaded.workspace["projects"])
+    live = records.live_load(loaded.ledger, node=node, plan_of=loaded.run_plan)
     state = probe.probe_node(declared, live=live, writer=PROBE_WRITER)
     return capacity.plan_dispatch(declared, state, wanted, node_tags(declared))
 
@@ -93,7 +93,7 @@ def preflight_fleet(loaded: _config.LoadedWorkspace, *, project: str) -> tuple[s
     wanted = require_project(loaded.workspace, project)
     candidates: list[tuple[str, NodeConfig, NodeState]] = []
     for name, declared in sorted(loaded.workspace["nodes"].items()):
-        live = records.live_load(loaded.ledger, node=name, projects=loaded.workspace["projects"])
+        live = records.live_load(loaded.ledger, node=name, plan_of=loaded.run_plan)
         candidates.append(
             (name, declared, probe.probe_node(declared, live=live, writer=PROBE_WRITER))
         )

@@ -125,22 +125,39 @@ def decode_listing_page(answer: str) -> ListingPage:
             readable, including a ``nextOffset`` that is neither a whole
             number nor null.
     """
+    next_offset = decode_next_offset(answer)
+    listing = decode_listing(answer)
+    return ListingPage(jobs=listing["jobs"], refused=listing["refused"], next_offset=next_offset)
+
+
+def decode_next_offset(answer: str) -> int | None:
+    """Read where a paged dispatch answer's next page begins.
+
+    The one reader of the ``pagination`` block every paged ``dispatch_*``
+    list answers with (the ``tool-paging`` contract): ``dispatch_list``'s
+    pages here, and ``dispatch_queued_specs``'s (:mod:`fleet.core.queue_specs`).
+
+    Args:
+        answer: The tool's text.
+
+    Returns:
+        The ``offset`` that asks for the following page, or None on the last.
+
+    Raises:
+        AppError: ``QUEUE_ANSWER_MALFORMED`` when ``pagination`` is not an
+            object, or its ``nextOffset`` is neither a whole number nor null.
+    """
     pagination = envelope(answer, "pagination")
     if not isinstance(pagination, dict):
         raise malformed(
             f"'pagination' is {type(pagination).__name__}, not an object", answer=answer
         )
     value = pagination.get("nextOffset", False)
-    next_offset: int | None
     if value is None or (isinstance(value, int) and not isinstance(value, bool)):
-        next_offset = value
-    else:
-        raise malformed(
-            f"'nextOffset' is {type(value).__name__}, not a whole number or null",
-            answer=answer,
-        )
-    listing = decode_listing(answer)
-    return ListingPage(jobs=listing["jobs"], refused=listing["refused"], next_offset=next_offset)
+        return value
+    raise malformed(
+        f"'nextOffset' is {type(value).__name__}, not a whole number or null", answer=answer
+    )
 
 
 __all__ = [
@@ -149,4 +166,5 @@ __all__ = [
     "RefusedRow",
     "decode_listing",
     "decode_listing_page",
+    "decode_next_offset",
 ]

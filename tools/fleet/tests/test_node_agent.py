@@ -120,9 +120,7 @@ class TestClaiming:
         script = runner.stdin[-3 - len(PROBED)]
         assert script and f"CORVIS_TEST_RAM_GB='{booked!r}'\n".encode() in script
         assert (
-            records.live_load(
-                loaded.ledger, node="lavender", projects=loaded.workspace["projects"]
-            )["ram_gb"]
+            records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan)["ram_gb"]
             == booked
         )
 
@@ -391,7 +389,7 @@ class TestRefusals:
         assert detail == (
             "PROJECT_TAGS_MISMATCH: the job requires [gpu], which "
             "registry/projects/libs/demo.json does not declare (it declares []); resubmit "
-            "with the registry's tags"
+            "with the declared tags"
         )
         # Only the two reads of the rolled ref, no git command on the job.
         assert [call[0] for call in runner.calls] == ["ssh"] * len(PROBED) + ["git"] * 4

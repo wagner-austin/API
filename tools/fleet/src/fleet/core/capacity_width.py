@@ -26,7 +26,7 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from typing import Final
 
-from fleet.contracts.dispatch import DispatchJob
+from fleet.contracts.dispatch import DispatchJob, claim_key
 from fleet.contracts.node import NodeConfig
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.tags import NodeTag
@@ -43,16 +43,18 @@ def claimable(
 
     Args:
         jobs: Queued jobs naming this node or none.
-        fits: The projects the node could launch now.
+        fits: The claim keys the node could launch now: project names, and
+            the digests of the project specs it fits (MCPs board task 30ca8546).
         tags: The tags its runner claims with.
 
     Returns:
-        Those jobs, in listing order.
+        Those jobs, matched by :func:`fleet.contracts.dispatch.claim_key` as
+        the queue matches them, in listing order.
     """
     return tuple(
         job
         for job in jobs
-        if job["project"] in fits and frozenset(job["required_tags"]).issubset(tags)
+        if claim_key(job) in fits and frozenset(job["required_tags"]).issubset(tags)
     )
 
 
@@ -61,7 +63,7 @@ def waiting(jobs: Sequence[DispatchJob], *, fits: Collection[str], tags: frozens
 
     Args:
         jobs: Queued jobs naming this node or none.
-        fits: The projects the node could launch now.
+        fits: The claim keys the node could launch now, as :func:`claimable`.
         tags: The tags its runner claims with.
 
     Returns:

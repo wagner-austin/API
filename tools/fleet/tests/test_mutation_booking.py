@@ -115,7 +115,10 @@ class TestBookings:
         ledger = tmp_path / "ledger.jsonl"
         records.append_ledger(ledger, _running("db-1", DB, 3))
         records.append_ledger(ledger, _running("py-1", SHARED_PY, 4))
-        live = records.live_load(ledger, node="pendragon", projects=shipped_workspace()["projects"])
+        shipped = shipped_workspace()["projects"]
+        live = records.live_load(
+            ledger, node="pendragon", plan_of=lambda row: shipped.get(row["project"])
+        )
         # Neither check runs mutation: 3 x 0.5 plus 4 x 0.3 GB.
         assert live == LiveLoad(runs=2, workers=7, cores=7, ram_gb=3 * 0.5 + 4 * 0.3)
 

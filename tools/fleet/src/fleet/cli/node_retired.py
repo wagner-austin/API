@@ -54,9 +54,12 @@ def is_retired(loaded: _config.LoadedWorkspace, row: LedgerEntry) -> bool:
         row: A live ledger row.
 
     Returns:
-        True when the workspace's projects do not name the row's.
+        True when the workspace's projects do not name the row's and no
+        kept project spec declares it either (MCPs board task 30ca8546):
+        a check claimed by its spec runs under that spec until it ends,
+        whatever the rolled registry holds.
     """
-    return row["project"] not in loaded.workspace["projects"]
+    return loaded.run_plan(row) is None
 
 
 def settle_retired(

@@ -24,7 +24,6 @@ from fleet.contracts.node import NodeConfig
 from fleet.contracts.probe import probe_refusal
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.source import ProjectSource
-from fleet.contracts.workspace import require_project
 from fleet.core import (
     _test_hooks_attempts,
     archive_scope,
@@ -32,6 +31,7 @@ from fleet.core import (
     capacity_width,
     export,
     mirror_fetch,
+    spec_plans,
     stage_repository,
 )
 
@@ -63,10 +63,16 @@ def tags_refusal(job: DispatchJob, declared: tuple[str, ...]) -> str | None:
     extra = sorted(set(job["required_tags"]) - set(declared))
     if not extra:
         return None
+    spec = job["project_spec"]
+    where = (
+        f"registry/projects/{job['project']}.json"
+        if spec is None
+        else f"its project spec {spec['digest'][:12]}"
+    )
     return (
         f"{FleetErrorCode.PROJECT_TAGS_MISMATCH.value}: the job requires "
-        f"[{', '.join(extra)}], which registry/projects/{job['project']}.json does not declare "
-        f"(it declares [{', '.join(declared)}]); resubmit with the registry's tags"
+        f"[{', '.join(extra)}], which {where} does not declare "
+        f"(it declares [{', '.join(declared)}]); resubmit with the declared tags"
     )
 
 
@@ -108,11 +114,14 @@ def admit(
         (:func:`tags_refusal`) as its ``CODE: message`` line.
 
     Raises:
-        AppError: ``WORKSPACE_PROJECT_UNKNOWN``, or the capacity codes
+        AppError: ``WORKSPACE_PROJECT_UNKNOWN``, ``PROJECT_SPEC_INVALID`` for
+            a project spec the rolled registry refuses
+            (:func:`fleet.core.spec_plans.job_plan`, MCPs board task
+            30ca8546), or the capacity codes
             :func:`fleet.core.capacity.plan_dispatch` raises; each a local
             refusal the caller reports to the queue verbatim.
     """
-    plan = require_project(loaded.workspace, job["project"])
+    plan = spec_plans.job_plan(loaded.workspace, job)
     mismatch = tags_refusal(job, plan["required_tags"])
     if mismatch is not None:
         return mismatch
@@ -152,6 +161,11 @@ class Prepared(TypedDict):
         base_branch: The project's declared base branch and the tip the
             hub's mirror fetched for it, staged beside the commit; None for
             a project declaring none (MCPs board task a48b5236).
+        registry: The registry the launch stages as ``CORVIS_FLEET_REGISTRY``:
+            the rolled one, or for a job carrying its project spec a copy in
+            ``bundles`` with the spec as its project's file
+            (:func:`fleet.core.spec_plans.stage_registry`, MCPs board task
+            30ca8546), which goes with ``bundles``.
     """
 
     plan: ProjectConfig
@@ -162,6 +176,7 @@ class Prepared(TypedDict):
     scope: tuple[str, ...]
     workers: int
     base_branch: stage_repository.BaseBranch | None
+    registry: pathlib.Path
 
 
 def prepare(
@@ -226,9 +241,17 @@ def prepare(
     # pendragon's serving loop (fleet job e9009971, board task 2e3e69cf).
     # The launch removes it however the attempt ends; a refusal here does.
     bundles = _test_hooks_attempts.fresh_directory(loaded.archives, f"{job['job_id']}-")
+    spec = job["project_spec"]
     try:
         companions = export.export_companions(loaded.mirrors, bundles, source["companions"])
         run_cli.require_resources_free(loaded, plan)
+        registry = (
+            loaded.registry
+            if spec is None
+            else spec_plans.stage_registry(
+                loaded.registry, bundles, project=job["project"], spec=spec
+            )
+        )
     except AppError:
         shutil.rmtree(bundles)
         raise
@@ -244,6 +267,7 @@ def prepare(
         ),
         workers=workers,
         base_branch=base_branch,
+        registry=registry,
     )
 
 

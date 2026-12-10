@@ -73,7 +73,7 @@ from fleet.cli.run_locks import SETTLING
 from fleet.contracts.dispatch import DispatchJob, DispatchStatus, encode_job_line
 from fleet.contracts.ledger import NO_EXIT_CODE, LedgerEntry, LedgerOutcome
 from fleet.contracts.node import NodeConfig
-from fleet.contracts.workspace import require_node, require_project
+from fleet.contracts.workspace import require_node
 from fleet.core import _test_hooks, collect, host_claims, queue, queue_listing, retire_owed, stop
 from fleet.core.claim_window import CLAIM_LEASE_SECONDS, launched_within
 from fleet.core.queue_lost import report_lost
@@ -186,7 +186,7 @@ def collect_one_job(
             return node_retired.settle_retired(
                 loaded, credentials, job, identity, row=row, node=node, result=result
             )
-        plan = require_project(loaded.workspace, row["project"])
+        plan = loaded.require_run_plan(row)
         if result is None:
             deadline = collect.lease_deadline(row, plan)
             now = _test_hooks.now()

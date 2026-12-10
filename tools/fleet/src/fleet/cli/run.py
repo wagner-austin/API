@@ -144,7 +144,7 @@ def choose(
         # refused because loki was asleep while lavender had room.
         outcome = probe.attempt_probe(
             declared,
-            live=records.live_load(loaded.ledger, node=name, projects=loaded.workspace["projects"]),
+            live=records.live_load(loaded.ledger, node=name, plan_of=loaded.run_plan),
             writer=PROBE_WRITER,
         )
         answered: NodeState | None = outcome["state"]
@@ -212,7 +212,7 @@ def _probe(loaded: _config.LoadedWorkspace, *, name: str, node: NodeConfig) -> N
     Raises:
         AppError: With ``NODE_UNREACHABLE`` if it does not answer.
     """
-    live = records.live_load(loaded.ledger, node=name, projects=loaded.workspace["projects"])
+    live = records.live_load(loaded.ledger, node=name, plan_of=loaded.run_plan)
     return probe.probe_node(node, live=live, writer=PROBE_WRITER)
 
 

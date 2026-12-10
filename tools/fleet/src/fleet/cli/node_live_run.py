@@ -183,6 +183,7 @@ def drain_live_runs(
                 tags=(),
                 node=alias,
                 projects=None,
+                specs=(),
                 widths=(),
                 lease_seconds=LIVE_RUN_LEASE_SECONDS,
                 identity=identity,

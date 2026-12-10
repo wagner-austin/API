@@ -120,6 +120,7 @@ def test_shipped_database_suites_share_a_node(tmp_path: pathlib.Path, node: str)
         node=node,
         names=names,
         projects=projects,
+        project_of={name: name for name in names},
         node_local=workspace["node_local_resources"],
     ) == (names[0],)
     leases.acquire(path, shared, now_unix=DEMO_NOW)
@@ -362,9 +363,7 @@ class TestTheCommands:
         assert leases.find_by_run(loaded.leases, run_id=DEMO_RUN_ID, now_unix=DEMO_NOW) == _lease(
             resources=(SHARED_DB,)
         )
-        live = records.live_load(
-            loaded.ledger, node="lavender", projects=loaded.workspace["projects"]
-        )
+        live = records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan)
         assert live["runs"] == 1
 
     def test_a_second_dispatch_is_refused_without_probing_any_node(

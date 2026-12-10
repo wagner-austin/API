@@ -64,6 +64,7 @@ from fleet.core import (
     image_fill,
     recipe,
     run_lease,
+    spec_records,
     venv_fill,
 )
 from fleet.core.claim_window import CLAIM_LEASE_SECONDS
@@ -244,6 +245,9 @@ def launch_claimed(
         else MAKE_TARGET
     )
     test_filter = job["test_filter"] if is_probe else None
+    # Kept before the running row is written, so no reader of the row misses its plan.
+    run_spec = spec_records.run_holder(lease["run_id"])
+    spec_records.keep(loaded.run_specs, run_spec, job["project_spec"])
     try:
         row = dispatch.launch(
             loaded.ledger,
@@ -262,11 +266,12 @@ def launch_claimed(
                 test_filter=test_filter,
                 teardown=prepared["source"].get("teardown", ()),
             ),
-            registry=loaded.registry,
+            registry=prepared["registry"],
             registry_commit=registry_commit,
             scratch=loaded.archives,
         )
     except AppError as refusal:
+        spec_records.drop(loaded.run_specs, run_spec)
         unlaunched = _unlaunched(refusal)
         given_back = run_lease.abandon(
             loaded.leases, loaded.feed, lease=lease, detail=unlaunched["detail"]
@@ -365,6 +370,8 @@ class Launcher:
             cores=admitted["workers"] * admitted["plan"]["worker_cores"],
             ram_gb=run_ram_gb(admitted["plan"], admitted["workers"]),
         )
+        holder = spec_records.job_holder(job["job_id"])
+        spec_records.keep(self._loaded.run_specs, holder, job["project_spec"])
         host_claims.record(
             self._loaded.host_claims,
             alias=self._alias,
@@ -501,6 +508,7 @@ class Launcher:
             return row["run_id"]
         finally:
             host_claims.discharge(self._loaded.host_claims, alias=self._alias, job_id=job["job_id"])
+            spec_records.drop(self._loaded.run_specs, spec_records.job_holder(job["job_id"]))
             with self._changed:
                 del self._in_flight[job["job_id"]]
 

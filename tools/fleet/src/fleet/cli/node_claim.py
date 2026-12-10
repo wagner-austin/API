@@ -45,6 +45,11 @@ def ask_queue(
         alias: This node's workspace name.
         probe_projects: Subset of ``ready["fits"]`` declaring ``probe_target``.
 
+    Each lane's claim names the fitting keys the queue matches by
+    (:func:`fleet.contracts.dispatch.claim_key`): registered projects by
+    name as ``projects``, queued project specs by digest as ``specs``
+    (MCPs board task 30ca8546).
+
     Returns:
         The claimed job, or None when nothing in either lane matched. The tick
         is recorded either way, before anything is staged, so
@@ -61,7 +66,8 @@ def ask_queue(
             lane=DispatchLane.PROBE,
             tags=tags,
             node=alias,
-            projects=probe_projects,
+            projects=tuple(key for key in probe_projects if key not in ready["specs"]),
+            specs=tuple(key for key in probe_projects if key in ready["specs"]),
             widths=(),
             lease_seconds=CLAIM_LEASE_SECONDS,
             identity=identity,
@@ -75,7 +81,8 @@ def ask_queue(
             lane=DispatchLane.NODE,
             tags=tags,
             node=alias,
-            projects=ready["fits"],
+            projects=tuple(key for key in ready["fits"] if key not in ready["specs"]),
+            specs=tuple(key for key in ready["fits"] if key in ready["specs"]),
             widths=ready["widths"],
             lease_seconds=CLAIM_LEASE_SECONDS,
             identity=identity,

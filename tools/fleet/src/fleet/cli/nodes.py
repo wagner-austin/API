@@ -122,7 +122,7 @@ def _probe_line(loaded: _config.LoadedWorkspace, name: str, node: NodeConfig) ->
     Returns:
         The line to print, and 1 when the node did not answer.
     """
-    live = records.live_load(loaded.ledger, node=name, projects=loaded.workspace["projects"])
+    live = records.live_load(loaded.ledger, node=name, plan_of=loaded.run_plan)
     try:
         state = probe.probe_node(node, live=live, writer=PROBE_WRITER)
     except AppError as unreachable:

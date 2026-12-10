@@ -15,11 +15,15 @@ be decoded from a string in a test without inventing a directory for it.
 from __future__ import annotations
 
 import pathlib
+from collections.abc import Sequence
 
 from platform_core import cli_args
 
-from fleet.contracts.workspace import FleetWorkspace, decode_fleet_workspace
-from fleet.core import host_claims, retire_owed, scratch
+from fleet.contracts.host_claim import HostClaim, LaunchingPlan
+from fleet.contracts.ledger import LedgerEntry
+from fleet.contracts.project import ProjectConfig
+from fleet.contracts.workspace import FleetWorkspace, decode_fleet_workspace, require_project
+from fleet.core import host_claims, retire_owed, scratch, spec_records
 from fleet.core.workspace_files import read_workspace_document
 
 CONFIG_FLAG = "--config"
@@ -197,6 +201,106 @@ class LoadedWorkspace:
             The resolved path.
         """
         return self._resolve(self.workspace["leases"])
+
+    @property
+    def run_specs(self) -> pathlib.Path:
+        """Directory holding the spec each claimed or running spec job runs under.
+
+        Beside the ledger, as the host claims are, because both runners of a
+        host read them (:mod:`fleet.core.spec_records`, MCPs board task
+        30ca8546).
+
+        Returns:
+            The resolved directory.
+        """
+        return spec_records.beside(self.ledger)
+
+    def plan_of(self, holder: str, project: str) -> ProjectConfig | None:
+        """The plan a claim or a run holds: its kept spec's, else its registered project's.
+
+        The one resolver every reader of a host claim or a ledger row asks,
+        so a check claimed by its spec is charged, collected and settled
+        under that spec on every later tick.
+
+        Args:
+            holder: :func:`fleet.core.spec_records.job_holder` of a claim's
+                job, or :func:`fleet.core.spec_records.run_holder` of a run.
+            project: The project the record names.
+
+        Returns:
+            The plan, or None when neither a kept spec nor the registry
+            declares it.
+        """
+        kept = spec_records.plan(self.run_specs, holder)
+        return kept if kept is not None else self.workspace["projects"].get(project)
+
+    def run_plan(self, row: LedgerEntry) -> ProjectConfig | None:
+        """The plan a ledger row's run runs under (:meth:`plan_of`).
+
+        Args:
+            row: A ledger row.
+
+        Returns:
+            The plan, or None when neither a kept spec nor the registry
+            declares its project.
+        """
+        return self.plan_of(spec_records.run_holder(row["run_id"]), row["project"])
+
+    def require_plan_of(self, holder: str, project: str) -> ProjectConfig:
+        """The plan a claim or a run holds, which must be known (:meth:`plan_of`).
+
+        Args:
+            holder: The claim's or the run's holder name.
+            project: The project the record names.
+
+        Returns:
+            The plan.
+
+        Raises:
+            AppError: ``WORKSPACE_PROJECT_UNKNOWN`` from
+                :func:`fleet.contracts.workspace.require_project` when
+                neither a kept spec nor the registry declares the project.
+        """
+        found = self.plan_of(holder, project)
+        return found if found is not None else require_project(self.workspace, project)
+
+    def require_run_plan(self, row: LedgerEntry) -> ProjectConfig:
+        """The plan a ledger row's run runs under, which must be known.
+
+        Args:
+            row: A ledger row.
+
+        Returns:
+            The plan (:meth:`require_plan_of`).
+
+        Raises:
+            AppError: ``WORKSPACE_PROJECT_UNKNOWN`` as :meth:`require_plan_of`.
+        """
+        return self.require_plan_of(spec_records.run_holder(row["run_id"]), row["project"])
+
+    def launching_plans(self, claims: Sequence[HostClaim]) -> tuple[LaunchingPlan, ...]:
+        """The projects and plans of a host's claims under way.
+
+        Args:
+            claims: The host's live claims
+                (:func:`fleet.core.host_claims.live_claims`).
+
+        Returns:
+            Each claim's project and the plan it holds (:meth:`require_plan_of`
+            of its job's holder), in the claims' order.
+
+        Raises:
+            AppError: ``WORKSPACE_PROJECT_UNKNOWN`` as :meth:`require_plan_of`.
+        """
+        return tuple(
+            LaunchingPlan(
+                project=claim["project"],
+                plan=self.require_plan_of(
+                    spec_records.job_holder(claim["job_id"]), claim["project"]
+                ),
+            )
+            for claim in claims
+        )
 
 
 def load_workspace(parsed: dict[str, str]) -> LoadedWorkspace:

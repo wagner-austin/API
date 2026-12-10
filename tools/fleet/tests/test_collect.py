@@ -468,14 +468,13 @@ class TestLiveRows:
         as already full -- a node's live count could only go up.
         """
         loaded = _config.load_workspace({_config.CONFIG_FLAG: str(config_path)})
-        projects = loaded.workspace["projects"]
         _dispatch(config_path, repo)
-        assert records.live_load(loaded.ledger, node="lavender", projects=projects)["runs"] == 1
+        assert records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan)["runs"] == 1
         _test_hooks.run = FakeRun([ok(""), ok(f"0 {DEMO_FINISHED}\n"), *retire_replies()])
 
         collect.main([_config.CONFIG_FLAG, str(config_path)])
 
-        assert records.live_load(loaded.ledger, node="lavender", projects=projects) == {
+        assert records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan) == {
             "runs": 0,
             "workers": 0,
             "cores": 0,

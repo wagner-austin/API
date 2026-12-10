@@ -107,7 +107,8 @@ def _gate(loaded: LoadedWorkspace, withhold: Withholding) -> tuple[Gate, NodeSta
         node=loaded.workspace["nodes"]["lavender"],
         state=state,
         answered=toolchain.read_reports(UBUNTU_READY),
-        launching_projects=frozenset(),
+        launching_plans=(),
+        specs={},
         withhold=withhold,
         queued=(),
     )

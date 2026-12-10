@@ -25,6 +25,8 @@ from platform_core.json_utils import (
 )
 from typing_extensions import TypedDict
 
+from fleet.contracts.project import ProjectConfig
+
 
 class HostClaim(TypedDict):
     """One claimed job's grant, charged to its host until its run is on the ledger.
@@ -50,6 +52,20 @@ class HostClaim(TypedDict):
     cores: int
     ram_gb: float
     until_unix: int
+
+
+class LaunchingPlan(TypedDict):
+    """A host claim's project and the plan its launch will lease under.
+
+    Attributes:
+        project: The claim's project, whose lease the launch takes, so a
+            candidate of that project waits.
+        plan: Its plan, a kept project spec's or the registered project's
+            (MCPs board task 30ca8546), whose resources the launch reserves.
+    """
+
+    project: str
+    plan: ProjectConfig
 
 
 def encode_host_claim(claim: HostClaim) -> JSONObject:
@@ -108,4 +124,4 @@ def decode_host_claim(value: JSONValue) -> HostClaim:
     )
 
 
-__all__ = ["HostClaim", "decode_host_claim", "encode_host_claim"]
+__all__ = ["HostClaim", "LaunchingPlan", "decode_host_claim", "encode_host_claim"]

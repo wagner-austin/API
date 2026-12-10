@@ -176,13 +176,15 @@ def claimed_gap(
     Returns:
         None for a job of a project this workspace does not register, which
         :func:`fleet.cli.node_prepare.admit` refuses to the queue after this,
-        of a project that is not served, or with no commit, which
-        ``require_sha`` refuses; else as :func:`_asked` for the job's own
-        commit.
+        of a project that is not served, for a job carrying its project spec,
+        which is never a served lane
+        (:func:`fleet.core.spec_plans.spec_plan` refuses one), or with no
+        commit, which ``require_sha`` refuses; else as :func:`_asked` for the
+        job's own commit.
     """
     registered = loaded.workspace["projects"]
     sha = job["sha"]
-    if job["project"] not in registered or sha is None:
+    if job["project_spec"] is not None or job["project"] not in registered or sha is None:
         return None
     project = registered[job["project"]]
     if not served_gate.is_served(project):

@@ -126,6 +126,7 @@ def claim_next(
     tags: tuple[NodeTag, ...],
     node: str | None,
     projects: tuple[str, ...] | None,
+    specs: tuple[str, ...],
     widths: tuple[WidthOffer, ...],
     lease_seconds: int,
     identity: JSONObject,
@@ -145,6 +146,10 @@ def claim_next(
         projects: Restrict to jobs of these projects, the ones the node can
             run right now (:func:`fleet.core.capacity.fitting_projects`), or
             None for a lane whose verbs are not sized by a node's capacity.
+        specs: The digests of the queued project specs the node fits (MCPs
+            board task 30ca8546): a job carrying a spec is matched only by
+            its digest, never by ``projects``; empty, and not sent, when it
+            fits none.
         widths: The workers this node would grant each project it fits
             (MCPs board task 1964fc15), with which the queue keeps a live
             publish turn's check off a node and width measured to miss the
@@ -174,6 +179,8 @@ def claim_next(
         arguments["node"] = node
     if projects is not None:
         arguments["projects"] = list(projects)
+    if specs:
+        arguments["specs"] = list(specs)
     if widths:
         arguments["widths"] = encode_width_offers(widths)
     return decode_claim(
