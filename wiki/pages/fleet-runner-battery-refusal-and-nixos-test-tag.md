@@ -18,7 +18,6 @@ source_git_blobs:
   "tools/fleet/src/fleet/contracts/tagged_tools.py": 4282af899a663788e74f595f86a299c3544d2c3f
   "tools/fleet/src/fleet/contracts/runner_tick.py": f75de8be829dd2a7058fc95cb9ebac47e13bce03
   "tools/fleet/src/fleet/cli/rolled.py": 4fbeb925032cdbf3743a8e3a119f9fac59c26119
-  "tools/fleet/registry/projects/MCPs/fleet-nixos.json": 35725d0f9294a95a852257629c7d8020d0e57f15
   "tools/fleet/tests/test_linux_capacity_probe.py": b66a49ea016bcd6e22fd32769a8da8fb00cefced
   "tools/fleet/tests/test_capacity_battery.py": c818a01fdcb98d2aa64d85397adc89ff91cf69b1
 provenance:

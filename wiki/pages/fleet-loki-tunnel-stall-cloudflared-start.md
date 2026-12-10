@@ -8,7 +8,6 @@ source_paths:
   - tools/fleet/registry/machines/loki.json
 source_git_blobs:
   "tools/fleet/src/fleet/core/ssh_options.py": afa311f94fa24e74a5733b34ffcca1f4b4273885
-  "tools/fleet/registry/machines/loki.json": 5d4f0e1796a5bc99c5a8537e38f05dacd42af83c
 provenance:
   - "2026-11-02 loki pin review: the machine file's dispatch gained models null as its last key (board task b9235198-f688-4eb2-8068-71377481e1d9); every line this page cites is unchanged."
   - "2026-11-21 loki pin review: the [^now] locators had already drifted from the file (line 18 read a closing brace), and loki.json gained an architecture line (x86_64); re-read at this blob, tunnel null is line 20, tailnetIp 100.120.151.28 line 11 and the notes, opening as quoted, line 26, and the page's claim that loki declares no tunnel and is reached at its tailnet address stands; board task 3fcfe081-16fb-4dab-bfbd-5b02f80f236a."

@@ -20,7 +20,6 @@ source_git_blobs:
   "tools/fleet/tests/test_runner_hygiene_host.py": 16c5ae8a97684784b9c63810196c10089d418c3b
   "tools/fleet/tests/test_runner_audit_host.py": 9cb400df0deed94ea83aeb9dfbab27bb3b2691af
   "tools/fleet/tests/test_runner_disk_host.py": c4d503617359533a0fdfeefb70dc4b5157461aa1
-  "tools/fleet/runners.json": eda808f4e97050316971d522f415f0c8b418cdfd
 provenance:
   - "2026-12-10 runner pin review: MCPs board task 6bc075ac appended a lacrymal host carrying MCPs' mcps-fleet-ci relay runner after sedona (API 3e8239c6b, landed as 9cbbd9c88); lavender's four assets still sit at lines 27-56 and its ceiling_gb: 250 at line 65, so no claim of the page moves; board task 6bc075ac-d1a7-48f0-9bb4-968adb91d827."
   - "2026-12-08 runner pin review: board task b768dc64 retired the wagner-austin/corvis-stick lavender runner install (3 -> 2), moving lavender's four assets to lines 27-56 and disk ceiling_gb: 250 to line 65; board task b768dc64-f48d-448e-b482-63ca5771e12a."

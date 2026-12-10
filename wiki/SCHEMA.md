@@ -73,6 +73,8 @@ The field is `source_paths:`, **not** `sources:`. This wiki runs the `code-paths
 
 **Only files are pinned** (board task a6b2c4c9, 2026-10-06). A directory in `source_paths:` needs no pin, and a pin on one is a `git-blob-hash-pin` finding, fresh or stale: a tree's hash changes with every commit beneath it, so it says a commit happened and never which file moved. `source-path-exists` still checks that a cited directory resolves; a page that wants a staleness signal pins the files its claims rest on.
 
+**Live declarations are not pinned either** (MCPs board task d12939fb, 2026-12-10). `wiki-live-declarations.json` at the repository root lists the files every fleet roster, runner or project registration edit rewrites (`tools/fleet/runners.json`, its render `tools/fleet/rendered/runner-hosts.json`, and everything under `tools/fleet/registry/`). A listed path in `source_paths:` needs no pin, and a pin on one is a `git-blob-hash-pin` finding, fresh or stale: its blob moves with the next registry edit whatever the page says, so retiring a machine or a runner repinned every page citing it, and none of those repins was a re-read. A claim about such a file's content at one moment cites it at a commit in the prose, as `API@<sha>:<path>`. A file that joins that class is added to the list in the same commit.
+
 ### Verifying a page
 
 Run the audit chain before finishing any page edit:
