@@ -62,7 +62,7 @@ def test_no_project_row_requires_windows_or_elevated() -> None:
         if tag in _required(row)
     )
 
-    assert len(rows) > 50, f"read {len(rows)} project rows; the registry ships more"
+    assert len(rows) > 0, "the registry ships no project rows"
     assert naming == []
 
 

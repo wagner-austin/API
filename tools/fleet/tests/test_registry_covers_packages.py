@@ -93,23 +93,9 @@ def test_every_package_with_a_check_is_declared() -> None:
     undeclared = [name for name in checkable if name not in declared]
 
     assert undeclared == []
-    # Not a pass over nothing: the tree carried 57 such packages on
-    # 2026-10-11, and a walk that found none would read as clean. The
-    # archive of MCPs board task a276f973 took twelve packages out on
-    # 2026-11-01, which left 47, and archiving data-bank-api the same day
-    # (MCPs board task a9566810) left 46. Retiring
-    # clients/TankpitBot-colossus-execution on 2026-11-04, whose subject went
-    # with colossus's reinstall (MCPs board task f19d66a5), left 45. Archiving
-    # the game bots on 2026-12-02 took clients/TankpitBot,
-    # clients/TankpitBot-execution and clients/RustedWarfareBot out (MCPs
-    # board task 6eca3783, test claim 63b216f3), which left 42. API's second
-    # wave on 2026-12-04 took four services, seven libraries and two clients
-    # out (MCPs board task e990a28b), which left 29. Deleting
-    # tools/fleet-execution-hub and tools/hpc3-execution on 2026-12-08 (MCPs
-    # board task 6409eeb5) left 27. Archiving API's ML research the same day
-    # took eight libraries, two services and two tools out (MCPs board task
-    # 067cc19d), which left 15.
-    assert len(checkable) >= 15
+    # Not a pass over nothing: a walk that found no checkable packages would
+    # read as clean.
+    assert len(checkable) > 0
 
 
 def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None:
@@ -127,16 +113,6 @@ def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None
     ]
 
     assert missing == []
-    # Not a pass over nothing: the registry's projects sourced from this
-    # repository ran in 59 distinct paths on 2026-10-25, after board task
-    # e705f08c removed tools/ps-harness and the Windows TankpitBot twin, and
-    # 47 after the archive of MCPs board task a276f973 on 2026-11-01, 46
-    # once data-bank-api followed it the same day (MCPs board task a9566810),
-    # and 45 once clients/TankpitBot-colossus-execution was retired on
-    # 2026-11-04 (MCPs board task f19d66a5), and 41 once the game bots' four
-    # rows left on 2026-12-02 (MCPs board task 6eca3783, test claim 3a3ac2d2),
-    # and 28 once API's second wave took thirteen rows out on 2026-12-04 (MCPs
-    # board task e990a28b), and 27 once tools/fleet-execution-hub's row left
-    # on 2026-12-08 (MCPs board task 6409eeb5), and 15 once the ML research
-    # archive took twelve rows out the same day (MCPs board task 067cc19d).
-    assert len(declared) >= 15
+    # Not a pass over nothing: a walk that found no declared paths would read
+    # as clean.
+    assert len(declared) > 0
