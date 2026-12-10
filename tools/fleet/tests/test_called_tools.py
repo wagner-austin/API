@@ -36,6 +36,7 @@ CALLED: Final[frozenset[str]] = frozenset(
         "dispatch_main_heads",
         "dispatch_main_publish",
         "dispatch_publisher_tick",
+        "dispatch_queued_specs",
         "dispatch_registry_publish",
         "dispatch_report",
         "dispatch_tick",
@@ -70,8 +71,11 @@ CALLED: Final[frozenset[str]] = frozenset(
 #: :func:`fleet.core.queue_memory.report_memories`'s ``dispatch_report``
 #: action ``memory`` (MCPs board task ce72b966), already served by fleet-mcp.
 #: :func:`fleet.core.native_wake._post`'s ``task_post`` was deleted with the
-#: hub's Codex wake path (MCPs board task 4a175021), which leaves 25.
-CALL_SITES: Final[int] = 25
+#: hub's Codex wake path (MCPs board task 4a175021), which leaves 25. The
+#: 26th is :func:`fleet.core.queue_specs.queued_specs`'s
+#: ``dispatch_queued_specs`` (MCPs board task 30ca8546), which fleet-mcp
+#: serves since MCPs 7f34450071 and must have deployed before the roll.
+CALL_SITES: Final[int] = 26
 
 
 def constants(tree: ast.Module) -> dict[str, str]:

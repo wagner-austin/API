@@ -173,9 +173,9 @@ class TestTheFailure:
         )
         claimed = queue_job(status="claimed", taskId=VERDICT_TASK)
         queue = FakeQueue([dump_json_str({"jobs": []}), dump_json_str({"claimed": claimed})])
-        # Calls 0 to 2 are the list, the claim and the tick's record; 3 is
-        # the start report.
-        _test_hooks.http_post = RefusedAt(queue, refused_call=3)
+        # Calls 0 to 3 are the list, the queued specs' read, the claim and
+        # the tick's record; 4 is the start report.
+        _test_hooks.http_post = RefusedAt(queue, refused_call=4)
 
         with pytest.raises(URLError):
             node_agent.main(node_argv(sourced_config))
