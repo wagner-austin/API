@@ -251,14 +251,15 @@ def test_a_new_generation_carries_each_complete_wheel_its_predecessor_read(
     )
     carried = tools / generation / tool_caches.POETRY_ARTIFACTS / read.relative_to(artifacts)
     assert _files(tools / generation) == [carried.relative_to(tools / generation).as_posix()]
+    # Reading each wheel's end is not a build's read: its access time is put
+    # back. Read before this case opens the archive, which is a read.
+    assert int(read.stat().st_atime) == began + DAY
+    assert int(cut.stat().st_atime) == began + 2 * DAY
+    assert int(unread.stat().st_atime) == began - DAY
     # A hard link, so the carry copies no bytes, and the same complete archive.
     assert carried.stat().st_ino == read.stat().st_ino
     with zipfile.ZipFile(carried) as archive:
         assert archive.read("pkg/__init__.py") == b"VALUE = 1\n"
-    # Reading each wheel's end is not a build's read: its access time is put back.
-    assert int(read.stat().st_atime) == began + DAY
-    assert int(cut.stat().st_atime) == began + 2 * DAY
-    assert int(unread.stat().st_atime) == began - DAY
 
 
 def test_a_build_says_whether_it_began_its_generation(tmp_path: pathlib.Path) -> None:
