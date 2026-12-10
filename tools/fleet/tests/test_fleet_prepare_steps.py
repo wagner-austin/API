@@ -51,75 +51,12 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
         and name not in prepared
     )
 
-    # 54 since a host-process package joined (MCPs board task 1da15750); 55 since
-    # MCPs/execution-testdb, the execution suite's testdb lane (MCPs board
-    # task c04519f9, A2); 56 since MCPs/login-probe, the login real-use
-    # check (MCPs board task 2ce5fc24); 55 since MCPs/dx-mod was archived
-    # (MCPs board task 5d8b114b); 57 since MCPs/packages/wiki-check and
-    # MCPs/brief-generator, which end with the peer-wikis phase (MCPs board
-    # task b1089284); 58 since MCPs/print-mcp, the hub's print tools (MCPs
-    # board task 9896d6b2); 59 since MCPs/execution-served, the execution
-    # suite's served lane (MCPs board task b456a3cb); 60 since that lane is
-    # one project per search host, MCPs/execution-served-diphtheria and
-    # -colossus (MCPs board task bf7a9460); 61 since session-audit's real
-    # PostgreSQL review-routing cases (MCPs board task 55189157); 60 since
-    # MCPs/pc, which named a directory MCPs deleted, was dropped (MCPs board
-    # task 60458a21); 61 since MCPs/packages/session-audit-linux, the
-    # package's Linux lane (MCPs board task 31e0a1eb); 62 since
-    # MCPs/execution-netboot-diphtheria, the execution suite's netboot lane
-    # (MCPs board task d387271d), named for lacrymal since the tailnet policy
-    # denied diphtheria its build's ssh (MCPs board task cbf5ac4e); 63 since
-    # MCPs/execution-twin, the
-    # execution suite's twin lane (MCPs board task 83b5c38f); 62 since
-    # session-audit's Windows lane, MCPs/packages/session-audit, was dropped
-    # with the package's Windows code (MCPs board task c8cb0ac5); 63 since
-    # MCPs/kvm-mcp, the hardware KVM tools (MCPs board task c8f09479); 64
-    # since MCPs/instagram-mcp, the creator tools (MCPs board task f986db61);
-    # 65 since MCPs/execution-deployed-diphtheria, the execution suite's
-    # deployed lane (MCPs board task 03b683d2), named for demure since the
-    # database moved there (MCPs board task 43fa3a6c); 66 since
-    # MCPs/execution-egress-diphtheria, the execution suite's egress lane
-    # (MCPs board task 523a7445), named for demure since its containers moved
-    # there (MCPs board task b8230060); 67 since MCPs/execution-served-demure,
-    # the served lane that reads demure's provisioning as the stack host
-    # (MCPs board task c036582e); 68 since MCPs/execution-lead-lacrymal,
-    # the lead lane that runs one real planning pass (MCPs board task
-    # 770837b7). The unprepared lose MCPs/execution-elevated, whose
-    # installer cases MCPs board task 42fb4e26 deleted, and MCPs/execution,
-    # the Windows lane MCPs board task 5b040fdb deleted.
-    # 70 since execution-deploy and execution-linux share cached multi-root
-    # preparation (MCPs board task 007bfc7e). 71 since MCPs/participant-mcp,
-    # the chat app's subscription participants (MCPs board task 42512a6b).
-    # 72 since the served lane follows control onto Lacrymal (MCPs board task 927bbd25).
-    # 73 since media-review-mcp joined (MCPs board task c33e4c11).
-    # 74 since the CI contracts joined (MCPs board task cf418418).
-    # 75 since mediawiki-mcp joined (MCPs board task 9a49a297).
-    # 76 since MCPs/repo-contracts, the checks that read the whole tree,
-    # left mcp-shared's suite (MCPs board task 2b1e55de). 77 since
-    # MCPs/packages/board-registry, the board's register lifted out of
-    # mcp-shared (MCPs board task 8a782787). 78 since
-    # MCPs/packages/civic-sources, the parsers, meeting clients and source
-    # registry lifted out of mcp-shared (MCPs board task 19bc6d34). 81
-    # since MCPs/packages/public-portal, search-query-parser and
-    # document-categories-codegen, lifted out of civic-sources (the same task).
-    # 82 since MCPs/packages/claude-hooks-linux, whose live watcher cases run
-    # a built taskboard and mcp-proxy (MCPs board task c35a9ac3). 83 since
-    # MCPs/packages/council-inventory, the independent inventory of every
-    # council's published records (MCPs board task ed80074e). 84 since
-    # MCPs/books-mcp, Corvis Books' editions and verbatim chunks (MCPs board
-    # task 9b3c338a). 77 since the operator retired brief-generator,
-    # coloring-book, irvine-parcel, login-probe, recap-generator, the SMS
-    # gateway and voice-call (MCPs board task ed6b7418; test_retired_projects
-    # names each). 78 while MCPs/public-data-mcp registers alongside
-    # scholarly-mcp and mediawiki-mcp before their retirement (MCPs board
-    # task 3721bb21). 81 since MCPs/packages/ci-contracts, compose-contracts,
-    # and docs-contracts split out of MCPs/repo-contracts (MCPs board task
-    # 8c7d2b3c). 58 since MCPs/execution-testdb, which existed only for the
-    # 2026-09-28 push replay, was deleted with it (MCPs board task 3dd4ade4).
-    # 59 since MCPs/packages/service-manifests, each service's manifest
-    # schema, loader and renders (MCPs board task bcba8a5b). 58 since
-    # MCPs/print-mcp was archived (MCPs board task 2984b726).
-    assert len(prepared) == 58
+    # fleet-prepare is MCPs' own script, so every row preparing through it is
+    # one of MCPs' trees. How many there are is the registry's to say: the
+    # hand-typed count this case kept moved with every project added or
+    # retired (the operator's ruling of 2026-12-10, MCPs board task 03709fe4).
+    assert prepared, "the registry declares no project preparing through fleet-prepare"
+    assert sorted(name for name in prepared if not name.startswith("MCPs/")) == []
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(

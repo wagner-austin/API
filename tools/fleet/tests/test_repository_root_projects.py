@@ -54,6 +54,9 @@ from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import decode_fleet_workspace, require_project
 from tests._registry import shipped_document
 
+#: The install step of every npm repository's root check.
+NPM_CI = InstallStep(phase="install", argv=("npm", "ci"))
+
 #: MCPs, staged beside a project whose check runs MCPs' published maketools.
 MCPS_COMPANION = ProjectCompanion(
     remote="https://github.com/wagner-austin/MCPs.git", ref="main", directory="MCPs"
@@ -95,6 +98,7 @@ MCPS_COMPANION = ProjectCompanion(
             ),
             (MCPS_COMPANION,),
         ),
+        ("corvis-stick", (NodeTag.LINUX,), (NPM_CI,), (MCPS_COMPANION,)),
     ],
 )
 def test_each_repository_s_root_check_is_declared_with_what_it_reads(
