@@ -194,9 +194,8 @@ class TestTheKeptSpec:
         spec_records.keep(loaded.run_specs, holder, None)
 
         assert not loaded.run_specs.exists()
-        assert loaded.require_run_plan(_row("run-b", DEMO_PROJECT)) == (
-            loaded.workspace["projects"][DEMO_PROJECT]
-        )
+        registered = loaded.workspace["projects"][DEMO_PROJECT]
+        assert loaded.require_run_plan(_row("run-b", DEMO_PROJECT)) == registered
 
     def test_a_run_neither_kept_nor_registered_is_refused(self, config_path: pathlib.Path) -> None:
         with pytest.raises(AppError) as raised:

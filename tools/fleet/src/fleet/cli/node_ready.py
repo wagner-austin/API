@@ -264,9 +264,7 @@ def closed(
     )
 
 
-def _named(
-    offers: tuple[WidthOffer, ...], project_of: Mapping[str, str]
-) -> tuple[WidthOffer, ...]:
+def _named(offers: tuple[WidthOffer, ...], project_of: Mapping[str, str]) -> tuple[WidthOffer, ...]:
     """Offers by project name, as ``dispatch_claim``'s ``widths`` takes them.
 
     Args:
