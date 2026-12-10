@@ -4,7 +4,7 @@ include scripts/make/shell.mk
 # enforces (see its README); anything with logic is a maketools command.
 MAKETOOLS := $(PYTHON) tools/maketools/scripts/run.py
 
-.PHONY: align-commit commit-tasks executed services-executed infra fleet-roll down clean status logs lint test install-hooks check-hooks lint-makefiles
+.PHONY: align-commit commit-tasks executed fleet-roll lint test install-hooks check-hooks lint-makefiles
 
 # ---------------------------------------------------------------------------
 # The main checkout
@@ -26,19 +26,20 @@ align-commit:
 	$(MAKETOOLS) align --repo $(REPO) --commit $(COMMIT) --drop $(DROP)
 
 # ---------------------------------------------------------------------------
-# Infrastructure
+# The fleet roll
 # ---------------------------------------------------------------------------
-# A DEPLOY SHIPS A COMMIT THAT NAMES ITS TASK (MCPs board task 691b0067,
-# b6eb30c8's R8). Every up-* target runs infra first, and what it builds is
-# HEAD's, so HEAD's message must name a board task it serves ('board task
-# <id>'), asked of the board by MCPs' maketools as MCPs' origin/main
-# carries it (.githooks/published_maketools.py), with the MCPs checkout
-# beside this one supplying the board's credentials and address. It reads
-# no variable, and a board that cannot be asked stops the deploy.
+# A ROLL SHIPS A COMMIT THAT NAMES ITS TASK (MCPs board task 691b0067,
+# b6eb30c8's R8). What fleet-roll ships is HEAD, so HEAD's message must name
+# a board task it serves ('board task <id>'), asked of the board by MCPs'
+# maketools as MCPs' origin/main carries it (.githooks/published_maketools.py),
+# with the MCPs checkout beside this one supplying the board's credentials and
+# address. It reads no variable, and a board that cannot be asked stops the
+# roll. API runs no service of its own: its root compose stack and the
+# service deploy gate went with MCPs board task 9d382464.
 commit-tasks:
 	$(PYTHON) .githooks/published_maketools.py commit-tasks ../MCPs . HEAD^!
 
-# A DEPLOY SHIPS A COMMIT ITS HOST CODE RAN AT (MCPs board task 465689f5,
+# A ROLL SHIPS A COMMIT ITS HOST CODE RAN AT (MCPs board task 465689f5,
 # b6eb30c8's R3). tools/fleet's rendered sh runs on every node, and its host
 # cases skip off a Linux host. MCPs' maketools publish-executed asks the
 # fleet queue for a passed run of the execution project at exactly HEAD, and
@@ -49,21 +50,6 @@ commit-tasks:
 # fleet's last Windows node.
 executed:
 	$(PYTHON) .githooks/published_maketools.py publish-executed ../MCPs tools/fleet-execution-linux .
-
-# A SERVICE DEPLOY SHIPS A COMMIT ITS DEPLOY PATH RAN AT (MCPs board task
-# 465689f5). tools/maketools-execution runs maketools' real compose_up,
-# requires the compose file's own healthcheck to pass and runs the real
-# compose_down, on a node's rootless daemon; the first such run found a
-# service's healthcheck calling a curl its image never carried. Since API's
-# second wave (MCPs board task e990a28b) its case is a fixture service, as
-# both services left reserve a GPU the rootless daemon has no runtime for.
-# It gates infra, which every up-* target runs first, and not fleet-roll,
-# since the fleet's own code is not what it runs.
-services-executed:
-	$(PYTHON) .githooks/published_maketools.py publish-executed ../MCPs tools/maketools-execution .
-
-infra: commit-tasks executed services-executed
-	docker compose up -d
 
 # THE FLEET RUNS WHAT WAS ROLLED, AND A ROLL NEEDS BOTH SUITES AT HEAD (MCPs
 # board task 465689f5). The hub's scheduled ticks run fleet-agent and every
@@ -83,25 +69,6 @@ fleet-roll: commit-tasks executed
 	$(PYTHON) .githooks/published_maketools.py fleet-roll-push .
 
 # ---------------------------------------------------------------------------
-# Stop/Cleanup
-# ---------------------------------------------------------------------------
-down:
-	docker compose down
-
-clean: down
-	docker system prune -f
-	docker volume prune -f
-
-# ---------------------------------------------------------------------------
-# Status/Logs
-# ---------------------------------------------------------------------------
-status:
-	docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-
-logs:
-	docker compose logs -f
-
-# ---------------------------------------------------------------------------
 # Development: lint and test across all libs/clients/tools
 # ---------------------------------------------------------------------------
 lint:
@@ -115,7 +82,7 @@ test:
 lint-makefiles:
 	$(MAKETOOLS) lint-makefiles
 
-# No root `check` target. Checking every lib, service and client in one
+# No root `check` target. Checking every lib, client and tool in one
 # command rebuilt every virtualenv in the monorepo to answer a question about
 # one project, so it was too slow to actually be run. Run `make check` inside
 # the project you changed.

@@ -52,9 +52,8 @@ kernels).
 | [hpc-wake](tools/hpc-wake) | The board's event pump: one scheduled tick runs every wake bridge |
 | [ci-wake](tools/ci-wake), [fleet-wake](tools/fleet-wake), [fleet-health-wake](tools/fleet-health-wake), [lock-wake](tools/lock-wake) | Wake bridges announcing CI verdicts, fleet results, fleet health and fleet-lock transitions on the board |
 
-`tools/fleet-execution`, `tools/fleet-execution-runners` and
-`tools/maketools-execution` are the suites that run fleet and maketools code
-against real processes.
+`tools/fleet-execution` and `tools/fleet-execution-runners` are the suites
+that run fleet code against real processes.
 
 ## Checks
 
@@ -70,10 +69,6 @@ make lint
 make test
 ```
 
-`make infra` still starts `docker-compose.yml` (Redis, Kafka, PostgreSQL, a
-gateway), with `make down`, `make status` and `make logs`; no package here
-uses it since the services were archived.
-
 See [docs/](docs/) for detailed documentation.
 
 ## Code Standards
@@ -88,7 +83,6 @@ See [docs/](docs/) for detailed documentation.
 - Python 3.11+
 - Poetry
 - Make
-- Docker + Docker Compose, only for `make infra`
 
 ## License
 

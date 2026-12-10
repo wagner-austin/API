@@ -20,10 +20,9 @@ archived, the last of them on 2026-12-08 at the tag
 Every Python package under `libs/` and `tools/` ships the full harness: 12 on
 2026-12-08, each directory holding a `pyproject.toml` (count them rather than
 trust this number). **`tools/fleet-execution/`,
-`tools/fleet-execution-runners/`, `tools/maketools-execution/`, `docs/`,
+`tools/fleet-execution-runners/`, `docs/`,
 `wiki/` and `scripts/` do not** — no package guard and no coverage gate of
-their own; the three execution suites run fleet and maketools code against
-real processes. A diff in those is reviewed against this file's judgment
+their own; the two execution suites run fleet code against real processes. A diff in those is reviewed against this file's judgment
 section alone, and nothing mechanical is implied about it. Do not read a clean
 review of that code as a checked one.
 

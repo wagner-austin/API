@@ -275,6 +275,6 @@ citation checkable at all.
   `make check-hooks` to verify. (`tools/commit-scope`, board task `757e67e6`)
 - **100% statement + branch coverage.** A task is not done until green
   `make check` output is in the conversation.
-- Shared infrastructure: `make infra` starts `docker-compose.yml` (Redis,
-  Kafka, PostgreSQL, a gateway); `make status`, `make logs`, `make down`. No
-  package here uses it since the services were archived.
+- No shared infrastructure: API runs no service, so its root compose stack
+  and the `make infra` / `down` / `status` / `logs` targets were retired with
+  MCPs board task 9d382464.
