@@ -387,7 +387,7 @@ def test_project_reads_host_flag_and_shipped_execution_projects() -> None:
         "MCPs/execution-egress-demure",
         "MCPs/execution-lead-lacrymal",
         "MCPs/execution-linux",
-        "MCPs/execution-netboot-diphtheria",
+        "MCPs/execution-netboot-lacrymal",
         "MCPs/execution-served-demure",
         "MCPs/execution-served-diphtheria",
         "MCPs/execution-served-lacrymal",

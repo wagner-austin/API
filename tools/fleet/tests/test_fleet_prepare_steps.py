@@ -67,7 +67,9 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # task 60458a21); 61 since MCPs/packages/session-audit-linux, the
     # package's Linux lane (MCPs board task 31e0a1eb); 62 since
     # MCPs/execution-netboot-diphtheria, the execution suite's netboot lane
-    # (MCPs board task d387271d); 63 since MCPs/execution-twin, the
+    # (MCPs board task d387271d), named for lacrymal since the tailnet policy
+    # denied diphtheria its build's ssh (MCPs board task cbf5ac4e); 63 since
+    # MCPs/execution-twin, the
     # execution suite's twin lane (MCPs board task 83b5c38f); 62 since
     # session-audit's Windows lane, MCPs/packages/session-audit, was dropped
     # with the package's Windows code (MCPs board task c8cb0ac5); 63 since
@@ -480,7 +482,7 @@ def test_a_netboot_lane_step_runs_last_and_only_for_the_netboot_project() -> Non
         if any(step["argv"][4:5] == ("netboot-lane",) for step in steps)
     }
 
-    assert sorted(marking) == ["MCPs/execution-netboot-diphtheria"]
+    assert sorted(marking) == ["MCPs/execution-netboot-lacrymal"]
     for steps in marking.values():
         assert [step["phase"] for step in steps] == ["install", "workspace-build", "netboot-lane"]
 

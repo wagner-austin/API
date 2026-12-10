@@ -168,7 +168,6 @@ FLAKE_CORES_MEASUREMENT = (
 #: The suites that need diphtheria's production stack or read what only it
 #: holds, each pinned there, so it checks them and nothing else.
 DIPHTHERIA_PINNED = (
-    "MCPs/execution-netboot-diphtheria",
     "MCPs/execution-served-diphtheria",
 )
 
@@ -350,9 +349,14 @@ def test_demure_shares_what_its_stack_leaves() -> None:
     assert code("MCPs/packages/db") is FleetErrorCode.NODE_LACKS_TAG
 
 
-def test_the_control_served_lane_is_admitted_only_on_lacrymal() -> None:
+@pytest.mark.parametrize(
+    "project_name", ["MCPs/execution-served-lacrymal", "MCPs/execution-netboot-lacrymal"]
+)
+def test_a_lacrymal_lane_is_admitted_only_on_lacrymal(project_name: str) -> None:
+    """The control served lane, and the netboot lane since the tailnet policy
+    denied diphtheria its build's ssh to citrine (MCPs board task cbf5ac4e)."""
     workspace = shipped_workspace()
-    project = workspace["projects"]["MCPs/execution-served-lacrymal"]
+    project = workspace["projects"][project_name]
     codes = {
         name: assess(node, idle_state(node), project, node_tags(node))["code"]
         for name, node in workspace["nodes"].items()

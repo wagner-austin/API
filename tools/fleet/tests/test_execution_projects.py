@@ -331,25 +331,24 @@ def test_the_lead_lane_runs_on_lacrymal_alone_holding_the_test_database() -> Non
     )
 
 
-def test_the_netboot_lane_runs_on_diphtheria_with_its_vm_on_lavender() -> None:
-    """MCPs/execution-netboot-diphtheria installs a clean VM by network boot.
+def test_the_netboot_lane_and_its_vm_run_on_lacrymal() -> None:
+    """MCPs/execution-netboot-lacrymal installs a clean VM by network boot.
 
-    Its last install step copies the host's Tailscale API key out of the
+    Its last install step copies the host's tailnet writer client out of the
     workspace ``.env`` named on its argv, names the VM host, and writes the
     marker that makes the execution workspace collect tests/netboot alone
-    (MCPs board task d387271d). The case mints a tailnet key and reaches the
-    VM over the tailnet, which diphtheria's grant allows and a
-    ``tag:corvis-node`` machine's does not, so the project names that host;
-    the VM itself boots on lavender's KVM, since diphtheria's stack leaves
-    no room for its 7.5 GB; it booted on lavender-wsl's until lavender was
-    reimaged to Ubuntu on 2026-10-19 (MCPs board task 1e9ab738), and the
-    machine's own KVM replaces the guest's. Its server listens on the definition's fixed port,
-    so two runs at once would refuse each other: the port is its exclusive
-    resource.
+    (MCPs board task d387271d). The case builds the installer over ssh on
+    the netboot duty's holder, mints the VM a tailnet key and reaches it at
+    its tailnet address; lacrymal's grant reaches every node, where the
+    leaf-worker policy denies diphtheria the build's ssh (MCPs board task
+    cbf5ac4e). The VM boots on lacrymal's own KVM, which holds its 7.5 GB
+    beside the hub's work, now that lavender, its earlier host, is retiring.
+    Its server listens on the definition's fixed port, so two runs at once
+    would refuse each other: the port is its exclusive resource.
     """
     workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "MCPs/execution-netboot-diphtheria")
-    assert project["node"] == "diphtheria"
+    project = require_project(workspace, "MCPs/execution-netboot-lacrymal")
+    assert project["node"] == "lacrymal"
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.CXX)
     assert project["exclusive_resources"] == ("netboot-http-8780",)
     prepare = ("make", "-s", "-C", "scripts/fleet-prepare")
@@ -365,7 +364,7 @@ def test_the_netboot_lane_runs_on_diphtheria_with_its_vm_on_lavender() -> None:
                     *prepare,
                     "netboot-lane",
                     "ENV_FILE=/home/corvis/PROJECTS/MCPs/.env",
-                    "VM_HOST=lavender",
+                    "VM_HOST=lacrymal",
                 ),
             ),
         ),

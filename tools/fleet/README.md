@@ -1701,27 +1701,27 @@ sibling, and require the probe inside it to stall and the sibling's not to.
 Each prints what it read as a `host reading:` line. It is no roll or deploy
 gate: a runner a job holds mid-move fails it, which is what it is for.
 
-`MCPs/execution-netboot-diphtheria` (MCPs board task d387271d) is pinned to
-`diphtheria` because its case arms and serves a clean Secure Boot VM's
-install through MCPs' `fleet-netboot`, which mints the VM its own tailnet
-key, and then reaches the VM over ssh at its tailnet address, which
-diphtheria's tailnet grant allows and a `tag:corvis-node` machine's does not.
-Its last install step, `netboot-lane ENV_FILE=/home/corvis/PROJECTS/MCPs/.env
-VM_HOST=lavender`, copies only the tailnet writer client's two lines from that host's
-workspace `.env` into the export, after the steps whose untracked files the
-node stores, so the client is never stored with the tree, and names the host
-whose KVM boots the VM. The VM is not diphtheria's: its 7.5 GB never fit
-beside the stack, which on 2026-10-18 left 3.6 GB after its capped
-containers' promises (job 86c7afcc sat queued three hours declared at
-8.5 GB), and mapped from a file instead it was what the kernel reclaimed
-with the swap full, its qemu reading 156 GB and writing 75 GB to the SSD
-before job a6c3dec8 missed its check-in. So the case runs qemu on
-lavender over ssh (on its WSL guest lavender-wsl until the reimage to Ubuntu
-on 2026-10-19), reserving its four cores there in
-`.fleet/reservations` and forwarding the server's port back, and its
-`worker_ram_gb` of 1.0 is what it holds on diphtheria. Its server listens on
-the definition's fixed port, so `netboot-http-8780` is its exclusive
-resource and two runs never start at once.
+`MCPs/execution-netboot-lacrymal` (MCPs board task d387271d) is pinned to
+`lacrymal` because its case builds the installer over ssh on the netboot
+duty's holder, arms and serves a clean Secure Boot VM's install through
+MCPs' `fleet-netboot`, which mints the VM its own tailnet key, and then
+reaches the VM over ssh at its tailnet address: lacrymal's tailnet grant
+reaches every node. It was `MCPs/execution-netboot-diphtheria` until the
+leaf-worker policy (MCPs board task b43ca6be) denied diphtheria the build's
+ssh to citrine, and the operator chose the lane's move over a grant (MCPs
+board task cbf5ac4e). Its last install step, `netboot-lane
+ENV_FILE=/home/corvis/PROJECTS/MCPs/.env VM_HOST=lacrymal`, copies only the
+tailnet writer client's two lines from that host's workspace `.env` into the
+export, after the steps whose untracked files the node stores, so the client
+is never stored with the tree, and names the host whose KVM boots the VM.
+lacrymal's `.env` gets those two lines from MCPs' `duty-host-provision`, which
+gives them to the machine this row pins. The VM boots on lacrymal's own KVM,
+reached over ssh as any VM host is, reserving its four cores in
+`.fleet/reservations`; lavender, its host until then, is retiring, and
+diphtheria never held it, since on 2026-10-18 its stack left 3.6 GB of the
+guest's 7.5 GB (job 86c7afcc). Its server listens on the definition's fixed
+port, so `netboot-http-8780` is its exclusive resource and two runs never
+start at once.
 
 `MCPs/execution-deployed-demure` (MCPs board task 03b683d2) is pinned to
 `demure` because its case runs MCPs maketools `deploy-kept` against the

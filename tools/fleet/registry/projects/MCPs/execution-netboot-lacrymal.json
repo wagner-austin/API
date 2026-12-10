@@ -9,7 +9,7 @@
     "linux",
     "cxx"
   ],
-  "node": "diphtheria",
+  "node": "lacrymal",
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
     "path": "execution",
@@ -43,7 +43,7 @@
           "scripts/fleet-prepare",
           "netboot-lane",
           "ENV_FILE=/home/corvis/PROJECTS/MCPs/.env",
-          "VM_HOST=lavender"
+          "VM_HOST=lacrymal"
         ]
       }
     ],
