@@ -106,7 +106,6 @@ def write_fleet_workspace(tmp_path: pathlib.Path, *, project: str) -> pathlib.Pa
                 rust=None,
                 cxx=None,
                 docker=None,
-                stack=None,
                 netns=None,
                 budget=NodeBudget(
                     reserved_cores=2,
