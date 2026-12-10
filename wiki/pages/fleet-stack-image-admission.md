@@ -20,7 +20,7 @@ source_git_blobs:
   tools/fleet/src/fleet/contracts/tags.py: 4b33decdc14a463497e41045442e281652f8966c
   tools/fleet/registry/projects/MCPs/doc-extract-api.json: 33151dc55dc5cd03e4f9bf2160af9af3d99a6f04
   tools/fleet/registry/projects/MCPs/transcriber-api.json: 015163b886dead39b71abba307a2e96e8ec2ad37
-  tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: d03c44c9a676d66c31fb8869e9514b63eeff7c73
+  tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: b416a38434c773b2a2a438d6c1da734a2b333226
   tools/fleet/tests/test_testdb_container_placement.py: 590f7c7652be39b36eaf7569083cda176fa0046d
   tools/fleet/tests/test_tags.py: bef5fc4e079b5dcb024487d3159d3254a427bf25
   tools/fleet/tests/test_resources.py: 9db493084a21b848d4dd12f0f9524176053a9d9b
