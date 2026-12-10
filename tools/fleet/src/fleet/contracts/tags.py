@@ -56,12 +56,13 @@ user outside the docker group, never the stack's (MCPs board task
 6c4516af): the tag means the node declares that daemon's version, which its
 probe reads only when the daemon says it is rootless. ``netns`` because a
 Vitest browser run's chromium fails its queued requests with
-ERR_NETWORK_CHANGED when an address in its network namespace changes, as a container start's veth address did on
-colossus on 2026-11-05, stranding fiesta's and mcp-proxy's testers (MCPs
-board task 61983278): the five MCPs packages with browser suites run them
-in a namespace of their own nested in rootlesskit's, and the tag means the
-node declares the rootlesskit version its probe reads only when a check's
-unit made both. All four are :mod:`fleet.contracts.capability`.
+ERR_NETWORK_CHANGED when an address in its network namespace changes, as a
+container start's veth address did on colossus on 2026-11-05, stranding
+fiesta's and mcp-proxy's testers (MCPs board task 61983278): the five MCPs
+packages with browser suites run them in a namespace of their own nested in
+rootlesskit's, and the tag means the node declares the rootlesskit version
+its probe reads only when a check's unit made both. All four are
+:mod:`fleet.contracts.capability`.
 ``ffmpeg`` because MCPs ``media-review-mcp``'s check measures real clips with
 ffmpeg and ffprobe. It used to be a tool every build required, so a node
 without it claimed nothing at all: pendragon logged ``NODE_TOOL_MISSING`` for
