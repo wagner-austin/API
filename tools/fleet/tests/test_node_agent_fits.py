@@ -36,7 +36,9 @@ from tests.conftest import CALM, DEMO_NOW, DEMO_PROJECT, FakeRun, ok
 
 __all__ = ["_credentials_in_env", "_sourced_config"]
 
-#: The container each testdb node runs for itself, as the registry declares it.
+#: The container each testdb node runs for itself, which the registry
+#: declared node-local until each run got its own database (MCPs board
+#: task f50e40ea); the cases keep it as their node-local name.
 TESTDB = "corvis-fleet-testdb"
 
 #: A second registered project, declaring nothing exclusive.
@@ -134,10 +136,11 @@ class TestWhatALeaseOnTheNodeHolds:
     """MCPs board task 939ec5c7: a node running several jobs at once fitted,
     by room, a project its own lease file would refuse, and a claimed job
     refused ``LEASE_HELD`` or ``RESOURCE_HELD`` is closed for good. The case
-    that made it: every testdb project declares the node's own
-    ``corvis-fleet-testdb``, so diphtheria running MCPs/packages/db would
-    take MCPs/fleet-mcp and refuse it. The runner now leaves such a project
-    out of its claim, and the job stays queued."""
+    that made it: every testdb project then declared the node's own
+    ``corvis-fleet-testdb`` (until MCPs board task f50e40ea), so diphtheria
+    running MCPs/packages/db would take MCPs/fleet-mcp and refuse it. The
+    runner now leaves such a project out of its claim, and the job stays
+    queued."""
 
     def test_a_project_whose_node_local_container_a_running_suite_holds_is_not_asked_for(
         self, sourced_config: pathlib.Path, caplog: pytest.LogCaptureFixture

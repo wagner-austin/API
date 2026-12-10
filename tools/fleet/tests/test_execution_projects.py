@@ -200,23 +200,24 @@ def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
     )
 
 
-def test_the_gateway_hosts_served_lane_holds_the_test_database() -> None:
+def test_the_gateway_hosts_served_lane_prepares_a_test_database() -> None:
     """MCPs/execution-served-diphtheria is the served lane of the SMS gateway's host.
 
     Besides what every served lane reads, its usage-limit case drives the
     installed gateway release's notifier and pcsession-mcp's usage-limit pass
-    through a fleet halt and its resumption against ``corvis_test``, and
+    through a fleet halt and its resumption against a test database, and
     reads both texts the board recorded (MCPs board task ea46a7a4, A3). So
-    it migrates the node's test database before the served-lane marker is
-    written, which stays the last step, and holds that database
-    exclusively, as every lane writing ``corvis_test`` does. It declares
-    ``base_branch`` main as every served lane does (MCPs board task 8038e292).
+    it prepares a run database on the node's test cluster before the
+    served-lane marker is written, which stays the last step. The run
+    database is its own (MCPs board task 42784b8e), so it holds no exclusive
+    resource (MCPs board task f50e40ea). It declares ``base_branch`` main as
+    every served lane does (MCPs board task 8038e292).
     """
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, "MCPs/execution-served-diphtheria")
     assert project["node"] == "diphtheria"
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX)
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
     prepare = ("make", "-s", "-C", "scripts/fleet-prepare")
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/MCPs.git",
@@ -297,23 +298,25 @@ def test_the_egress_lane_runs_on_the_stack_host_alone() -> None:
     )
 
 
-def test_the_lead_lane_runs_on_lacrymal_alone_holding_the_test_database() -> None:
+def test_the_lead_lane_runs_on_lacrymal_alone_over_its_own_test_database() -> None:
     """MCPs/execution-lead-lacrymal runs one real planning pass.
 
     Its last install step builds session-audit's venv and writes the marker
     that makes the execution workspace collect tests/lead alone (MCPs board
-    task 770837b7, A1), whose case starts taskboard-mcp over ``corvis_test``
-    on the node's loopback, carries it to the session host by ``ssh -R``,
-    and has the planning lead's program launch a ``claude -p`` there whose
-    only board is that one. The session host admits lacrymal's own key, so
-    the project names lacrymal and every other node refuses it; it holds the
-    test database exclusively, since the pass reads and files there.
+    task 770837b7, A1), whose case starts taskboard-mcp over the run
+    database its test-database step prepared on the node's loopback, carries
+    it to the session host by ``ssh -R``, and has the planning lead's program
+    launch a ``claude -p`` there whose only board is that one. The session
+    host admits lacrymal's own key, so the project names lacrymal and every
+    other node refuses it. The run database is its own (MCPs board task
+    42784b8e), so the pass that reads and files there holds no exclusive
+    resource (MCPs board task f50e40ea).
     """
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, "MCPs/execution-lead-lacrymal")
     assert project["node"] == "lacrymal"
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX)
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
     prepare = ("make", "-s", "-C", "scripts/fleet-prepare")
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/MCPs.git",

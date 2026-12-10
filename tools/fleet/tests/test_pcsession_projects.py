@@ -25,7 +25,7 @@ def test_pcsession_mcp_needs_more_workers_than_lenovold_affords() -> None:
     project = workspace["projects"]["MCPs/pcsession-mcp"]
     assert project["minimum_workers"] == 3
     assert project["required_tags"] == (NodeTag.TESTDB, NodeTag.CXX)
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
     node = workspace["nodes"]["lenovold"]
     refused = assess(node, idle_state(node, free_ram_gb=node["ram_gb"]), project, node_tags(node))
     assert refused["workers"] == 0

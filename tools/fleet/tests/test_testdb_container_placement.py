@@ -40,7 +40,7 @@ def test_former_stack_projects_admit_testdb_workers_and_reject_missing_prerequis
     state = idle_state(node, free_ram_gb=node["ram_gb"])
     assert project["node"] is None
     assert project["required_tags"] == _TAGS
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
     carried = frozenset((*_TAGS, NodeTag.LINUX))
     allowed = assess(node, state, project, carried)
     assert allowed["code"] is None

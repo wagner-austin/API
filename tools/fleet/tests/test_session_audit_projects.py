@@ -61,7 +61,7 @@ def test_one_linux_project_checks_the_session_audit_package() -> None:
     assert checking == ["MCPs/packages/session-audit-linux"]
     project = require_project(workspace, "MCPs/packages/session-audit-linux")
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX)
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
 
 
 def test_the_lane_needs_more_workers_than_lenovold_affords() -> None:

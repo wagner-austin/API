@@ -66,12 +66,16 @@ def _lease(*, resources: tuple[str, ...], node: str = "lavender") -> Lease:
 
 
 @pytest.mark.parametrize("node", ["lavender", "sedona"])
-def test_shipped_shared_suite_does_not_hold_the_database(tmp_path: pathlib.Path, node: str) -> None:
-    """Required mutation integration lives in shared, not the database suite.
+def test_shipped_database_suites_share_a_node(tmp_path: pathlib.Path, node: str) -> None:
+    """Two database suites run on one node at once; one project still runs once.
 
-    Board task 1bac2117 verifies relocation task 1a3911a4 against the actual
-    shipped declarations and real lease store. Database consumers still
-    exclude one another, and a shared run still protects its own project.
+    Board task 1bac2117 verified against the shipped declarations and the
+    real lease store that only database consumers held the node's test
+    database. Each run now clones a database of its own (MCPs board task
+    42784b8e), so no project declares that database exclusive (MCPs board
+    task f50e40ea): packages/db, packages/tenant and mcp-shared hold leases
+    on one node together, and a second run of a project already running
+    there is still refused ``LEASE_HELD``.
     """
     workspace = shipped_workspace()
     projects = workspace["projects"]
@@ -90,34 +94,31 @@ def test_shipped_shared_suite_does_not_hold_the_database(tmp_path: pathlib.Path,
         )
         for name in names
     )
-    # Expected obligations come from the resource ownership contract, not
-    # the decoder: only actual DB consumers claim the node's test database.
-    assert shared["resources"] == ()
-    assert database["resources"] == (f"corvis-fleet-testdb@{node}",)
-    assert other_database["resources"] == database["resources"]
+    assert (database["resources"], shared["resources"], other_database["resources"]) == (
+        (),
+        (),
+        (),
+    )
     path = tmp_path / "leases.json"
     _test_hooks.now = FakeClock(DEMO_NOW)
     leases.acquire(path, database, now_unix=DEMO_NOW)
     assert run_lease.held_on_node(
         path,
         node=node,
-        names=names[1:],
+        names=names,
         projects=projects,
         node_local=workspace["node_local_resources"],
-    ) == (names[2],)
+    ) == (names[0],)
     leases.acquire(path, shared, now_unix=DEMO_NOW)
-    assert leases.find_by_run(path, run_id=shared["run_id"], now_unix=DEMO_NOW) == shared
-    with pytest.raises(AppError) as database_refusal:
-        leases.acquire(path, other_database, now_unix=DEMO_NOW)
-    assert database_refusal.value.code is FleetErrorCode.RESOURCE_HELD
-    duplicate = shared.copy()
-    duplicate["run_id"] = f"{node}-shared-second"
+    leases.acquire(path, other_database, now_unix=DEMO_NOW)
+    assert leases.held_leases(path, now_unix=DEMO_NOW) == (database, shared, other_database)
+    duplicate = database.copy()
+    duplicate["run_id"] = f"{node}-database-second"
     with pytest.raises(AppError) as project_refusal:
         leases.acquire(path, duplicate, now_unix=DEMO_NOW)
     assert project_refusal.value.code is FleetErrorCode.LEASE_HELD
-    assert leases.held_leases(path, now_unix=DEMO_NOW) == (database, shared)
-    leases.release(path, run_id=database["run_id"], now_unix=DEMO_NOW)
-    leases.release(path, run_id=shared["run_id"], now_unix=DEMO_NOW)
+    for lease in (database, shared, other_database):
+        leases.release(path, run_id=lease["run_id"], now_unix=DEMO_NOW)
     assert leases.held_leases(path, now_unix=DEMO_NOW) == ()
 
 

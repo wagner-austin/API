@@ -38,9 +38,11 @@ fleet-prepare before ``npm ci --prefix personal``, and takes the pdftotext and c
 MCPs' wiki-check project takes. One of its cases drives the production vault
 read against a live Postgres with the vault's schema, so it also takes the
 testdb tag and the node's ``corvis-fleet-testdb`` container, and MCPs'
-``test-database`` step migrates corvis_test and writes the ``../MCPs/.env``
-whose DATABASE_TEST_URL the wiki's ``make test`` lifts (fleet job 601bba96
-failed that case with nothing to connect to).
+``test-database`` step prepares a run database of its own there and writes
+the ``../MCPs/.env`` whose DATABASE_TEST_URL the wiki's ``make test`` lifts
+(fleet job 601bba96 failed that case with nothing to connect to). Since
+that database is the run's own (MCPs board task 42784b8e), the project
+holds no exclusive resource (MCPs board task f50e40ea).
 """
 
 from __future__ import annotations
@@ -112,10 +114,10 @@ def test_each_repository_s_root_check_is_declared_with_what_it_reads(
     )
 
 
-def test_the_wiki_holds_the_node_s_test_database_for_its_whole_run() -> None:
+def test_the_wiki_holds_no_exclusive_resource_beside_its_own_run_database() -> None:
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, "wiki")
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
 
 
 def test_extraction_eval_is_checked_from_its_directory_in_the_wiki() -> None:

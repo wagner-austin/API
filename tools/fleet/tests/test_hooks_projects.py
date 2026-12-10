@@ -18,12 +18,13 @@ none, so the stage held one root commit.
 SINCE MCPs BOARD TASK c35a9ac3 the check also needs a disposable board:
 tests/test_board_wake_live.py runs board-wake.py's main over the real
 client against taskboard-mcp behind a real mcp-proxy, both from the staged
-tree's build, on the node's freshly cloned ``corvis_test``. So the entry
-installs the workspace, builds ``packages/db``, ``taskboard-mcp`` and
-``mcp-proxy`` with their dependencies, and readies the test database, as
-the session-audit entry does for its audit world. It requires ``testdb``
-and ``cxx`` beside ``hooks``, and holds ``corvis-fleet-testdb`` alone while
-it runs, since the database is the node's one test cluster's.
+tree's build, on a run database cloned for it on the node's test cluster.
+So the entry installs the workspace, builds ``packages/db``,
+``taskboard-mcp`` and ``mcp-proxy`` with their dependencies, and readies
+the test database, as the session-audit entry does for its audit world. It
+requires ``testdb`` and ``cxx`` beside ``hooks``. The run database is its
+own (MCPs board task 42784b8e), so it holds no exclusive resource (MCPs
+board task f50e40ea).
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ def test_linux_alone_checks_the_hooks_package() -> None:
         NodeTag.TESTDB,
         NodeTag.CXX,
     )
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert project["exclusive_resources"] == ()
     assert project["source"] == ProjectSource(
         remote=MCPS_REMOTE,
         path="packages/claude-hooks",

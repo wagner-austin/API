@@ -41,7 +41,8 @@ from fleet.core import _test_hooks, leases, run_lease
 from tests._registry import write_registry
 from tests.conftest import DEMO_NOW, DEMO_PROJECT, FakeClock, workspace_document
 
-#: The real node-local resource.
+#: The resource that made the distinction, node-local in the registry until
+#: each run got its own database (MCPs board task f50e40ea).
 TESTDB = "corvis-fleet-testdb"
 
 #: A resource that stays one thing in the fleet.

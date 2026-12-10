@@ -138,14 +138,14 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
         ),
     )
     instagram = decode_fleet_workspace(shipped_document())["projects"]["MCPs/instagram-mcp"]
-    assert instagram["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert instagram["exclusive_resources"] == ()
     assert NodeTag.TESTDB in instagram["required_tags"]
     # MCPs board task 5d0b7ad8: books-mcp's suite runs its tools against
     # corvis_test; on pendragon, which holds no test database, fleet job
     # 35113553 stopped at corvis-db's global setup with no test run.
     assert prepared["MCPs/books-mcp"] == prepared["MCPs/instagram-mcp"]
     books = decode_fleet_workspace(shipped_document())["projects"]["MCPs/books-mcp"]
-    assert books["exclusive_resources"] == ("corvis-fleet-testdb",)
+    assert books["exclusive_resources"] == ()
     assert NodeTag.TESTDB in books["required_tags"]
     # MCPs board task 73ed3f36: cloudflared's and google-calendar's suites never
     # open corvis_test, so they neither prepare nor hold the node's test
