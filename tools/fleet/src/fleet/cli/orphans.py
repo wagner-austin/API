@@ -17,40 +17,105 @@ machine's user manager about the unit each one's run id names. A unit that
 reads stopped with no control group is a run that ended without closing its
 job, so the job is reported lost, which requeues it the first time and fails
 it the second (:mod:`fleet.core.queue_lost`); the claim that follows in the
-same tick takes it back. Nothing else is reported: a run still live is
-another tick of this label working, and a job whose run id names no unit
-(claimed and never started, or started before runs were named by unit) or a
-unit on another machine cannot be proven gone from here, so each is left to
-its lease, which the claim's short pre-start lease keeps to minutes for the
-first (:data:`fleet.cli.hub_jobs.PRESTART_LEASE_SECONDS`).
+same tick takes it back. A run still live is another tick of this label
+working, and a running job whose run id names no unit (started before runs
+were named by unit) or a unit on another machine cannot be proven gone from
+here, so each is left to its lease.
+
+A CLAIM WHOSE ANSWER WAS LOST IS GIVEN BACK TOO (MCPs board task f2913f6a).
+A tick's claim call can outlive its 20 s queue deadline while fleet-mcp
+stalls; the tick exits ``QUEUE_UNANSWERED`` and the server then commits the
+claim, so the job sits ``claimed`` under this label with no run behind it.
+Measured on lacrymal on 2026-12-10: job 644c81a7's claim of 10:06:41Z went
+unanswered, every inspect tick from 10:06:48 to 10:11:46 left it to its
+lease, and it ran only when the 300 s pre-start lease
+(:data:`fleet.cli.hub_jobs.PRESTART_LEASE_SECONDS`) lapsed, while a second
+ask for the same inspection was refused ``DISPATCH_INSPECT_PENDING``. A claim
+clears the run id and only a start sets it, so a held job in status claimed
+was never started. Each hub-runner row runs its lane one tick at a time
+(:mod:`fleet.cli.tick`), and this pass runs before the tick's own claim, so
+one claimed before the pass began is an earlier tick's, which has ended: it
+launched nothing, and it is given back through the same lost report, as the
+node lane gives back a claim that launched nothing
+(:func:`fleet.cli.node_collect.reconcile_claim`). A claim taken at or after
+the pass began is a running tick's, and is left to its lease.
 """
 
 from __future__ import annotations
 
+import datetime
+
+from platform_core.errors import FleetErrorCode
 from platform_core.json_utils import JSONObject
 from platform_core.logging import get_logger
 from platform_core.mcp_client import McpCredentials
 
-from fleet.contracts.dispatch import DispatchJob, encode_job_line
-from fleet.core import queue_listing, queue_lost, tick_run
+from fleet.contracts.dispatch import DispatchJob, DispatchStatus, encode_job_line
+from fleet.core import _test_hooks, queue_listing, queue_lost, tick_run
 
 _log = get_logger(__name__)
 
 
-def lost_detail(job: DispatchJob, own: tick_run.TickRun) -> str | None:
+def _instant(unix: int) -> str:
+    """Render whole seconds since the epoch as a UTC instant.
+
+    Args:
+        unix: The seconds.
+
+    Returns:
+        The ISO-8601 instant.
+    """
+    return datetime.datetime.fromtimestamp(unix, tz=datetime.UTC).isoformat()
+
+
+def unstarted_detail(job: DispatchJob, *, began_unix: int) -> str | None:
+    """Say why a held job that was claimed and never started is an earlier tick's.
+
+    Args:
+        job: A job the queue holds under this runner's label in status claimed.
+        began_unix: When this tick's pass began, before its own claim.
+
+    Returns:
+        The line giving it back, or None when a running tick claimed it.
+    """
+    claimed = job["claimed_unix"]
+    if claimed is None or claimed >= began_unix:
+        _log.info(
+            "job %s is claimed under this label with no start, claimed at %s, not before "
+            "this tick's pass began at %s, so it is a running tick's claim and is left to "
+            "its lease",
+            job["job_id"],
+            "an unrecorded instant" if claimed is None else _instant(claimed),
+            _instant(began_unix),
+        )
+        return None
+    return (
+        f"{FleetErrorCode.DISPATCH_NOT_LAUNCHED.value}: {job['job_id']} was claimed under this "
+        f"label at {_instant(claimed)}, before this tick's pass began at {_instant(began_unix)}, "
+        "and no start was reported; this lane runs one tick at a time, so the tick that "
+        "claimed it ended without its claim's answer and launched nothing, and the job is "
+        "given back"
+    )
+
+
+def lost_detail(job: DispatchJob, own: tick_run.TickRun, *, began_unix: int) -> str | None:
     """Say how a held job's run is known to be gone, if it is.
 
     Args:
         job: A job the queue holds under this runner's label.
         own: This tick's run, which names the machine it can ask about.
+        began_unix: When this tick's pass began, before its own claim.
 
     Returns:
-        The line naming the stopped run and its readings, or None when the
-        run is live or cannot be proven gone from here.
+        The line naming the stopped run and its readings, or the claim an
+        earlier tick lost, or None when the run is live or cannot be proven
+        gone from here.
 
     Raises:
         AppError: When this machine's manager cannot be asked about the unit.
     """
+    if job["status"] is DispatchStatus.CLAIMED:
+        return unstarted_detail(job, began_unix=began_unix)
     held = tick_run.decode_run_id(job["run_id"])
     if held is None:
         _log.info(
@@ -85,7 +150,7 @@ def lost_detail(job: DispatchJob, own: tick_run.TickRun) -> str | None:
 def orphan_pass(
     credentials: McpCredentials, identity: JSONObject, *, agent: str, own: tick_run.TickRun
 ) -> tuple[DispatchJob, ...]:
-    """Report lost every job held under this label whose run is gone.
+    """Report lost every job held under this label whose run is gone or never began.
 
     Args:
         credentials: The queue's endpoint and headers.
@@ -101,9 +166,12 @@ def orphan_pass(
         AppError: From the queue calls, or when this machine's manager
             cannot be asked about a unit.
     """
+    # Read before the listing, so a claim the listing shows taken at or after
+    # this instant is one a running tick holds, never an earlier tick's.
+    began_unix = _test_hooks.now()
     reported: list[DispatchJob] = []
     for job in queue_listing.held_by(credentials, agent=agent):
-        detail = lost_detail(job, own)
+        detail = lost_detail(job, own, began_unix=began_unix)
         if detail is None:
             continue
         answered = queue_lost.report_lost(credentials, job=job, detail=detail, identity=identity)
@@ -112,4 +180,4 @@ def orphan_pass(
     return tuple(reported)
 
 
-__all__ = ["lost_detail", "orphan_pass"]
+__all__ = ["lost_detail", "orphan_pass", "unstarted_detail"]

@@ -24,7 +24,7 @@ from fleet.core import _test_hooks, tick_run
 from tests._agent_cli import HUB_HOST, agent_argv, bind_hub_tick, tick_run_id
 from tests._hub_tick import UNROLLED_TICK, unrolled_calls
 from tests._queue_fakes import DEFAULT_JOB_ID, FakeQueue, queue_job
-from tests.conftest import FakeRun, failed, ok
+from tests.conftest import FakeRun, failed, ok, pin_clock
 
 #: The unit the earlier tick's run was, which the restart stopped.
 STOPPED_UNIT = "session-audit-job-df261b2fda99482cb3d130e721072c91.service"
@@ -210,11 +210,6 @@ class TestARunNotProvenGoneIsLeftToItsLease:
                 f"job {DEFAULT_JOB_ID} is running under this label with run id "
                 f"'bases-{DEFAULT_JOB_ID}', which names no unit, so it is left to its lease",
             ),
-            (
-                {"status": "claimed", "runId": "", "node": None},
-                f"job {DEFAULT_JOB_ID} is claimed under this label with run id '', which names "
-                "no unit, so it is left to its lease",
-            ),
         ],
     )
     def test_a_run_this_machine_cannot_ask_about_is_not_reported(
@@ -248,6 +243,128 @@ class TestARunNotProvenGoneIsLeftToItsLease:
             tick(repo, config_path)
 
         assert endpoint.tools == ["dispatch_list"]
+
+
+#: When this tick's pass begins, the clock pinned there: 10:11:46Z on
+#: 2026-12-10, the inspect tick on lacrymal that finally took job 644c81a7.
+PASS_BEGAN = 1796897506
+
+#: When the earlier tick's unanswered claim was committed, as the queue
+#: answers it, and as the give-back renders it.
+LOST_CLAIM = "2026-12-10T10:06:41Z"
+LOST_CLAIM_SHOWN = "2026-12-10T10:06:41+00:00"
+
+
+def unstarted(claimed_at: str | None) -> str:
+    """The queue's listing of one job this runner claimed and never started.
+
+    Args:
+        claimed_at: When the claim was taken, or None for an unrecorded one.
+
+    Returns:
+        The rendered ``dispatch_list`` answer.
+    """
+    return held(status="claimed", runId="", node=None, claimedAt=claimed_at)
+
+
+class TestAClaimWhoseAnswerWasLostIsGivenBack:
+    """MCPs board task f2913f6a: an earlier tick's claim call outlived its 20 s
+    deadline, the server committed it, and the job sat claimed with no run
+    until its pre-start lease lapsed. The next tick gives it back, and leaves
+    a claim a running tick has just taken."""
+
+    def test_an_earlier_ticks_unstarted_claim_is_reported_lost_and_taken_back(
+        self,
+        config_path: pathlib.Path,
+        repo: pathlib.Path,
+        tmp_path: pathlib.Path,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        pin_clock(PASS_BEGAN)
+        mcps = tmp_path / "mcps-checkout"
+        mcps.mkdir()
+        run = FakeRun([ok("Base images rebuilt.\n"), *UNROLLED_TICK])
+        _test_hooks.run = run
+        claimed = queue_job(status="claimed", command="build-bases", project="MCPs", sha=None)
+        endpoint = FakeQueue(
+            [
+                unstarted(LOST_CLAIM),
+                lost_answer("queued"),
+                dump_json_str({"claimed": claimed}),
+                dump_json_str({"job": queue_job(status="running", node=HUB_HOST)}),
+                dump_json_str({"job": queue_job(status="passed", node=HUB_HOST)}),
+            ]
+        )
+        _test_hooks.http_post = endpoint
+
+        argv = [*agent_argv(config_path, repo), agent.MCPS_ROOT_FLAG, str(mcps)]
+        with caplog.at_level("INFO"):
+            assert tick(repo, config_path, argv) == 0
+
+        assert endpoint.tools == [
+            "dispatch_list",
+            "dispatch_report",
+            "dispatch_claim",
+            "dispatch_report",
+            "dispatch_report",
+        ]
+        detail = (
+            f"DISPATCH_NOT_LAUNCHED: {DEFAULT_JOB_ID} was claimed under this label at "
+            f"{LOST_CLAIM_SHOWN}, before this tick's pass began at 2026-12-10T10:11:46+00:00, "
+            "and no start was reported; this lane runs one tick at a time, so the tick that "
+            "claimed it ended without its claim's answer and launched nothing, and the job is "
+            "given back"
+        )
+        reported = endpoint.arguments[1]
+        assert (reported["action"], reported["jobId"], reported["detail"]) == (
+            "lost",
+            DEFAULT_JOB_ID,
+            detail,
+        )
+        assert endpoint.arguments[3]["action"] == "start"
+        assert endpoint.arguments[3]["runId"] == tick_run_id()
+        assert endpoint.arguments[4]["status"] == "passed"
+        # No unit names a claim's run, so this machine's manager is never asked.
+        assert (*tick_run.SYSTEMCTL, *tick_run.SHOWN) not in [
+            call[: len(tick_run.SYSTEMCTL) + len(tick_run.SHOWN)] for call in run.calls
+        ]
+        assert (
+            f"reported lost: {detail}; the queue left it {DEFAULT_JOB_ID} queued "
+            "make build-bases MCPs @any node"
+        ) in [record.getMessage() for record in caplog.records]
+
+    @pytest.mark.parametrize(
+        ("claimed_at", "shown"),
+        [
+            ("2026-12-10T10:11:46Z", "2026-12-10T10:11:46+00:00"),
+            ("2026-12-10T10:11:47Z", "2026-12-10T10:11:47+00:00"),
+            (None, "an unrecorded instant"),
+        ],
+    )
+    def test_a_claim_not_before_the_pass_is_a_running_ticks_and_is_left(
+        self,
+        config_path: pathlib.Path,
+        repo: pathlib.Path,
+        caplog: pytest.LogCaptureFixture,
+        claimed_at: str | None,
+        shown: str,
+    ) -> None:
+        pin_clock(PASS_BEGAN)
+        run = FakeRun([*UNROLLED_TICK])
+        _test_hooks.run = run
+        endpoint = FakeQueue([unstarted(claimed_at), dump_json_str({"claimed": None})])
+        _test_hooks.http_post = endpoint
+
+        with caplog.at_level("INFO"):
+            assert tick(repo, config_path) == 0
+
+        assert endpoint.tools == ["dispatch_list", "dispatch_claim"]
+        assert run.calls == [*unrolled_calls(repo)]
+        assert (
+            f"job {DEFAULT_JOB_ID} is claimed under this label with no start, claimed at "
+            f"{shown}, not before this tick's pass began at 2026-12-10T10:11:46+00:00, so it is "
+            "a running tick's claim and is left to its lease"
+        ) in [record.getMessage() for record in caplog.records]
 
 
 class TestATickInNoUnitClaimsNothing:

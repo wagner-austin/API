@@ -65,10 +65,10 @@ CLAIM_LEASE_SECONDS = 3600
 #: Five minutes, not :data:`CLAIM_LEASE_SECONDS` (MCPs board task 05dd6588):
 #: between the claim and the start a tick only checks what it was started
 #: with and the release it runs, local reads of seconds, and no run id yet
-#: names the run, so a tick ended there leaves a job no later tick can prove
-#: abandoned (:mod:`fleet.cli.orphans`). The short lease frees it for the
-#: next claim within minutes rather than an hour; the start renews it to the
-#: full lease.
+#: names the run. The next tick of the lane gives back a claim an earlier
+#: tick left unstarted (:mod:`fleet.cli.orphans`, MCPs board task f2913f6a);
+#: the short lease bounds the rest, a claim no tick of this lane follows,
+#: to minutes rather than an hour. The start renews it to the full lease.
 PRESTART_LEASE_SECONDS = 300
 
 
