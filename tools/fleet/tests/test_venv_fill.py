@@ -241,9 +241,7 @@ class TestTheFillRunForReal:
         assert not pathlib.Path(venv_fill.fill_directory(str(tmp_path / "stage"), JOB)).exists()
 
 
-def _plan(
-    *, shared: bool, install: tuple[InstallStep, ...]
-) -> tuple[ProjectConfig, ProjectSource]:
+def _plan(*, shared: bool, install: tuple[InstallStep, ...]) -> tuple[ProjectConfig, ProjectSource]:
     """embed-api's declaration and its source.
 
     Args:
@@ -320,7 +318,12 @@ class TestTheHubsHalf:
         )
         directory = venv_fill.fill_directory("/home/corvis/fleet/stage", JOB)
         assert runner.calls[0] == (
-            "git", "-C", "/srv/mirrors/mcps", "cat-file", "blob", f"{sha}:{PATH}/pyproject.toml"
+            "git",
+            "-C",
+            "/srv/mirrors/mcps",
+            "cat-file",
+            "blob",
+            f"{sha}:{PATH}/pyproject.toml",
         )
         assert runner.calls[2][-1] == f"{sha}:{PATH}/poetry.lock"
         assert runner.calls[1][-1] == dialect.write_command(f"{directory}/{PATH}/pyproject.toml")

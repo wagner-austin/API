@@ -166,9 +166,7 @@ FLAKE_CORES_MEASUREMENT = (
 
 #: The suites that need diphtheria's production stack or read what only it
 #: holds, each pinned there, so it checks them and nothing else.
-DIPHTHERIA_PINNED = (
-    "MCPs/execution-served-diphtheria",
-)
+DIPHTHERIA_PINNED = ("MCPs/execution-served-diphtheria",)
 
 
 def test_the_measured_nodes_are_the_bounded_ones() -> None:
@@ -268,9 +266,7 @@ def test_every_hub_checks_only_its_pinned_projects() -> None:
         if machine["role"] is MachineRole.HUB
     }
     declared = {
-        name
-        for name, node in workspace["nodes"].items()
-        if node["budget"]["pinned_checks_only"]
+        name for name, node in workspace["nodes"].items() if node["budget"]["pinned_checks_only"]
     }
 
     assert hubs == {"lacrymal"}

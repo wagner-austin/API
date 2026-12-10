@@ -127,8 +127,7 @@ class TestSliceUnits:
             budget = host["ci_slice"]
             unit = runner_slice_render.render_slice_unit(budget)
             assert (
-                f"\nMemoryMax={budget['memory_max_gb']}G\n"
-                f"MemorySwapMax={budget['swap_max_gb']}G\n"
+                f"\nMemoryMax={budget['memory_max_gb']}G\nMemorySwapMax={budget['swap_max_gb']}G\n"
             ) in unit, host["name"]
             assert (
                 f"\nIOReadBandwidthMax=/ {budget['io_read_mb_per_s']}M\n"

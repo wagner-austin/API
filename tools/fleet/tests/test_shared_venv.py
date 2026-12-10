@@ -464,7 +464,7 @@ class TestTheLinesRunForReal:
         # its budget mid-sync had left as warm, and fetched the rest in its own.
         project = _recipe(tmp_path, "lock one\n")
         venv = _venvs(tmp_path) / _key(project)
-        stopped = _run(_script(tmp_path, project, after="touch \"$VIRTUAL_ENV/half\"; exit 3"))
+        stopped = _run(_script(tmp_path, project, after='touch "$VIRTUAL_ENV/half"; exit 3'))
         assert stopped.returncode == 3
         assert (venv / "half").exists()
         assert not (venv / FILLED_MARKER).exists()

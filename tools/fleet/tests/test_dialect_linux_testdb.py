@@ -144,9 +144,7 @@ def _calls(tmp_path: pathlib.Path) -> list[str]:
 
 @pytest.mark.host_linux
 class TestTheTestdbLineUnderSh:
-    def test_a_daemon_holding_the_container_answers_its_image(
-        self, tmp_path: pathlib.Path
-    ) -> None:
+    def test_a_daemon_holding_the_container_answers_its_image(self, tmp_path: pathlib.Path) -> None:
         """lavender-wsl, 2026-10-02: the container ran from pgvector's pg16 image."""
         fields = fields_of(_run_with_docker(tmp_path, holds_container=True))
 
