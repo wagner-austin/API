@@ -42,6 +42,19 @@
         ]
       }
     ],
-    "companions": []
+    "companions": [],
+    "teardown": [
+      {
+        "phase": "test-database-drop",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "test-database-drop",
+          "CONTAINER=corvis-fleet-testdb"
+        ]
+      }
+    ]
   }
 }
