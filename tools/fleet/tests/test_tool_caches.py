@@ -8,11 +8,13 @@ generation, a later one reads it while it is young, and one that finds it
 
 from __future__ import annotations
 
+import os
 import pathlib
 import shlex
 import shutil
 import subprocess
 import time
+import zipfile
 from typing import Final
 
 from fleet.core import names, tool_caches
@@ -52,7 +54,7 @@ def _write_build_script(
     )
 
 
-def _run(tools: pathlib.Path, marker: pathlib.Path) -> tuple[str, str]:
+def _build(tools: pathlib.Path, marker: pathlib.Path) -> tuple[tuple[str, ...], str, str]:
     """Run the build's lines once, as a build starting now does.
 
     Args:
@@ -60,7 +62,8 @@ def _run(tools: pathlib.Path, marker: pathlib.Path) -> tuple[str, str]:
         marker: The run directory's marker file.
 
     Returns:
-        The ``$tool_cache`` and the ``$generation_began`` the lines left.
+        The lines the build's lines printed, then the ``$tool_cache`` and
+        the ``$generation_began`` they left.
     """
     tools.parent.mkdir(parents=True, exist_ok=True)
     script = tools.parent / "build.sh"
@@ -69,7 +72,24 @@ def _run(tools: pathlib.Path, marker: pathlib.Path) -> tuple[str, str]:
         ["bash", script.as_posix()], capture_output=True, text=True, check=False, timeout=60
     )
     assert ran.returncode == 0, ran.stderr
-    cache, began = ran.stdout.split()
+    *printed, last = ran.stdout.splitlines()
+    cache, began = last.split()
+    return tuple(printed), cache, began
+
+
+def _run(tools: pathlib.Path, marker: pathlib.Path) -> tuple[str, str]:
+    """Run the build's lines once where no generation holds an artifact store.
+
+    Args:
+        tools: The generations directory.
+        marker: The run directory's marker file.
+
+    Returns:
+        The ``$tool_cache`` and the ``$generation_began`` the lines left,
+        having printed nothing: there is no wheel to carry.
+    """
+    printed, cache, began = _build(tools, marker)
+    assert printed == ()
     return cache, began
 
 
@@ -110,7 +130,19 @@ def test_the_generations_live_under_the_cache_root_and_last_two_weeks() -> None:
 def test_every_file_operation_takes_the_prefix_execdocker_s_caches_need() -> None:
     lines = tool_caches.sh_build_lines(tools="T", marker="M", run_as="sudo -n ", says_began=True)
 
-    for verb in ("mkdir -p", "test -f", "cat ", "tee ", "mv -f", "rmdir "):
+    for verb in (
+        "mkdir -p",
+        "test -f",
+        "test -d",
+        "cat ",
+        "tee ",
+        "mv -f",
+        "rmdir ",
+        "find ",
+        "tail -c",
+        "touch -a",
+        "ln -f",
+    ):
         uses = [line for line in lines if verb in line]
         assert uses, verb
         assert all(f"sudo -n {verb}" in line for line in uses), (verb, uses)
@@ -161,6 +193,72 @@ def test_a_generation_two_weeks_old_is_followed_by_a_new_one_and_kept(
     # The old one stays for the builds that read it; the removal judges it.
     assert (tools / old).is_dir()
     assert list((tools / generation).iterdir()) == []
+
+
+def _wheel(path: pathlib.Path, *, read_at: int, cut_short: bool = False) -> None:
+    """Write a real wheel archive, last read at a given second.
+
+    Args:
+        path: Where poetry's artifact store keeps it.
+        read_at: Its access time, epoch seconds; its modification time is a
+            day before, as a wheel downloaded once and read later has.
+        cut_short: Whether to drop its last 10 bytes, as a download a stop
+            ended leaves under the final name.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("pkg/__init__.py", "VALUE = 1\n")
+    if cut_short:
+        path.write_bytes(path.read_bytes()[:-10])
+    os.utime(path, (read_at, read_at - DAY))
+
+
+def _files(root: pathlib.Path) -> list[str]:
+    """Every file under a directory, by its path relative to it."""
+    return sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
+
+
+def test_a_new_generation_carries_each_complete_wheel_its_predecessor_read(
+    tmp_path: pathlib.Path,
+) -> None:
+    """The cu128 wheels loki refetched at 5.7 GB stay on the node (MCPs board task 33a73129)."""
+    tools = tmp_path / "cache" / "tools"
+    old = _generation(tools, days_ago=15)
+    began = int(old)
+    artifacts = tools / old / tool_caches.POETRY_ARTIFACTS
+    read = artifacts / "a1/b2/c3/torch-2.10.0-cp314-cp314-manylinux_2_28_x86_64.whl"
+    unread = artifacts / "d4/e5/f6/numpy-2.4.4-cp314-cp314-manylinux_2_28_x86_64.whl"
+    cut = artifacts / "a7/b8/c9/triton-3.6.0-cp314-cp314-manylinux_2_28_x86_64.whl"
+    _wheel(read, read_at=began + DAY)
+    _wheel(unread, read_at=began - DAY)
+    _wheel(cut, read_at=began + 2 * DAY, cut_short=True)
+    sdist = artifacts / "d1/e2/f3/pkg-1.0.tar.gz"
+    sdist.parent.mkdir(parents=True)
+    sdist.write_bytes(b"not carried: only wheels are")
+    os.utime(sdist, (began + DAY, began))
+    metadata = tools / old / tool_caches.POETRY_CACHE_DIRECTORY / "cache/repositories/pypi/x"
+    metadata.parent.mkdir(parents=True)
+    metadata.write_text("{}", encoding="utf-8")
+    marker = tmp_path / names.GENERATION_MARKER_NAME
+
+    printed, cache, _ = _build(tools, marker)
+
+    generation = (tools / names.CURRENT_GENERATION_NAME).read_text(encoding="utf-8").strip()
+    assert cache == f"{tools.as_posix()}/{generation}"
+    assert printed == (
+        f"cache-generations: carried 1 of 3 wheels from generation {old} into {generation}; "
+        "1 unread since it began, 1 without a zip end",
+    )
+    carried = tools / generation / tool_caches.POETRY_ARTIFACTS / read.relative_to(artifacts)
+    assert _files(tools / generation) == [carried.relative_to(tools / generation).as_posix()]
+    # A hard link, so the carry copies no bytes, and the same complete archive.
+    assert carried.stat().st_ino == read.stat().st_ino
+    with zipfile.ZipFile(carried) as archive:
+        assert archive.read("pkg/__init__.py") == b"VALUE = 1\n"
+    # Reading each wheel's end is not a build's read: its access time is put back.
+    assert int(read.stat().st_atime) == began + DAY
+    assert int(cut.stat().st_atime) == began + 2 * DAY
+    assert int(unread.stat().st_atime) == began - DAY
 
 
 def test_a_build_says_whether_it_began_its_generation(tmp_path: pathlib.Path) -> None:
