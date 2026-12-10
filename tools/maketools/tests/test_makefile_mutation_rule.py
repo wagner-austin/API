@@ -223,4 +223,4 @@ def test_real_check_fails_unformatted_and_fixable_commits_without_mutating_the_t
     clean = "x = 1 + 2\n"
     passed = _run_fixture_check(tmp_path, clean)
     assert passed.returncode == 0, passed.stdout + passed.stderr
-    assert "=== ALL CHECKS PASSED ===" in passed.stdout
+    assert passed.stdout.splitlines()[-1] == "=== ALL CHECKS PASSED ==="
