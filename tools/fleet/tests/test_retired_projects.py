@@ -15,6 +15,10 @@ centipede's lift-lock.json pins files lifted from both.
 On 2026-12-10 the operator archived print-mcp ("is thebprinter mcp blocjing
 things? can if so we can archive it.", MCPs board task 2984b726), at the MCPs
 tag archive/2026-12-10-print-mcp, so lenovold, the printer's host, can leave.
+
+On 2026-12-10 tools/maketools-execution left too: API runs no service, so
+the service deploy gate its compose deploy case served went with API's root
+compose stack ("cleaning up as much as we can", MCPs board task 9d382464).
 """
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ RETIRED = (
     "idle/execution",
     "slime",
     "slime/execution",
+    "tools/maketools-execution",
 )
 
 

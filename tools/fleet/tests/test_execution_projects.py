@@ -162,37 +162,6 @@ def test_the_runner_host_s_cases_run_on_its_node_as_the_fleet_user() -> None:
     assert require_node(workspace, named[0])["enabled"]
 
 
-def test_the_deploy_cases_run_isolated_on_a_rootless_daemon() -> None:
-    """tools/maketools' deploy cases reach only execdocker's daemon.
-
-    Each case builds a service's image and starts and removes its container
-    through the real compose path (board task 465689f5), so the project
-    requires ``docker``, which makes the runner isolate it, and ``linux``,
-    the only platform that tag is carried on. Each service's images are
-    built first, one install step each outside the timed check, so the
-    check's own builds read a warm cache and the verdict's phases= names
-    every build's seconds (MCPs board task eb6586e4). Since API's second wave
-    (MCPs board task e990a28b, test claim 94129067) the one case is the
-    fixture service tools/maketools-execution holds.
-    """
-    workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "tools/maketools-execution")
-    services = ("deploy-fixture",)
-    assert project["required_tags"] == (NodeTag.LINUX, NodeTag.DOCKER)
-    assert project["source"] == ProjectSource(
-        remote="https://github.com/wagner-austin/API.git",
-        path="tools/maketools-execution",
-        install=tuple(
-            InstallStep(
-                phase=f"image-{service}",
-                argv=("make", "-C", "tools/maketools-execution", f"image-{service}"),
-            )
-            for service in services
-        ),
-        companions=(),
-    )
-
-
 @pytest.mark.parametrize("host", _served_hosts(test_database=False))
 def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
     """MCPs/execution-served-<host> reads that host's live services and duties.

@@ -1,8 +1,9 @@
 """The slowest steps of a docker build its transcript timed (MCPs board task eb6586e4).
 
-tools/maketools-execution builds each service's images as an install step
-before its timed check, and the verdict's ``phases=`` gives each service's
-build one total: grandma-api's was 189 s cold on loki on 2026-11-01. The
+tools/maketools-execution built each service's images as an install step
+before its timed check (until MCPs board task 9d382464 retired it), and the
+verdict's ``phases=`` gives each such build one total: grandma-api's was
+189 s cold on loki on 2026-11-01. The
 task's audit asked which step INSIDE that build took the time, as a reading
 a program wrote, and a ``--quiet`` build prints none. Built with
 ``--progress plain``, BuildKit prints each step's title and, when it
