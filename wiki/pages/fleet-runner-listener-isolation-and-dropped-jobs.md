@@ -21,10 +21,11 @@ source_git_blobs:
   "tools/fleet/src/fleet/core/runner_reap_dropped.py": 99720a7f2a335f205c722df15154ecba8f792da0
   "tools/fleet/src/fleet/core/runner_reaper_render.py": 227d7a140ce000cd24092278131aa38039c4ff89
   "tools/fleet/tests/test_runner_placement_host.py": 4cd7789d6f26d04e3a46743434276776d3f926d1
-  "tools/fleet/registry/machines/lavender.json": b9eeb799121795b0cf9586d49c351983b5f9d15f
+  "tools/fleet/registry/machines/lavender.json": 264952cd3d0d66422536a9df99b81d39e02335e9
   "tools/fleet/registry/projects/tools/fleet-execution-runners.json": baeefbb12b207d6e5b71acd6fc7f60f8c6f99858
-  "tools/fleet/runners.json": a3ff26cfd9954338c03f2a2f7e88a9d86e060b85
+  "tools/fleet/runners.json": f5defbf25611a82a86635b7b2c803136e989b5e5
 provenance:
+  - "2026-12-10 runner pin review: MCPs board task 6bc075ac appended a lacrymal host carrying MCPs' mcps-fleet-ci relay runner after sedona (API 9cbbd9c88), leaving lavender's two installs at lines 11-26 of runners.json; lavender.json lost its dispatch 'stack': null line with the retired stack capability (API 0d88ebc15), below its notes, which stand verbatim at line 27; board task 6bc075ac-d1a7-48f0-9bb4-968adb91d827."
   - "2026-12-08 runner pin review: board task b768dc64 retired the wagner-austin/corvis-stick lavender runner install (3 -> 2, now lines 11-26 of runners.json); board task b768dc64-f48d-448e-b482-63ca5771e12a."
   - "2026-12-08 runner pin review: board task 1f72b0ec retired the archived wagner-austin/chat lavender install (4 -> 3, now lines 11-33 of runners.json); board task 1f72b0ec-f6a3-4dd2-b1ce-c4fab7632092."
   - "2026-12-07 runner pin review: board task 609e83f4 retired three dead/duplicate lavender installs (7 -> 4, now lines 11-40 of runners.json) and lowered lavender.json reserved_cores to 2 and reserved_ram_gb to 2.0 while its notes at line 27 stand verbatim; board task 8942c0ed-ef14-42f8-8017-494cb4721ecf."
