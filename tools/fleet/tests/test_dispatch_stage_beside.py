@@ -156,6 +156,7 @@ def _launch(tmp_path: pathlib.Path, stage_tree: dispatch.TreeStager) -> None:
             artifact=None,
             make_target="check",
             test_filter=None,
+            teardown=(),
         ),
         registry=_registry(tmp_path),
         registry_commit="7973682" + "0" * 33,

@@ -297,6 +297,7 @@ def test_the_recipe_is_isolated_exactly_when_the_project_declares_docker(
         artifact=None,
         make_target="check",
         test_filter=None,
+        teardown=(),
     )
     assert recipe.working_tree_recipe("libs/x", _plan(tags))["isolated_docker"] is isolated
 
