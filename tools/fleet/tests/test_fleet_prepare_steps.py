@@ -201,9 +201,10 @@ def test_a_test_database_step_names_its_container_and_its_phase() -> None:
 
     # Every project whose suite opens corvis_test, and no other: 23 since
     # MCPs/cloudflared and MCPs/google-calendar, whose suites never open it,
-    # stopped taking the node's test database (MCPs board task 73ed3f36).
-    # git log -p on this line holds the earlier counts.
-    assert len(databases) == 23
+    # stopped taking the node's test database (MCPs board task 73ed3f36); 22
+    # since MCPs/execution-testdb was retired with the push replay it ran
+    # (MCPs board task 3dd4ade4). git log -p on this line holds the earlier counts.
+    assert len(databases) == 22
     assert {step["phase"] for step in databases} == {"test-database"}
     assert {step["argv"][5:] for step in databases} == {("CONTAINER=corvis-fleet-testdb",)}
 
