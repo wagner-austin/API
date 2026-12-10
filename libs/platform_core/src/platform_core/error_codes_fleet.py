@@ -152,6 +152,11 @@ class FleetErrorCode(ErrorCodeBase):
     SHA_NOT_ON_REMOTE = "SHA_NOT_ON_REMOTE"
     EXPORT_FAILED = "EXPORT_FAILED"
     PROJECT_TAGS_MISMATCH = "PROJECT_TAGS_MISMATCH"
+    # A project spec a check carries in place of a registry file (MCPs mig
+    # 1139, board task 30ca8546) that this runner's project schema does not
+    # decode, or that names a tag, remote or resource the rolled registry
+    # does not declare: the submitter's render to fix, refused, never run.
+    PROJECT_SPEC_INVALID = "PROJECT_SPEC_INVALID"
     # The fifth, added for the companion repositories a project's export
     # carries beside it (MCPs board task 0515040d): a declared ref the
     # companion's remote does not serve. Distinct from SHA_NOT_ON_REMOTE,
