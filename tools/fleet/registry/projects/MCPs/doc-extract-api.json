@@ -3,9 +3,6 @@
   "minimum_workers": 2,
   "expected_minutes": 8,
   "shared_venv": true,
-  "exclusive_resources": [
-    "corvis-fleet-testdb"
-  ],
   "required_tags": [
     "testdb",
     "cxx"

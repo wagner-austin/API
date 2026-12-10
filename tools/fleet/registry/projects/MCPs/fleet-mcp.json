@@ -11,9 +11,6 @@
     "measurement": "ziggurat 2026-11-26 over packages/wiki-check, StrykerJS 10.1.1: a test runner's vitest host and fork peaked at 0.26 to 0.32 GB RSS (MCPs mcp-shared/src/mutation/memory.ts); charged the 0.5 GB every MCPs Node package declares per test worker, which is what each runner was charged before runners were declared apart (board task 0d315e08)"
   },
   "expected_minutes": 10,
-  "exclusive_resources": [
-    "corvis-fleet-testdb"
-  ],
   "required_tags": [
     "testdb",
     "cxx"
