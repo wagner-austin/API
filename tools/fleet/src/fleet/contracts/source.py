@@ -181,6 +181,7 @@ class ProjectSource(TypedDict):
     install: tuple[InstallStep, ...]
     companions: tuple[ProjectCompanion, ...]
     base_branch: NotRequired[str]
+    teardown: NotRequired[tuple[InstallStep, ...]]
 
 
 def decode_remote(value: str, *, field: str) -> str:
@@ -487,7 +488,19 @@ def decode_project_source(value: JSONValue, *, field: str) -> ProjectSource | No
         source["base_branch"] = decode_companion_ref(
             require_str(value, "base_branch"), field=f"{field}.base_branch"
         )
+    if "teardown" in value:
+        source["teardown"] = decode_install(value["teardown"], field=f"{field}.teardown")
     return source
+
+
+def _encode_steps(steps: tuple[InstallStep, ...]) -> list[JSONValue]:
+    """Encode a sequence of phase/argv steps for the workspace JSON."""
+    encoded_steps: list[JSONValue] = []
+    for step in steps:
+        tokens: list[JSONValue] = list(step["argv"])
+        declared_step: JSONObject = {"phase": step["phase"], "argv": tokens}
+        encoded_steps.append(declared_step)
+    return encoded_steps
 
 
 def encode_project_source(source: ProjectSource | None) -> JSONValue:
@@ -501,11 +514,6 @@ def encode_project_source(source: ProjectSource | None) -> JSONValue:
     """
     if source is None:
         return None
-    steps: list[JSONValue] = []
-    for step in source["install"]:
-        tokens: list[JSONValue] = list(step["argv"])
-        declared_step: JSONObject = {"phase": step["phase"], "argv": tokens}
-        steps.append(declared_step)
     companions: list[JSONValue] = []
     for companion in source["companions"]:
         declared: JSONObject = {
@@ -517,11 +525,13 @@ def encode_project_source(source: ProjectSource | None) -> JSONValue:
     encoded: JSONObject = {
         "remote": source["remote"],
         "path": source["path"],
-        "install": steps,
+        "install": _encode_steps(source["install"]),
         "companions": companions,
     }
     if "base_branch" in source:
         encoded["base_branch"] = source["base_branch"]
+    if "teardown" in source:
+        encoded["teardown"] = _encode_steps(source["teardown"])
     return encoded
 
 
