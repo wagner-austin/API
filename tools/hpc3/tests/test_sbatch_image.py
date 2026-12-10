@@ -99,7 +99,7 @@ class TestTheDataIsBoundWhereThePayloadExpectsIt:
     def test_every_declared_bind_is_emitted(self) -> None:
         image = _image(binds=["/pub/wagnera3", "/dfs7/scratch"])
         script = _render(spec(image=image, env_path="/opt/env"))
-        assert script.count("--bind") == 4  # Both provenance probe and payload.
+        assert script.count("--bind") == 2  # One per declared bind, on the payload.
 
     def test_the_binds_precede_the_image(self) -> None:
         """apptainer reads options before the image argument."""
