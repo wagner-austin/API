@@ -246,7 +246,9 @@ def test_admit_refuses_undeclared_or_invalid_probe_and_accepts_valid_probe(
 ) -> None:
     loaded = _config.load_workspace({_config.CONFIG_FLAG: str(sourced_config)})
     node = loaded.workspace["nodes"]["lavender"]
-    ready = Ready(state=idle_state(node), tags=frozenset(), fits=(DEMO_PROJECT,), widths=())
+    ready = Ready(
+        state=idle_state(node), tags=frozenset(), fits=(DEMO_PROJECT,), widths=(), waiting=0
+    )
     probe_job = decode_job(
         queue_job(command="probe", testFilter="tests/a.test.ts"),
         answer="{}",

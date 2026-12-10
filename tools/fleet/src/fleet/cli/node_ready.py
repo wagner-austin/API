@@ -39,13 +39,15 @@ from typing_extensions import TypedDict
 from fleet.cli import _config
 from fleet.contracts.build_store import store_projects, tick_prepare
 from fleet.contracts.detection import detected_tags, tag_drift
+from fleet.contracts.dispatch import DispatchJob
 from fleet.contracts.node import LiveLoad, NodeConfig, NodeState
+from fleet.contracts.project import ProjectConfig
 from fleet.contracts.runner_tick import RunnerTick, TickLoad
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.toolchain import ToolReport
 from fleet.contracts.width_offer import WidthOffer
 from fleet.contracts.workspace import FleetWorkspace
-from fleet.core import capacity, probe, records, run_lease, toolchain
+from fleet.core import capacity, capacity_width, probe, records, run_lease, toolchain
 
 _log = get_logger(__name__)
 
@@ -78,13 +80,19 @@ class Ready(TypedDict):
         widths: Current grants for ``fits`` plus GPU offers feasible once
             live bookings drain. Only ``fits`` permits launch; the extra
             offers let the queue leave capacity free without claiming the
-            waiting job (MCPs board task 846224e6).
+            waiting job (MCPs board task 846224e6). Narrowed while
+            ``waiting`` is above 0 (:func:`fleet.core.capacity_width.narrowed`).
+        waiting: How many other checks the node fits would still wait once
+            its claim takes one (:func:`fleet.core.capacity_width.waiting`),
+            which narrows both the offers and the claimed job's grant
+            (MCPs board task d8716b63).
     """
 
     state: NodeState
     tags: frozenset[NodeTag]
     fits: tuple[str, ...]
     widths: tuple[WidthOffer, ...]
+    waiting: int
 
 
 class Gate(TypedDict):
@@ -109,6 +117,7 @@ def ready_state(
     launching: LiveLoad,
     launching_projects: frozenset[str],
     withhold: Withhold,
+    queued: Sequence[DispatchJob],
 ) -> Gate:
     """Ask the node, in order, whether it may claim at all this tick.
 
@@ -124,6 +133,8 @@ def ready_state(
         withhold: Names each project the node fits that it leaves out now,
             with why: a served project whose host does not yet run what its
             queued jobs check (:func:`fleet.cli.node_served.withheld`).
+        queued: The queued jobs naming this node or none that are still
+            unclaimed, which size the grants (``Ready.waiting``).
 
     Returns:
         The gate. ``ready`` carries the node's measured state and claim tags
@@ -171,6 +182,7 @@ def ready_state(
         answered=answered,
         launching_projects=launching_projects,
         withhold=withhold,
+        queued=queued,
     )
 
 
@@ -238,6 +250,47 @@ def closed(
     )
 
 
+def _narrowed(
+    alias: str,
+    node: NodeConfig,
+    registered: Mapping[str, ProjectConfig],
+    offers: tuple[WidthOffer, ...],
+    *,
+    others: int,
+) -> tuple[WidthOffer, ...]:
+    """A ready node's offers, narrowed while other checks it fits wait.
+
+    Args:
+        alias: This node's workspace name.
+        node: Its declaration.
+        registered: Every registered project, by name.
+        offers: What :func:`fleet.core.capacity.assess` grants each project.
+        others: How many other checks it fits would wait.
+
+    Returns:
+        Each offer at :func:`fleet.core.capacity_width.narrowed`'s width, the
+        narrowing logged when it changed one.
+    """
+    narrowed = tuple(
+        WidthOffer(
+            project=offer["project"],
+            workers=capacity_width.narrowed(
+                node, registered[offer["project"]], offer["workers"], others=others
+            ),
+        )
+        for offer in offers
+    )
+    if narrowed != offers:
+        _log.info(
+            "%s offers at most %d worker(s) a project, or its minimum: %d other check(s) "
+            "it fits wait in the queue",
+            alias,
+            capacity_width.NARROW_WORKERS,
+            others,
+        )
+    return narrowed
+
+
 def _claimable(
     loaded: _config.LoadedWorkspace,
     *,
@@ -247,6 +300,7 @@ def _claimable(
     answered: tuple[ToolReport, ...],
     launching_projects: frozenset[str],
     withhold: Withhold,
+    queued: Sequence[DispatchJob],
 ) -> Gate:
     """Read a ready node's claim tags and the projects it fits, or say why none.
 
@@ -259,6 +313,7 @@ def _claimable(
         launching_projects: The projects this runner's launches under way
             will lease.
         withhold: Names each project left that the node leaves out now, with why.
+        queued: The unclaimed queued jobs naming this node or none.
 
     Returns:
         The gate: the node's state, claim tags and fitting projects, less
@@ -358,13 +413,16 @@ def _claimable(
             tags=tags,
         )
     left_out = frozenset(held) | frozenset(launched_here) | frozenset(withheld)
+    others = capacity_width.waiting(queued, fits=fits, tags=tags)
+    widths = _narrowed(
+        alias,
+        node,
+        registered,
+        tuple(offer for offer in offers if offer["project"] not in left_out),
+        others=others,
+    )
     return Gate(
-        ready=Ready(
-            state=state,
-            tags=tags,
-            fits=fits,
-            widths=tuple(offer for offer in offers if offer["project"] not in left_out),
-        ),
+        ready=Ready(state=state, tags=tags, fits=fits, widths=widths, waiting=others),
         tick=RunnerTick(
             node=alias,
             tags=tuple(sorted(tags)),

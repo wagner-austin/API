@@ -31,7 +31,7 @@ from platform_core.mcp_client import McpCredentials
 
 from fleet.cli.node_ready import Ready
 from fleet.contracts.dispatch import DispatchJob
-from fleet.core import queue_listing
+from fleet.core import capacity_width, queue_listing
 from fleet.core.queue_transport import unanswered
 
 _log = get_logger(__name__)
@@ -121,11 +121,8 @@ def needs_recheck(last_ready: Ready | None, queued_jobs: Sequence[DispatchJob]) 
     """
     if last_ready is None:
         return True
-    fits = frozenset(last_ready["fits"])
-    tags = last_ready["tags"]
-    return any(
-        job["project"] in fits and frozenset(job["required_tags"]).issubset(tags)
-        for job in queued_jobs
+    return bool(
+        capacity_width.claimable(queued_jobs, fits=last_ready["fits"], tags=last_ready["tags"])
     )
 
 
@@ -163,6 +160,14 @@ class QueueWatch:
             return None
         self._last_jobs = jobs
         return frozenset(job["job_id"] for job in jobs)
+
+    def jobs(self) -> tuple[DispatchJob, ...]:
+        """The latest listing's queued jobs for this node, which size its fill's grants.
+
+        Returns:
+            The rows :meth:`queued` last kept; none before its first answer.
+        """
+        return self._last_jobs
 
     def recheck_needed(self) -> bool:
         """Whether the latest listing has work that a periodic fill could claim.

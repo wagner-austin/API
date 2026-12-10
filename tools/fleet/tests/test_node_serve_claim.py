@@ -473,6 +473,7 @@ def _ready(*, fits: tuple[str, ...], tags: frozenset[NodeTag]) -> Ready:
         tags=tags,
         fits=fits,
         widths=(),
+        waiting=0,
     )
 
 

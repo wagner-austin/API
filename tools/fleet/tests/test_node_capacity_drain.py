@@ -71,6 +71,7 @@ def _gate(loaded: LoadedWorkspace, state: NodeState, *, gpu: bool = True) -> Gat
         answered=toolchain.read_reports(reports),
         launching_projects=frozenset(),
         withhold=nothing_withheld,
+        queued=(),
     )
 
 
@@ -93,6 +94,7 @@ def test_gpu_offer_survives_partial_occupancy_without_becoming_launchable(
         tags=frozenset({NodeTag.LINUX, NodeTag.GPU}),
         fits=("cpu",),
         widths=({"project": "cpu", "workers": cpu_workers}, {"project": "gpu", "workers": 8}),
+        waiting=0,
     )
     assert gate["tick"]["fits"] == ("cpu",)
     # Removing the actual occupancy makes the same GPU offer launchable.
@@ -103,6 +105,7 @@ def test_gpu_offer_survives_partial_occupancy_without_becoming_launchable(
         tags=frozenset({NodeTag.LINUX, NodeTag.GPU}),
         fits=("cpu", "gpu"),
         widths=({"project": "cpu", "workers": 7}, {"project": "gpu", "workers": 8}),
+        waiting=0,
     )
 
 
@@ -141,4 +144,5 @@ def test_infeasible_or_held_gpu_offers_do_not_stop_cpu_progress(
         tags=frozenset({NodeTag.LINUX} if reason == "tag" else {NodeTag.LINUX, NodeTag.GPU}),
         fits=("cpu",),
         widths=({"project": "cpu", "workers": expected_cpu},),
+        waiting=0,
     )

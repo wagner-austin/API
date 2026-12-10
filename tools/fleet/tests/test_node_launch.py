@@ -113,6 +113,7 @@ def _fill(loaded: _config.LoadedWorkspace, launcher: Launcher) -> tuple[str, ...
         node=loaded.workspace["nodes"]["lavender"],
         launcher=launcher,
         roll=RollGuard(runs=ROLLED_COMMIT, rolled=lambda: ROLLED_COMMIT),
+        queued=(),
     )
 
 

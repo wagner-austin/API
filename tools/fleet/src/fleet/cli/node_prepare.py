@@ -29,6 +29,7 @@ from fleet.core import (
     _test_hooks_attempts,
     archive_scope,
     capacity,
+    capacity_width,
     export,
     mirror_fetch,
     stage_repository,
@@ -98,7 +99,9 @@ def admit(
         job: The claimed job.
         node: This node's declaration.
         ready: What it reported when probed this pass, and the tags its
-            runner claimed with, the project's fit judged against both.
+            runner claimed with, the project's fit judged against both, and
+            how many other checks wait, which narrows the grant as it
+            narrowed the offer (:func:`fleet.core.capacity_width.narrowed`).
 
     Returns:
         The plan and the grant, or the ``PROJECT_TAGS_MISMATCH`` refusal
@@ -121,7 +124,12 @@ def admit(
         )
         if invalid_probe is not None:
             return invalid_probe
-    workers = capacity.plan_dispatch(node, ready["state"], plan, ready["tags"])
+    workers = capacity_width.narrowed(
+        node,
+        plan,
+        capacity.plan_dispatch(node, ready["state"], plan, ready["tags"]),
+        others=ready["waiting"],
+    )
     return Admitted(plan=plan, workers=workers)
 
 

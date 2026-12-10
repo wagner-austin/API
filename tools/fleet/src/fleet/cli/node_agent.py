@@ -113,6 +113,7 @@ from fleet.cli.node_prepare import admit
 from fleet.cli.node_ready import Ready, ready_state
 from fleet.cli.node_roll import RollGuard
 from fleet.cli.node_settle import require_sha
+from fleet.contracts.dispatch import DispatchJob
 from fleet.contracts.node import NodeConfig
 from fleet.contracts.tags import node_tags
 from fleet.contracts.workspace import require_node
@@ -139,6 +140,7 @@ def claim_pass(
     node: NodeConfig,
     launcher: Launcher,
     roll: RollGuard,
+    queued: Sequence[DispatchJob],
     on_ready: Callable[[Ready | None], None] = _ignore_ready,
 ) -> str | None:
     """Take one job for this node and hand its launch off, or report why it could not.
@@ -155,6 +157,9 @@ def claim_pass(
         roll: Whether ``refs/fleet/rolled`` still names the commit this
             serve runs, read just before the queue is asked and again
             just after it hands over a job (:mod:`fleet.cli.node_roll`).
+        queued: The serve's latest listing of the queued jobs naming this
+            node or none, less those already claimed, which narrows the
+            grant while other checks wait (MCPs board task d8716b63).
         on_ready: Sink for this attempt's readiness outcome, used by a serve
             to decide whether unchanged queued jobs merit a periodic recheck
             (MCPs board task f753b495).
@@ -211,6 +216,7 @@ def claim_pass(
             node=node,
             launcher=launcher,
             roll=roll,
+            queued=queued,
             on_ready=on_ready,
         )
 
@@ -224,6 +230,7 @@ def _claim_in_turn(
     node: NodeConfig,
     launcher: Launcher,
     roll: RollGuard,
+    queued: Sequence[DispatchJob],
     on_ready: Callable[[Ready | None], None],
 ) -> str | None:
     """The claim pass's gate and claim, run while this runner holds its host's turn.
@@ -243,6 +250,7 @@ def _claim_in_turn(
         node: Its declaration.
         launcher: The serve's launches, which the claimed job's launch joins.
         roll: Whether the ref still names the serve's commit.
+        queued: The unclaimed queued jobs naming this node or none.
         on_ready: Sink for this attempt's readiness outcome.
 
     Returns:
@@ -261,6 +269,7 @@ def _claim_in_turn(
         withhold=functools.partial(
             node_served.withheld, loaded, credentials, alias=alias, node=node
         ),
+        queued=queued,
     )
     ready = gate["ready"]
     on_ready(ready)
@@ -319,6 +328,7 @@ def fill_pass(
     node: NodeConfig,
     launcher: Launcher,
     roll: RollGuard,
+    queued: Sequence[DispatchJob],
     on_ready: Callable[[Ready | None], None] = _ignore_ready,
 ) -> tuple[str, ...]:
     """Claim and launch until this node has no room or the lane nothing it fits.
@@ -350,6 +360,9 @@ def fill_pass(
         launcher: The serve's launches, which hand each run to the serve's
             watch once its start is reported.
         roll: Whether the ref still names the serve's commit.
+        queued: The serve's latest listing of the queued jobs naming this
+            node or none; each claim is handed it less the jobs this pass
+            has already claimed.
         on_ready: Sink for each claim attempt's readiness outcome.
 
     Returns:
@@ -370,6 +383,7 @@ def fill_pass(
             node=node,
             launcher=launcher,
             roll=roll,
+            queued=tuple(job for job in queued if job["job_id"] not in launched),
             on_ready=on_ready,
         )
     ) is not None:
@@ -489,6 +503,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             node=node,
             launcher=launcher,
             roll=roll,
+            queued=queue_watch.jobs(),
             on_ready=queue_watch.record_ready,
         )
 

@@ -119,6 +119,7 @@ def _claim(loaded: _config.LoadedWorkspace, identity: JSONObject, launcher: Laun
         node=loaded.workspace["nodes"]["lavender"],
         launcher=launcher,
         roll=RollGuard(runs=ROLLED_COMMIT, rolled=lambda: ROLLED_COMMIT),
+        queued=(),
     )
 
 
