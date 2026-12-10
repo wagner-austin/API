@@ -469,7 +469,8 @@ class TestLiveRows:
         """
         loaded = _config.load_workspace({_config.CONFIG_FLAG: str(config_path)})
         _dispatch(config_path, repo)
-        assert records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan)["runs"] == 1
+        live = records.live_load(loaded.ledger, node="lavender", plan_of=loaded.run_plan)
+        assert live["runs"] == 1
         _test_hooks.run = FakeRun([ok(""), ok(f"0 {DEMO_FINISHED}\n"), *retire_replies()])
 
         collect.main([_config.CONFIG_FLAG, str(config_path)])

@@ -52,7 +52,10 @@ class TestTheJobsSpec:
         ("value", "detail"),
         [
             ("text", "a project spec is str, not an object"),
-            ({"text": SPEC["text"], "digest": "ABC"}, "project spec digest 'ABC' is not sha256 hex"),
+            (
+                {"text": SPEC["text"], "digest": "ABC"},
+                "project spec digest 'ABC' is not sha256 hex",
+            ),
             (
                 {"text": SPEC["text"], "digest": OTHER["digest"]},
                 f"project spec digest {OTHER['digest']} is not its text's",

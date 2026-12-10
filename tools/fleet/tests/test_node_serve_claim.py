@@ -477,7 +477,7 @@ def _ready(*, fits: tuple[str, ...], tags: frozenset[NodeTag]) -> Ready:
         tags=tags,
         fits=fits,
         specs={},
-        plans={fit: shipped["projects"]["centipede"] for fit in fits},
+        plans=dict.fromkeys(fits, shipped["projects"]["centipede"]),
         widths=(),
         waiting=0,
     )

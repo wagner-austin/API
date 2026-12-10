@@ -14,13 +14,12 @@ from collections.abc import Mapping, Sequence
 
 from platform_core.json_utils import JSONValue, dump_json_str, narrow_json_to_dict
 
-from fleet.contracts.job_spec import JobSpec
-
 from fleet.cli import _config, node_agent, node_claim, node_prepare, node_served
 from fleet.cli._config import LoadedWorkspace
 from fleet.cli.node_ready import Gate, Ready, _claimable, _named
 from fleet.contracts.dispatch import decode_job
 from fleet.contracts.host_claim import LaunchingPlan
+from fleet.contracts.job_spec import JobSpec
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.width_offer import WidthOffer
