@@ -383,9 +383,12 @@ class TestProjectSource:
             ],
         }
         assert decode_project_source(encoded, field="source") == with_teardown
-        without_teardown = encode_project_source(_source(install=()))
-        assert isinstance(without_teardown, dict)
-        assert "teardown" not in without_teardown
+        assert encode_project_source(_source(install=())) == {
+            "remote": HTTPS,
+            "path": "packages/wiki-search",
+            "install": [],
+            "companions": [],
+        }
 
     def test_malformed_teardown_is_refused_by_field_path(self) -> None:
         declared: JSONObject = {
