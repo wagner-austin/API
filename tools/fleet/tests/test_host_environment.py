@@ -391,7 +391,6 @@ def test_project_reads_host_flag_and_shipped_execution_projects() -> None:
         "MCPs/execution-served-demure",
         "MCPs/execution-served-diphtheria",
         "MCPs/execution-served-lacrymal",
-        "MCPs/execution-testdb",
         "MCPs/execution-twin",
     ]
     assert [name for name, cfg in sorted(loaded["projects"].items()) if cfg["reads_host"]] == (

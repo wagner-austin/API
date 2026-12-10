@@ -112,8 +112,9 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # scholarly-mcp and mediawiki-mcp before their retirement (MCPs board
     # task 3721bb21). 81 since MCPs/packages/ci-contracts, compose-contracts,
     # and docs-contracts split out of MCPs/repo-contracts (MCPs board task
-    # 8c7d2b3c).
-    assert len(prepared) == 59
+    # 8c7d2b3c). 58 since MCPs/execution-testdb, which existed only for the
+    # 2026-09-28 push replay, was deleted with it (MCPs board task 3dd4ade4).
+    assert len(prepared) == 58
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(

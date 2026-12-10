@@ -12,10 +12,6 @@ The project requires ``docker``: its host cases include one that runs
 a docker project's build as the node's execdocker user against that user's
 rootless daemon (MCPs board task a8ee9b21), which only a node carrying the
 tag has.
-
-MCPs/execution-testdb carries MCPs itself as a companion: its pushed-tests
-case replays a 2026-09-28 push, whose commits a node can read only from a
-clone the hub sent beside the export (MCPs board task 93d7d7f4).
 """
 
 from __future__ import annotations
@@ -26,7 +22,7 @@ from typing import Final
 import pytest
 
 from fleet.cli.runners import load_runner_spec
-from fleet.contracts.source import InstallStep, ProjectCompanion, ProjectSource
+from fleet.contracts.source import InstallStep, ProjectSource
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import decode_fleet_workspace, require_node, require_project
 from tests._host import RUNNER_HOST_OPTION
@@ -152,42 +148,6 @@ def test_the_deploy_cases_run_isolated_on_a_rootless_daemon() -> None:
             for service in services
         ),
         companions=(),
-    )
-
-
-def test_the_testdb_lane_reads_the_pushed_commits_from_an_mcps_companion() -> None:
-    """MCPs/execution-testdb clones MCPs' history to ``../MCPs``.
-
-    Its pushed-tests case fetches 53274ebe9, bbee12d4b, 49b8cb6a1 and
-    ea4e20239 to replay the push pre-push now refuses. The node holds no git
-    credential, and job 9f8b9628 on lavender-wsl failed at that fetch from
-    GitHub with "could not read Username"; the companion is the hub's
-    full-history bundle of ``main``, which holds all four as ancestors, at
-    the path a workstation's worktree reaches the main checkout by
-    (MCPs board task 93d7d7f4). The lane holds the shared test database
-    exclusively, since the replayed suite runs against ``corvis_test``.
-    """
-    workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "MCPs/execution-testdb")
-    assert project["required_tags"] == (NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX)
-    assert project["exclusive_resources"] == ("corvis-fleet-testdb",)
-    prepare = ("make", "-s", "-C", "scripts/fleet-prepare")
-    assert project["source"] == ProjectSource(
-        remote="https://github.com/wagner-austin/MCPs.git",
-        path="execution",
-        install=(
-            InstallStep(phase="install", argv=(*prepare, "install")),
-            InstallStep(phase="workspace-build", argv=(*prepare, "workspace-build")),
-            InstallStep(
-                phase="test-database",
-                argv=(*prepare, "test-database", "CONTAINER=corvis-fleet-testdb"),
-            ),
-        ),
-        companions=(
-            ProjectCompanion(
-                remote="https://github.com/wagner-austin/MCPs.git", ref="main", directory="MCPs"
-            ),
-        ),
     )
 
 
