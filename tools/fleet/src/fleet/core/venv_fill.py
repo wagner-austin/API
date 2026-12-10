@@ -35,9 +35,11 @@ answers at once. The check that follows reads it warm, and its own ``deps``
 step installs only the project and its path dependencies from the export.
 
 WHY BEFORE THE LEASE. A lease holds the project's exclusive resources: every
-check of doc-extract-api holds the node's ``corvis-fleet-testdb``, so a
-fill under the lease would hold every testdb check off the node for as long
-as the download takes. Before it, the host claim the launch already holds
+check of doc-extract-api held the node's ``corvis-fleet-testdb`` until each
+run got its own database (MCPs board task f50e40ea), so a fill under the
+lease held every testdb check off the node for as long as the download
+took, and a fill under any lease would again for whatever the project
+declares exclusive. Before it, the host claim the launch already holds
 (:mod:`fleet.core.host_claims`) keeps a second job of the project from being
 claimed on the host, and nothing else waits.
 

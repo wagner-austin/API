@@ -199,10 +199,11 @@ def held_on_node(
     A RUNNER ASKS THIS BEFORE IT CLAIMS (MCPs board task 939ec5c7). Once a
     node runs several jobs at once, the projects it fits by capacity include
     one already running on it, whose lease :func:`take` refuses
-    ``LEASE_HELD``, and every testdb project while one testdb suite runs
-    there, since each declares the node's own ``corvis-fleet-testdb``, as
-    every project staging a companion is while another run there stages the
-    same one (both ``RESOURCE_HELD``). A claimed job refused for either is
+    ``LEASE_HELD``, every project declaring a node-local resource another
+    run there holds (every testdb project, until each run got its own
+    database, MCPs board task f50e40ea), and every project staging a
+    companion while another run there stages the same one (both
+    ``RESOURCE_HELD``). A claimed job refused for any of these is
     closed for good, so the runner leaves these out of the projects it hands
     the queue, and the job waits for another node or a later tick instead.
 
