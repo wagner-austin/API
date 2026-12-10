@@ -268,6 +268,7 @@ def _plan(
                 "remote": "https://github.com/wagner-austin/MCPs.git",
                 "path": PATH,
                 "install": steps,
+                "companions": [],
             },
         }
     )

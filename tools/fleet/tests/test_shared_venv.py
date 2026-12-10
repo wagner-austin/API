@@ -105,6 +105,7 @@ class TestTheDeclaration:
             "remote": "https://github.com/wagner-austin/MCPs.git",
             "path": "embed-api",
             "install": [{"phase": "deps", "argv": argv}],
+            "companions": [],
         }
         with pytest.raises(JSONTypeError, match="must be a poetry install or sync"):
             decode_project_config(_project(shared_venv=True, source=source))
@@ -119,6 +120,7 @@ class TestTheDeclaration:
                 {"phase": "install", "argv": ["make", "-s", "-C", "scripts/fleet-prepare"]},
                 {"phase": "deps", "argv": ["poetry", "-C", "embed-api", verb, "--with", "dev"]},
             ],
+            "companions": [],
         }
 
         assert decode_project_config(_project(shared_venv=True, source=source))["shared_venv"]

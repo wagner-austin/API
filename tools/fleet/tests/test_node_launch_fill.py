@@ -81,8 +81,9 @@ def test_the_fill_runs_between_the_prepare_and_the_lease_and_is_the_runs_first_s
     assert launch.result() == DEMO_RUN_ID
     directory = venv_fill.fill_directory(node["stage_root"], DEFAULT_JOB_ID)
     assert runner.calls[2][-1] == f"{DEFAULT_SHA}:libs/demo/pyproject.toml"
-    assert runner.calls[6][-2:] == ("/bin/sh", f"{directory}/fill.sh")
-    assert runner.timeouts[6] == venv_fill.FILL_SECONDS
+    # The two files' reads and sends, then the script's send and its run.
+    assert runner.calls[7][-2:] == ("/bin/sh", f"{directory}/fill.sh")
+    assert runner.timeouts[7] == venv_fill.FILL_SECONDS
     feed = [(row["kind"], row["detail"]) for row in records.read_feed(loaded.feed)]
     leased = [kind for kind, _ in feed].index(FeedKind.LEASED)
     assert feed[leased + 1] == (FeedKind.STAGED, FILLED)
