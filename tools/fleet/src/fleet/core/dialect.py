@@ -440,9 +440,7 @@ def build_script(
         *sh_pressure_start_lines(CGROUP_ROOT, CHECK_CGROUP, state_file=pressure_state_path(target)),
     ]
     has_teardown = bool(teardown)
-    lines.extend(
-        sh_teardown_function_lines(teardown, target=target, log=log, in_venv=shared_venv)
-    )
+    lines.extend(sh_teardown_function_lines(teardown, target=target, log=log, in_venv=shared_venv))
     before, inside = install_order(install, shared_venv=shared_venv)
     for step in before:
         lines.extend(
