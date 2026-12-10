@@ -260,6 +260,7 @@ def launch_claimed(
                 install=prepared["source"]["install"],
                 make_target=make_target,
                 test_filter=test_filter,
+                teardown=prepared["source"].get("teardown", ()),
             ),
             registry=loaded.registry,
             registry_commit=registry_commit,
