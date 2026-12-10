@@ -302,19 +302,21 @@ def test_the_deployed_lane_runs_on_the_database_host_alone() -> None:
 
 
 def test_the_egress_lane_runs_on_the_stack_host_alone() -> None:
-    """MCPs/execution-egress-diphtheria reaches an upstream from the stack.
+    """MCPs/execution-egress-demure reaches an upstream from the stack.
 
     Its last install step writes the marker that makes the execution
     workspace collect tests/egress alone (MCPs board task 523a7445), whose
     case runs a probe inside mcp-watcher and mcp-doc-extract-api, the
     containers that fetch Garden Grove's archive, through the host's own
-    address. Only diphtheria runs those containers, so the project names it
-    and every other node refuses it. It holds no test database and no
-    companion.
+    address. Only demure runs those containers (MCPs scripts/fleet/placement.json
+    since MCPs board task ae130923), so the project names it and every other
+    node refuses it: from diphtheria the case needed an ssh the tailnet
+    policy no longer grants (MCPs board task b8230060). It holds no test
+    database and no companion.
     """
     workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "MCPs/execution-egress-diphtheria")
-    assert project["node"] == "diphtheria"
+    project = require_project(workspace, "MCPs/execution-egress-demure")
+    assert project["node"] == "demure"
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.CXX)
     assert project["exclusive_resources"] == ()
     prepare = ("make", "-s", "-C", "scripts/fleet-prepare")

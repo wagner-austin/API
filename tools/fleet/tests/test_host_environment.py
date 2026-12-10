@@ -384,7 +384,7 @@ def test_project_reads_host_flag_and_shipped_execution_projects() -> None:
     assert execution_projects == [
         "MCPs/execution-deploy",
         "MCPs/execution-deployed-demure",
-        "MCPs/execution-egress-diphtheria",
+        "MCPs/execution-egress-demure",
         "MCPs/execution-lead-lacrymal",
         "MCPs/execution-linux",
         "MCPs/execution-netboot-diphtheria",

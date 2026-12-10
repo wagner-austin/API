@@ -77,7 +77,8 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # deployed lane (MCPs board task 03b683d2), named for demure since the
     # database moved there (MCPs board task 43fa3a6c); 66 since
     # MCPs/execution-egress-diphtheria, the execution suite's egress lane
-    # (MCPs board task 523a7445); 67 since MCPs/execution-served-demure,
+    # (MCPs board task 523a7445), named for demure since its containers moved
+    # there (MCPs board task b8230060); 67 since MCPs/execution-served-demure,
     # the served lane that reads demure's provisioning as the stack host
     # (MCPs board task c036582e); 68 since MCPs/execution-lead-lacrymal,
     # the lead lane that runs one real planning pass (MCPs board task
@@ -433,7 +434,7 @@ def test_an_egress_lane_step_runs_last_and_only_for_the_egress_project() -> None
         if any(step["argv"][4:] == ("egress-lane",) for step in steps)
     }
 
-    assert sorted(marking) == ["MCPs/execution-egress-diphtheria"]
+    assert sorted(marking) == ["MCPs/execution-egress-demure"]
     for steps in marking.values():
         assert [step["phase"] for step in steps] == ["install", "workspace-build", "egress-lane"]
 

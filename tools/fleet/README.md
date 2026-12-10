@@ -1736,10 +1736,14 @@ execution workspace collect `tests/deployed` alone, so an audit's `command
 MCPs execution-deployed-demure` line carries no other case's verdict. It
 takes no exclusive resource: it only reads.
 
-`MCPs/execution-egress-diphtheria` (MCPs board task 523a7445) is pinned to
-`diphtheria` because its case runs one probe inside `mcp-watcher` and one
+`MCPs/execution-egress-demure` (MCPs board task 523a7445) is pinned to
+`demure` because its case runs one probe inside `mcp-watcher` and one
 inside `mcp-doc-extract-api`, the stack's containers there, to reach
-Garden Grove's archive at ggcity.org through the host's own address. Its
+Garden Grove's archive at ggcity.org through the host's own address. It was
+`MCPs/execution-egress-diphtheria` until those containers moved to demure
+(MCPs board task ae130923); its case then reached them over ssh, which the
+tailnet policy took from diphtheria when it became a leaf worker (MCPs board
+task b43ca6be), so it runs beside them (MCPs board task b8230060). Its
 last install step, `egress-lane`, writes the marker that makes the execution
 workspace collect `tests/egress` alone. The site has dropped that address
 since 2026-10-19 (MCPs `fleet-mcp/README.md`, Known gaps), so the case is red

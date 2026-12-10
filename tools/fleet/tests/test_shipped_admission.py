@@ -81,10 +81,12 @@ worker." It carries neither since MCPs board task 843ed108: the operator,
 up overall development ?", and its stack measured 2.76 busy cores in its
 busiest hour of 2026-12-07 against the 20 of 24 it reserved. Its role is
 still server, and its budget leaves the stack 8 cores and 12 GB beyond
-MemAvailable while it takes any check its tags fit, beside the two pinned to
-it: MCPs/execution-served-demure, whose case reads its provisioning as the
-stack host, and MCPs/execution-deployed-demure (MCPs board task 43fa3a6c),
-whose case reads the deploy that migrates and keeps the database it hosts.
+MemAvailable while it takes any check its tags fit, beside the three pinned
+to it: MCPs/execution-served-demure, whose case reads its provisioning as the
+stack host, MCPs/execution-deployed-demure (MCPs board task 43fa3a6c),
+whose case reads the deploy that migrates and keeps the database it hosts,
+and MCPs/execution-egress-demure (MCPs board task b8230060), whose case
+reaches an upstream from inside the stack's own containers.
 
 MCPs/fleet-nixos, the fleet's NixOS flake, names no node and requires the
 ``nixos-test`` tool tag (MCPs board task 3268afdf): its checks build every
@@ -142,7 +144,7 @@ from tests._registry import idle_state, shipped_workspace
 #: it was retired, now MCPs/netfile-mcp's, whose row declares the same 0.5 GB, 2
 #: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
-    "diphtheria": ("MCPs/execution-egress-diphtheria", 6),
+    "diphtheria": ("MCPs/execution-served-diphtheria", 6),
     "lenovold": ("MCPs/kvm-mcp", 2),
     "serendipity": ("MCPs/mcp-shared", 3),
 }
@@ -163,7 +165,6 @@ FLAKE_CORES_MEASUREMENT = (
 #: The suites that need diphtheria's production stack or read what only it
 #: holds, each pinned there, so it checks them and nothing else.
 DIPHTHERIA_PINNED = (
-    "MCPs/execution-egress-diphtheria",
     "MCPs/execution-netboot-diphtheria",
     "MCPs/execution-served-diphtheria",
     "MCPs/phone-device-execution",
@@ -336,6 +337,7 @@ def test_demure_shares_what_its_stack_leaves() -> None:
     )
     for project_name in (
         "MCPs/execution-deployed-demure",
+        "MCPs/execution-egress-demure",
         "MCPs/execution-served-demure",
         "MCPs/execution-linux",
         "MCPs/mcp-shared-py",
