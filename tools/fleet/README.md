@@ -686,6 +686,18 @@ this, the name read as fleet-wide, and on 2026-09-29 lavender-wsl closed
 every testdb job it claimed while diphtheria ran one as `RESOURCE_HELD ...
 held fleet-wide`, so two testdb nodes still ran one testdb suite at a time.
 
+**No project holds `corvis-fleet-testdb` any more** (MCPs board task
+f50e40ea). Until 2026-12-10 every testdb project declared it, so a node ran
+one database suite at a time, because each one recreated the cluster's one
+`corvis_test`. Over the 24 hours to 2026-12-10T08:44Z, 1,544 testdb checks
+waited a median 191.5 s in the queue (p90 1,755 s) for a median run of
+104 s. Each run's `test-database` step now clones a database of its own from
+the node's migrated template (MCPs board task 42784b8e), so the rows dropped
+the resource and `node_local_resources` is `[]`. Database suites on one node
+are bounded by the claim's core and memory fit like every other check. They
+keep the `testdb` tag and the `test-database` step. The node-local scoping
+stays for any resource a node runs one copy of.
+
 **lavender-wsl was the second testdb node** (MCPs board task c4fc4f3e), from
 2026-09-29 until lavender was reimaged to Ubuntu on 2026-10-19 and the WSL
 guest went with Windows (MCPs board task 1e9ab738); lavender itself carries
@@ -1161,11 +1173,12 @@ serendipity had run MCPs/mcp-shared at 3 workers, with check phases of 100 to
 **A node running several jobs is never offered one its own lease file would
 refuse.** The projects a runner hands `dispatch_claim` are the ones that fit by
 room, less every one `run_lease.held_on_node` finds held on that node now: a
-project already running there (`LEASE_HELD`), and every testdb project while
-one testdb suite runs there, since each declares the node's own
-`corvis-fleet-testdb` (`RESOURCE_HELD`). A claimed job refused for either is
-closed for good, so the job stays queued for another node or a later tick, and
-the runner logs what it left out.
+project already running there (`LEASE_HELD`), and every project declaring a
+node-local resource or staging a companion that another run there holds
+(`RESOURCE_HELD`; every testdb project was one, through the node's own
+`corvis-fleet-testdb`, until MCPs board task f50e40ea). A claimed job refused
+for either is closed for good, so the job stays queued for another node or a
+later tick, and the runner logs what it left out.
 
 A node shared with CI keeps its headroom through its reservations, not a run
 count: lavender became a CI runner on 2026-09-06 and `opus-artifact-sweep-0902`
@@ -1753,15 +1766,16 @@ resource: two requests a run are all it sends.
 
 `MCPs/execution-lead-lacrymal` (MCPs board task 770837b7, A1) is pinned to
 `lacrymal` because its case runs one real planning pass, and the session
-host admits that node's own key. The case starts `taskboard-mcp` over
-`corvis_test` on the node's loopback, carries the port to the session host's
-loopback with `ssh -R` (the node's firewall admits no inbound port), and
+host admits that node's own key. The case starts `taskboard-mcp` over the
+run database its `test-database` step prepared on the node's loopback,
+carries the port to the session host's loopback with `ssh -R` (the node's
+firewall admits no inbound port), and
 runs session-audit's planning program, which launches a `claude -p` there
 whose only MCP server is that board. Its last install step, `lead-lane`,
 builds session-audit's venv and writes the marker that makes the execution
 workspace collect `tests/lead` alone, so no other lane spends model usage.
-It holds `corvis-fleet-testdb` exclusively, because the pass reads and files
-there.
+That database is the run's own, so the pass that reads and files there
+holds no exclusive resource (MCPs board task f50e40ea).
 
 ## The staged tree is made a git repository, and that is not decoration
 
