@@ -12,24 +12,19 @@ eligible workers remain available. The project keeps its database lease.
 
 from __future__ import annotations
 
-from platform_core.errors import FleetErrorCode
-
 from fleet.contracts.tags import NodeTag, node_tags
 from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_workspace
 
 
-def test_pcsession_mcp_needs_more_workers_than_lenovold_affords() -> None:
+def test_pcsession_mcp_requires_at_least_three_workers_and_wider_nodes_admit_it() -> None:
     """Decode the shipped declaration and exercise real admission on its nodes."""
     workspace = shipped_workspace()
     project = workspace["projects"]["MCPs/pcsession-mcp"]
     assert project["minimum_workers"] == 3
     assert project["required_tags"] == (NodeTag.TESTDB, NodeTag.CXX)
     assert project["exclusive_resources"] == ()
-    node = workspace["nodes"]["lenovold"]
-    refused = assess(node, idle_state(node, free_ram_gb=node["ram_gb"]), project, node_tags(node))
-    assert refused["workers"] == 0
-    assert refused["code"] == FleetErrorCode.NODE_MEMORY_EXHAUSTED
+    assert "lenovold" not in workspace["nodes"]
     for name in ("sedona", "serendipity", "lavender"):
         available = workspace["nodes"][name]
         granted = assess(

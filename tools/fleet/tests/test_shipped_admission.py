@@ -148,7 +148,6 @@ from tests._registry import idle_state, shipped_workspace
 #: workers and cxx tag (MCPs board task ed6b7418).
 BOUNDED_GRANTS = {
     "diphtheria": ("MCPs/execution-served-diphtheria", 6),
-    "lenovold": ("MCPs/kvm-mcp", 2),
     "serendipity": ("MCPs/mcp-shared", 3),
 }
 
@@ -179,7 +178,7 @@ def test_the_measured_nodes_are_the_bounded_ones() -> None:
         if node["budget"]["checks_at_once"] is not None
     }
 
-    assert bounds == {"diphtheria": 1, "lenovold": 1, "serendipity": 1}
+    assert bounds == {"diphtheria": 1, "serendipity": 1}
 
 
 @pytest.mark.parametrize(("name", "measured"), sorted(BOUNDED_GRANTS.items()))
@@ -212,64 +211,29 @@ def test_a_bounded_node_waits_for_the_whole_check_to_end(
     }
 
 
-#: The suites lenovold refuses, each measured over the budget there with
-#: every test passing (the module docstring), and each declaring a minimum
-#: its 2 spare cores cannot afford: 3 workers, or
-#: MCPs/packages/claude-hooks-linux's 4, the fewest each was measured inside
-#: the budget at. libs/covenant_ml's row, also 4, left with API's ML research
-#: on 2026-12-08 (MCPs board task 067cc19d). Every other node carrying its
-#: tags admits it, demure too
-#: since MCPs board task 843ed108 (it checks only its pinned suites no
-#: longer). demure carries no testdb tag, so MCPs/packages/db never reaches it, and no docker
-#: tag since MCPs board task ae130923 (it has no rootless execdocker lane), so
-#: neither does MCPs/execution-deploy, and no netns tag since MCPs board task
-#: 61983278 (it has no rootlesskit), so neither does MCPs/mcp-shared. Each
-#: suite's row also names the workers lenovold's 2 spare cores afford it, the
-#: minimum it declares and the workers serendipity's 6 grant it: one core
-#: each, but 2 each for
-#: MCPs/execution-deploy, whose workers' containers run in the dispatch share
-#: (MCPs board task 34a9877f), and for MCPs/mcp-shared, whose workers' PDF
-#: parsing and browsers do (MCPs board task 5cd7f739), each the registry row's
-#: worker_cores_measurement.
-LENOVOLD_REFUSED = {
-    "MCPs/execution-deploy": (1, 3, 3),
-    "MCPs/execution-linux": (2, 3, 7),
-    "MCPs/mcp-shared": (1, 3, 3),
-    "MCPs/packages/db": (2, 3, 7),
-    "MCPs/packages/claude-hooks-linux": (2, 4, 7),
+#: The width-bounded suites (each declaring a minimum of 3 or 4 workers) and
+#: the workers serendipity's 6 spare cores grant each of them. lenovold, whose
+#: 2 spare cores refused them, left the roster under MCPs board task adee7244.
+WIDTH_BOUNDED_SUITES = {
+    "MCPs/execution-deploy": (3, 3),
+    "MCPs/execution-linux": (3, 7),
+    "MCPs/mcp-shared": (3, 3),
+    "MCPs/packages/db": (3, 7),
+    "MCPs/packages/claude-hooks-linux": (4, 7),
 }
 
 
-@pytest.mark.parametrize(("project_name", "measured"), sorted(LENOVOLD_REFUSED.items()))
-def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
-    project_name: str, measured: tuple[int, int, int]
+@pytest.mark.parametrize(("project_name", "measured"), sorted(WIDTH_BOUNDED_SUITES.items()))
+def test_every_enabled_pool_node_carrying_the_suite_tags_admits_it(
+    project_name: str, measured: tuple[int, int]
 ) -> None:
-    afforded, minimum, granted = measured
+    minimum, granted = measured
     workspace = shipped_workspace()
     project = workspace["projects"][project_name]
-    lenovold = workspace["nodes"]["lenovold"]
-    # The tool tags the suite requires, carried by every node here as its
-    # toolchain probe answers them: no declaration holds a tool tag, and
-    # MCPs/packages/claude-hooks-linux's hooks was found on lenovold once
-    # the tag stopped asking for a route file (fleet job 7f08690b ran
-    # there), so the refusal read is the width, not a missing tag.
+    assert project["minimum_workers"] == minimum
     found = frozenset(TOOL_TAG.values()) & frozenset(project["required_tags"])
-
-    assert assess(lenovold, idle_state(lenovold), project, node_tags(lenovold) | found) == {
-        "workers": 0,
-        "code": FleetErrorCode.NODE_MEMORY_EXHAUSTED,
-        "reason": (
-            f"lenovold affords {afforded} worker(s) for a suite that declares a minimum of "
-            f"{minimum}: "
-            f"4 cores against 2 reserved, 24.0 GB free, {project['worker_ram_gb']} GB per "
-            "worker, 1.5 GB reserved for the node's owner. Dispatching anyway would run a suite "
-            "at a fraction of its workers until its own lease expired underneath it."
-        ),
-    }
-    # serendipity leaves the fewest cores of the nodes that admit these
-    # suites, 6; 3 is the smallest minimum lenovold's 2 cores refuse, and
-    # MCPs/packages/claude-hooks-linux declares 4 for its own measurement; serendipity, which
-    # carries one check at once, grants every worker its 6 cores hold (MCPs
+    # serendipity leaves the fewest cores of the remaining pool nodes, 6, and
+    # carries one check at once, granting every worker its 6 cores hold (MCPs
     # board task b96f9da1), at the cores each worker is charged.
     serendipity = workspace["nodes"]["serendipity"]
     serendipity_tags = node_tags(serendipity) | found
@@ -278,21 +242,15 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
         "code": None,
         "reason": "",
     }
-    # Every other enabled pool node carrying the suite's tags admits it, read by
-    # property rather than by each node's worker count: a netboot reimage
-    # rewrites a worker's roster file with what its provision measured (MCPs
-    # board task 9fa23d42), and it should fail here only if it makes that
-    # node refuse. demure, the stack host, admits them too since it shares
-    # what its stack leaves (MCPs board task 843ed108), while lacrymal, the
-    # hub, checks only its pinned suites (MCPs board task bab57258). lenovold's
-    # own refusal is the first assertion, read whether or
-    # not its dispatch is held: a held node decodes not enabled (MCPs board
-    # task 73417df8 held it for its NixOS reinstall).
+    # Every enabled pool node carrying the suite's tags admits it, read by
+    # property rather than by each node's worker count. demure, the stack host,
+    # admits them too since it shares what its stack leaves (MCPs board task
+    # 843ed108), while lacrymal, the hub, checks only its pinned suites (MCPs
+    # board task bab57258).
     refused = {
         name: verdict["code"]
         for name, node in workspace["nodes"].items()
-        if name != "lenovold"
-        and node["enabled"]
+        if node["enabled"]
         and not node["budget"]["pinned_checks_only"]
         and not missing_tags(node_tags(node) | found, project["required_tags"])
         for verdict in (assess(node, idle_state(node), project, node_tags(node) | found),)
