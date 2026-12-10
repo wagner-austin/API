@@ -23,6 +23,7 @@ from monorepo_guards.hook_dispatch_rules import HookDispatchRule, NullableHookRu
 from monorepo_guards.httpx_rules import HttpxRule
 from monorepo_guards.imports_rules import ImportsRule
 from monorepo_guards.json_rules import JsonRule
+from monorepo_guards.live_roster_rules import LiveRosterMembersRule
 from monorepo_guards.logging_rules import LoggingRule
 from monorepo_guards.mock_rules import MockBanRule
 from monorepo_guards.monkey_patch_rules import MonkeyPatchBanRule
@@ -81,6 +82,7 @@ def _run_with_config(config: GuardConfig) -> int:
         SubprocessTimeoutRule(),
         EffectSeamTwinRule(config),
         StateChangeVerifiedRule(config),
+        LiveRosterMembersRule(config),
     ]
     if config.dataclass_ban_segments:
         rules.append(DataclassRule(config))
