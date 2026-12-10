@@ -632,3 +632,7 @@ Pages removed: 73, read at the tag archive/2026-12-08-ml-research (API f00769529
 Hubs updated: libs names the eight libraries that left and keeps platform_core and monorepo_guards; infrastructure drops the code-style cross-listing and its intro now describes the fleet and the unused compose stack; clients describes determinism_env by its remaining writer. The index recounts to 3 hubs and 12 pages (libs 1, infrastructure 12, clients 1) and drops the WRDS entry point.
 Pages updated: api-package-use-inventory (a third-wave section; covenant-radar's data/external moved to provenance at the tag; docs/RESEARCH.md repinned), determinism-env-read-once-at-library-load (the platform_ml tier replaced by hpc3's sbatch renderer; every footnote re-read at its new lines; blob repinned), monorepo-discipline (strictness sweeps 2 of 2; README.md repinned at its new lines 81-82; the Rust-guards bullet dropped). SCHEMA's examples now name paths that exist.
 Notes: MCPs board task 067cc19d, ruling "yes to both. were clenaing up".
+
+## [2026-12-10] update | Stack capability retired
+Pages updated: fleet-stack-image-admission (retitled; the stack tag's inventory, image and GPU admission removed with linux_stack_probe.py; the three former stack projects now require testdb and cxx; every source repinned). Hub updated: infrastructure's entry renamed to match.
+Notes: No page was created or removed, so the index count stays the same. MCPs board task c95335d2.

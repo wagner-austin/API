@@ -1,47 +1,47 @@
 ---
-title: Stack checks require the delivered images and working devices
-tags: [fleet, dispatch, docker, gpu, infrastructure]
+title: The stack capability is retired; its former checks need the test database
+tags: [fleet, dispatch, docker, infrastructure]
 related: ["[[fleet-runner-battery-refusal-and-nixos-test-tag]]"]
 source_paths:
-  - tools/fleet/src/fleet/core/linux_stack_probe.py
   - tools/fleet/src/fleet/core/linux_toolchain_probe.py
+  - tools/fleet/src/fleet/contracts/tags.py
   - tools/fleet/registry/projects/MCPs/doc-extract-api.json
   - tools/fleet/registry/projects/MCPs/transcriber-api.json
   - tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json
-  - tools/fleet/tests/test_linux_stack_probe.py
-  - tools/fleet/tests/test_stack_placement.py
+  - tools/fleet/tests/test_testdb_container_placement.py
+  - tools/fleet/tests/test_tags.py
   - tools/fleet/tests/test_resources.py
   - tools/fleet/src/fleet/core/run_lease.py
   - tools/fleet/registry/projects/MCPs/mcp-shared.json
   - tools/fleet/registry/projects/MCPs/packages/db.json
   - tools/fleet/registry/projects/MCPs/packages/tenant.json
 source_git_blobs:
-  tools/fleet/src/fleet/core/linux_stack_probe.py: 0ba7594484b2d1205178d50a29e0d98f5bdf69ca
-  tools/fleet/src/fleet/core/linux_toolchain_probe.py: 585d9d929dd5189ea17adb56b1af4d7c8e4ae27b
-  tools/fleet/registry/projects/MCPs/doc-extract-api.json: 2ef50fd8c62c5267ae8412a1d2dd0346f2bc8a58
-  tools/fleet/registry/projects/MCPs/transcriber-api.json: 7535f9e022ee19560ff6d18b9daf9513f85d9111
-  tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: 04021a60ecda5bb20d5c0a520cb99381ba895a94
-  tools/fleet/tests/test_linux_stack_probe.py: fa484062368605abe705f19be9f2a45497f567b5
-  tools/fleet/tests/test_stack_placement.py: caef168da1265cc9b1c3863ab814a3c056a5a860
+  tools/fleet/src/fleet/core/linux_toolchain_probe.py: 98684b33a3caef73b73dc42efb3416fc4e1be67d
+  tools/fleet/src/fleet/contracts/tags.py: 4b33decdc14a463497e41045442e281652f8966c
+  tools/fleet/registry/projects/MCPs/doc-extract-api.json: 33151dc55dc5cd03e4f9bf2160af9af3d99a6f04
+  tools/fleet/registry/projects/MCPs/transcriber-api.json: 015163b886dead39b71abba307a2e96e8ec2ad37
+  tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: d03c44c9a676d66c31fb8869e9514b63eeff7c73
+  tools/fleet/tests/test_testdb_container_placement.py: 590f7c7652be39b36eaf7569083cda176fa0046d
+  tools/fleet/tests/test_tags.py: bef5fc4e079b5dcb024487d3159d3254a427bf25
   tools/fleet/tests/test_resources.py: 9db493084a21b848d4dd12f0f9524176053a9d9b
   tools/fleet/src/fleet/core/run_lease.py: 626df23b4d1e621883366d3c97b702fb6ea22982
-  tools/fleet/registry/projects/MCPs/mcp-shared.json: 91be65baec05822d79d8d1f1d26cf75c67f739b2
-  tools/fleet/registry/projects/MCPs/packages/db.json: 46ef93eaf1f9afc36497a2317572dba7a6446791
+  tools/fleet/registry/projects/MCPs/mcp-shared.json: 354505a3f2c2ae6786a452f995e227e13711f383
+  tools/fleet/registry/projects/MCPs/packages/db.json: 19f531b2e83c3371301b80c02c40fc7d6680bd25
   tools/fleet/registry/projects/MCPs/packages/tenant.json: 9c9dab771bed72e7f7d62ab38a6fff3e68a16121
-fact_checked: "2026-12-03"
+fact_checked: "2026-12-10"
 confidence: high
 hubs: [infrastructure]
 ---
 
-# Stack checks require the delivered images and working devices
+# The stack capability is retired; its former checks need the test database
 
-The API toolchain probe consumes `test-images.json` beside its staged script. MCPs' test-image distributor owns that inventory; this consumer contains no service image list. The file must contain one version-1 JSON object with a network and a nonempty array of unique image names, exact SHA-256 image IDs and boolean GPU requirements. Missing, malformed or concatenated inventories refuse the stack capability.[^inventory]
+Until 2026-12-10 the fleet had a `stack` tag. A node carried it only while the daemon its check unit reached held the corvis compose stack's network and the exact image IDs in MCPs' distributed test-image inventory. doc-extract-api, transcriber-api and pg-backup-sidecar required it, because their docker suites started those deployed images on that network. That tied each check to whatever image a node had last built, not to the commit under test.
 
-The probe reads the inventory once, then asks the check daemon for its network and every image's actual ID. A stale second image refuses admission even when the first matches. The same `unit` boundary used by checks carries these commands, so an SSH account's access alone cannot establish readiness.[^daemon]
+MCPs board task `89579582` deleted the doc-extract-api and transcriber-api docker suites. Board task `c95335d2` then moved pg-backup-sidecar's entry smoke onto its Dockerfile's `postgres-runtime` stage, which is built from public bases, and deleted the overlay helper that needed the deployed image. The tag was then retired from the toolchain probe, the node contract, the machine declarations and the three project rows. A row still naming `stack` is refused at decode, as `windows` and `elevated` are.[^retired]
 
-GPU admission retains the existing host-driver and rootless-container checks. When the verified inventory declares GPU images, each immutable image ID must also run `python -m mcp_shared_py.cuda` through the check daemon with `--gpus all`. That shared image-side command checks CUDA availability and measures the card through torch. Admission requires a successful exit and a positive decimal MiB reading; empty, zero, nondecimal and noncanonical readings are refused. Each transient CUDA container carries the exact `io.corvis.fleet.probe=stack-gpu` purpose label so the infrastructure audit can give it a verdict without excluding it from the daemon inventory. This measures runtime availability, not capacity for a particular model. Image order is irrelevant; CPU images impose no additional GPU runtime requirement.[^gpu]
+The three projects now require `testdb` and `cxx` and nothing else, and keep their `corvis-fleet-testdb` lease and null node. The `testdb` line is asked from inside a check's unit and answers only when that unit reaches the daemon holding the test database. That is also the daemon pg-backup-sidecar's container smokes build and run on.[^placement]
 
-The document and transcription projects require `testdb`, `cxx`, `stack` and `gpu`; backup requires the first three. All three retain the exclusive `corvis-fleet-testdb` lease and have no node pin. This admits a compatible worker only after its capability readings satisfy the real project declaration.[^placement]
+pg-backup-sidecar does not take the `docker` tag instead. That tag runs a build as `execdocker` on its rootless daemon, whose test-database phase cannot start `corvis-fleet-testdb` on the unit's own daemon, and six of the sidecar's suites need that database.[^placement]
 
 Database reservations follow each suite's declared resources. The required
 `mcp-shared` check declares no test database reservation. Its shipped-registry
@@ -56,11 +56,6 @@ reservation failed exactly the two new node cases in fleet job `ff94a8f1`
 (3,793 other tests passed, 100% coverage); that declaration was removed before
 final validation.[^shared-resource]
 
-Command-path tests run the rendered shell and real jq against recording Docker processes, including actual nonzero exits. They cover malformed input, stale IDs, invalid CUDA readings and a later GPU image failing after an earlier one succeeds. These tests establish the probe's admission logic; deployment and successful complete service checks on another worker require separate live evidence. The stronger probe must be rolled only after the distributor delivers images containing the shared CUDA command.[^tests]
-
-[^inventory]: `tools/fleet/src/fleet/core/linux_stack_probe.py:15` — `INVENTORY_FILTER`; `:34` — `STACK_PROBE_BODY` reads the distributor inventory.
-[^daemon]: `tools/fleet/src/fleet/core/linux_stack_probe.py:39-47` — network and per-image inspection before the version; `tools/fleet/src/fleet/core/linux_toolchain_probe.py:113-125` — check-unit identity and daemon access.
-[^gpu]: `tools/fleet/src/fleet/core/linux_stack_probe.py` § `stack_gpu_ready` in `STACK_PROBE_BODY` — GPU image selection, shared CUDA command and reading validation; `tools/fleet/src/fleet/core/linux_toolchain_probe.py:77-89` — existing rootless device admission and the added stack requirement.
-[^placement]: `tools/fleet/registry/projects/MCPs/doc-extract-api.json:6-15`, `tools/fleet/registry/projects/MCPs/transcriber-api.json:6-15`, `tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json:6-14` — exclusive resource, required tags and null node; `tools/fleet/tests/test_stack_placement.py:13-45` — real registry and capacity admission, including each missing prerequisite.
-[^tests]: `tools/fleet/tests/test_linux_stack_probe.py` § `run_probe`, `test_gpu_admission_checks_the_declared_gpu_image_after_a_cpu_image`, `test_a_later_gpu_runtime_refusal_cannot_be_masked_by_the_first_image`, and `test_a_device_node_without_a_valid_cuda_measurement_is_not_gpu_ready`, and `test_every_cuda_probe_declares_its_auditable_purpose` — exact command-path acceptance and refusal assertions.
+[^retired]: `tools/fleet/src/fleet/contracts/tags.py:129-140` — `NodeTag` without `stack`, and the queue CHECK that still admits it until MCPs board task `a4ffb0c4`; `tools/fleet/tests/test_tags.py` § `test_the_retired_words_are_refused_like_any_other` — `stack` refused at decode.
+[^placement]: `tools/fleet/registry/projects/MCPs/doc-extract-api.json:6-13`, `tools/fleet/registry/projects/MCPs/transcriber-api.json:6-13`, `tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json:5-12` — exclusive resource, required tags and null node; `tools/fleet/src/fleet/core/linux_toolchain_probe.py:100-114` — the `testdb` line asked inside the check unit; `tools/fleet/tests/test_testdb_container_placement.py` § `test_former_stack_projects_admit_testdb_workers_and_reject_missing_prerequisites` — real registry and capacity admission, including each missing prerequisite.
 [^shared-resource]: `tools/fleet/tests/test_resources.py` § test_shipped_shared_suite_does_not_hold_the_database; `tools/fleet/src/fleet/core/run_lease.py` § open_lease and § held_on_node; the shared, database and tenant registry files in source_paths, § exclusive_resources (absent for shared). Negative probe `ff94a8f1-443f-4a0d-9e20-3b8564faf734`, API `5b18d244e3db7bb786759269035766f62a29153f`, retained transcript `sedona:/home/corvis/fleet/stage/logs/tools-fleet-sedona-1796326067.log`, § short test summary info.
