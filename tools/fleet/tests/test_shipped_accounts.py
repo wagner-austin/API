@@ -50,7 +50,9 @@ def test_every_machine_the_fleet_logs_in_to_is_reached_as_corvis() -> None:
     others = {name: user for name, user in accounts.items() if user not in (None, FLEET_ACCOUNT)}
 
     assert others == {}
-    assert (accounts["colossus"], accounts["diphtheria"]) == (FLEET_ACCOUNT, FLEET_ACCOUNT)
+    # Some machine is logged in to at all, so the line above judges something;
+    # which ones is the roster's to say (MCPs board task 781fd254).
+    assert [name for name, user in accounts.items() if user == FLEET_ACCOUNT] != []
 
 
 def test_a_machine_file_naming_another_account_is_found() -> None:

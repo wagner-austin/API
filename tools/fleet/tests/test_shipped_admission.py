@@ -176,7 +176,10 @@ def test_the_measured_nodes_are_the_bounded_ones() -> None:
         if node["budget"]["checks_at_once"] is not None
     }
 
-    assert bounds == {"diphtheria": 1, "serendipity": 1}
+    # Each bounded node is one whose grant BOUNDED_GRANTS records as measured,
+    # read from that table rather than named again here (MCPs board task
+    # 781fd254), and each takes one check at a time.
+    assert bounds == dict.fromkeys(BOUNDED_GRANTS, 1)
 
 
 @pytest.mark.parametrize(("name", "measured"), sorted(BOUNDED_GRANTS.items()))
@@ -269,7 +272,8 @@ def test_every_hub_checks_only_its_pinned_projects() -> None:
         name for name, node in workspace["nodes"].items() if node["budget"]["pinned_checks_only"]
     }
 
-    assert hubs == {"lacrymal"}
+    # The hubs are read from the roster's roles, never named (MCPs board task 781fd254).
+    assert hubs
     assert declared == hubs
     for hub_name in hubs:
         node = workspace["nodes"][hub_name]
@@ -409,12 +413,18 @@ def test_any_pool_worker_whose_probe_found_nixos_test_checks_the_nixos_flake() -
     assert {name: code for name, code in without_tag.items() if name in pool} == dict.fromkeys(
         pool, FleetErrorCode.NODE_LACKS_TAG
     )
-    # Every pool node its jobs finished on keeps it (loki and lavender),
-    # lacrymal leaves the pool as the hub (bab57258), and serendipity's 7 cores
-    # hold no worker, as its 15.4 GB already held none.
-    assert {"lavender", "loki"} <= roomy
-    assert "lacrymal" not in pool
-    assert "serendipity" in pool - roomy
+    # Some pool node is roomy enough to run it, and every hub leaves the pool
+    # (bab57258); both are read from the registry rather than naming the
+    # nodes that hold today (MCPs board task 781fd254), and the comprehension
+    # above already decides which pool nodes are too small.
+    hubs = {
+        name
+        for name, machine in workspace["machines"].items()
+        if machine["role"] is MachineRole.HUB
+    }
+    assert roomy
+    assert hubs
+    assert hubs & pool == set()
 
 
 def test_the_nixos_flake_declares_the_dispatch_share_its_nix_daemon_fills() -> None:

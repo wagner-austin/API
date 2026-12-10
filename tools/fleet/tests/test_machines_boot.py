@@ -14,6 +14,8 @@ breaks them on every audit pass.
 
 from __future__ import annotations
 
+from typing import Final
+
 from platform_core.json_utils import (
     JSONObject,
     JSONValue,
@@ -51,6 +53,18 @@ PENDRAGON_MAC = "3c:ab:72:5a:74:a1"
 #: at 2026-11-04T22:47:39Z for its NixOS install (MCPs board task 59b6684d).
 ZIGGURAT_MAC = "d8:9e:f3:9c:46:42"
 
+#: Each measured boot adapter, by the machine it was measured on: a record of
+#: measurements, so a machine's retirement deletes its row here and its
+#: constant above, and no assertion lists the roster's members.
+MEASURED_BOOT_MACS: Final[dict[str, str]] = {
+    "demure": DEMURE_MAC,
+    "diphtheria": DIPHTHERIA_MAC,
+    "lavender": LAVENDER_MAC,
+    "loki": LOKI_MAC,
+    "pendragon": PENDRAGON_MAC,
+    "ziggurat": ZIGGURAT_MAC,
+}
+
 #: The udev ID_SERIAL of each netboot machine's install disk, read over ssh
 #: with udevadm on 2026-10-22 (MCPs board task c64006b9): lavender's one SATA
 #: SSD. demure's one NVMe, whose netboot install accepted it on 2026-10-22
@@ -67,6 +81,17 @@ PENDRAGON_INSTALL_DISK = "Micron_2400_MTFDKBK512QFM_2316400BBFD4_1"
 LAVENDER_INSTALL_DISK = "Samsung_SSD_870_EVO_1TB_S75BNL0WA21603B"
 LOKI_INSTALL_DISK = "SAMSUNG_MZVL81T0HELB-00BTW_S7HZNX0XC49177_1"
 DEMURE_INSTALL_DISK = "Samsung_SSD_990_PRO_2TB_S73WNJ0TC01638D_1"
+
+#: Each measured install disk's serial, by the machine it was read on, kept
+#: as a record of measurements like :data:`MEASURED_BOOT_MACS`.
+MEASURED_INSTALL_DISKS: Final[dict[str, str]] = {
+    "demure": DEMURE_INSTALL_DISK,
+    "diphtheria": DIPHTHERIA_INSTALL_DISK,
+    "lavender": LAVENDER_INSTALL_DISK,
+    "loki": LOKI_INSTALL_DISK,
+    "pendragon": PENDRAGON_INSTALL_DISK,
+    "ziggurat": ZIGGURAT_INSTALL_DISK,
+}
 
 #: demure's adb server, as its roster file declares it since MCPs board task b43ca6be.
 ADB_LISTENER: JSONObject = {
@@ -144,48 +169,56 @@ def test_measured_boot_macs_stay_pinned_and_the_netboot_holder_declares_none() -
     declared = {name: m["bootMac"] for name, m in machines.items() if m["bootMac"] is not None}
     # Automatic admission adds a disabled worker before its first install.
     # Pin measured identities without making each admission a test-code edit.
-    assert {
-        name: declared[name]
-        for name in ("demure", "diphtheria", "lavender", "loki", "pendragon", "ziggurat")
-    } == {
-        "demure": DEMURE_MAC,
-        "diphtheria": DIPHTHERIA_MAC,
-        "lavender": LAVENDER_MAC,
-        "loki": LOKI_MAC,
-        "pendragon": PENDRAGON_MAC,
-        "ziggurat": ZIGGURAT_MAC,
-    }
+    assert {name: declared[name] for name in MEASURED_BOOT_MACS} == MEASURED_BOOT_MACS
     # An arm keys on the MAC, so two machines naming one adapter would hand
     # one's installer to the other (MCPs board task 7d7ea0e9).
     macs = [require_str(m, "bootMac") for m in machines.values() if m["bootMac"] is not None]
     assert len(macs) == len(set(macs))
-    # demure is a server since MCPs board task 4ec65b8f and keeps its MAC,
-    # since its reinstall as the stack host is a netboot install too; loki is
-    # a worker the netboot installs (MCPs board task 7d7ea0e9), its vpn-jump
-    # role retired since nothing in the fleet reaches HPC3 (MCPs board task
-    # 1d9ad999).
-    assert machines["demure"]["role"] == "server"
-    assert machines["demure"]["duties"] == ["devices"]
-    assert machines["loki"]["role"] == "worker"
-    # The hub is armable since the netboot duty moved to emerald (MCPs board
-    # task ab48f939); the duty's holder never is, since it serves every
+    # Each role and duty is read from the roster rather than named here (MCPs
+    # board task 781fd254), so a machine's retirement or a duty's move is its
+    # roster line alone. The server, which keeps its MAC since its reinstall
+    # as the stack host is a netboot install too (MCPs board task 4ec65b8f),
+    # holds the devices duty (MCPs board task b43ca6be); the hub, armable
+    # since the netboot duty left it (MCPs board task ab48f939), holds control
+    # and sessions; the session host is armable since its NixOS configuration
+    # is the flake's (MCPs board task 59b6684d), and its install wipes every
+    # session. The netboot duty's holder never is, since it serves every
     # install, its own included (fleet-mcp's requireMachineBootMac).
-    assert machines["lacrymal"]["role"] == "hub"
-    assert machines["lacrymal"]["duties"] == ["control", "sessions"]
-    assert machines["diphtheria"]["role"] == "worker"
-    assert machines["diphtheria"]["duties"] == []
-    # The sessions duty is lacrymal's alone since MCPs board task f70a739b:
-    # the lease never handed back from the standby, so while diphtheria held
-    # it the room gates on lacrymal started no supervisor pass.
-    assert machines["lacrymal"]["standby"] == []
-    assert machines["diphtheria"]["standby"] == []
-    # With devices moved to demure under MCPs board task b43ca6be, diphtheria
-    # holds no duty and reaches no node, so its reachKey is null (fleet-mcp's
-    # decodeReachKey refuses a key on a plain worker).
-    assert machines["diphtheria"]["reachKey"] is None
-    # The session host is armable since its NixOS configuration is the
-    # flake's (MCPs board task 59b6684d); its install wipes every session.
-    assert machines["ziggurat"]["role"] == "session-host"
+    by_role = {
+        role: sorted(name for name, m in machines.items() if m["role"] == role)
+        for role in ("server", "hub", "session-host")
+    }
+    holders = {
+        duty: sorted(
+            name for name, m in machines.items() if duty in narrow_json_to_list(m["duties"])
+        )
+        for duty in ("devices", "control", "sessions")
+    }
+    assert all(by_role.values())
+    assert holders == {
+        "devices": by_role["server"],
+        "control": by_role["hub"],
+        "sessions": by_role["hub"],
+    }
+    assert [name for names in by_role.values() for name in names if name not in declared] == []
+    # The sessions duty is the hub's alone since MCPs board task f70a739b: the
+    # lease never handed back from a standby, so while another machine held
+    # it the room gates on the hub started no supervisor pass.
+    standing_by = [
+        name for name, m in machines.items() if "sessions" in narrow_json_to_list(m["standby"])
+    ]
+    assert standing_by == []
+    # A worker holding and standing by for no duty reaches no node, so its
+    # reachKey is null (fleet-mcp's decodeReachKey refuses a key on a plain
+    # worker).
+    assert {
+        name: m["reachKey"]
+        for name, m in machines.items()
+        if m["role"] == "worker"
+        and narrow_json_to_list(m["duties"]) == []
+        and narrow_json_to_list(m["standby"]) == []
+        and m["reachKey"] is not None
+    } == {}
     for name in declared:
         assert machines[name]["role"] in ("worker", "server", "vpn-jump", "hub", "session-host")
         assert machines[name]["platform"] == "linux"
@@ -250,16 +283,9 @@ def test_measured_disk_serials_stay_pinned_and_only_boot_macs_have_disk_rules() 
     # included, since no install chooses a disk on it.
     machines = {name: narrow_json_to_dict(entry) for name, entry in _machines().items()}
     named = {name: m["installDisk"] for name, m in machines.items() if m["installDisk"] is not None}
-    assert {
-        name: named[name]
-        for name in ("demure", "diphtheria", "lavender", "loki", "pendragon", "ziggurat")
-    } == {
-        "demure": {"rule": "serial", "serial": DEMURE_INSTALL_DISK},
-        "diphtheria": {"rule": "serial", "serial": DIPHTHERIA_INSTALL_DISK},
-        "lavender": {"rule": "serial", "serial": LAVENDER_INSTALL_DISK},
-        "loki": {"rule": "serial", "serial": LOKI_INSTALL_DISK},
-        "pendragon": {"rule": "serial", "serial": PENDRAGON_INSTALL_DISK},
-        "ziggurat": {"rule": "serial", "serial": ZIGGURAT_INSTALL_DISK},
+    assert {name: named[name] for name in MEASURED_INSTALL_DISKS} == {
+        name: {"rule": "serial", "serial": serial}
+        for name, serial in MEASURED_INSTALL_DISKS.items()
     }
     assert sorted(name for name, m in machines.items() if m["installDisk"] is None) == sorted(
         name for name, m in machines.items() if not _netbooted(m)

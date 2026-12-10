@@ -65,7 +65,20 @@ def _lease(*, resources: tuple[str, ...], node: str = "lavender") -> Lease:
     )
 
 
-@pytest.mark.parametrize("node", ["lavender", "sedona"])
+def _pool_nodes() -> list[str]:
+    """The shipped registry's enabled nodes that take unpinned checks (MCPs board task 781fd254).
+
+    Returns:
+        Their names, in name order.
+    """
+    return sorted(
+        name
+        for name, node in shipped_workspace()["nodes"].items()
+        if node["enabled"] and not node["budget"]["pinned_checks_only"]
+    )
+
+
+@pytest.mark.parametrize("node", _pool_nodes())
 def test_shipped_database_suites_share_a_node(tmp_path: pathlib.Path, node: str) -> None:
     """Two database suites run on one node at once; one project still runs once.
 

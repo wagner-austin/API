@@ -66,11 +66,11 @@ def test_no_project_row_requires_windows_or_elevated() -> None:
     assert naming == []
 
 
-def test_every_machine_is_linux_and_loki_returned_as_linux() -> None:
+def test_every_machine_is_linux() -> None:
     machines = require_dict(shipped_document(), "machines")
     platforms = {name: require_dict(machines, name)["platform"] for name in machines}
 
-    assert platforms["loki"] == "linux"
+    assert platforms
     assert {name for name, platform in platforms.items() if platform != "linux"} == set()
 
 

@@ -20,6 +20,7 @@ import pathlib
 from typing import Final
 
 import pytest
+from platform_core.json_utils import narrow_json_to_list, require_dict
 
 from fleet.cli.runners import load_runner_spec
 from fleet.contracts.source import InstallStep, ProjectSource
@@ -27,6 +28,42 @@ from fleet.contracts.tags import NodeTag
 from fleet.contracts.workspace import decode_fleet_workspace, require_node, require_project
 from tests._host import RUNNER_HOST_OPTION
 from tests._registry import shipped_document
+
+#: The prefix every served lane's project name carries before its host.
+SERVED_PREFIX: Final[str] = "MCPs/execution-served-"
+
+
+def _served_hosts(*, test_database: bool) -> list[str]:
+    """The hosts of the shipped served lanes, read from the registry (MCPs board task 781fd254).
+
+    Args:
+        test_database: Whether to name the lanes that require the test
+            database tag, or those that do not.
+
+    Returns:
+        Each such lane's host, as its project name carries it, in name order.
+    """
+    workspace = decode_fleet_workspace(shipped_document())
+    return sorted(
+        name.removeprefix(SERVED_PREFIX)
+        for name, project in workspace["projects"].items()
+        if name.startswith(SERVED_PREFIX)
+        and (NodeTag.TESTDB in project["required_tags"]) == test_database
+    )
+
+
+def _devices_holders() -> list[str]:
+    """The shipped machines holding the devices duty, read from the registry.
+
+    Returns:
+        Their names, in name order.
+    """
+    machines = require_dict(shipped_document(), "machines")
+    return sorted(
+        name
+        for name in machines
+        if "devices" in narrow_json_to_list(require_dict(machines, name)["duties"])
+    )
 
 
 @pytest.mark.parametrize(
@@ -52,7 +89,7 @@ def test_phone_lanes_use_the_declared_usb_route_and_serialize_device_access(
     workspace rather than treating the subdirectory as a new package.
     """
     project = require_project(decode_fleet_workspace(shipped_document()), f"MCPs/{name}")
-    assert project["node"] == "demure"
+    assert [project["node"]] == _devices_holders()
     assert project["required_tags"] == tags
     assert project["exclusive_resources"] == ("corvis-phone-device-tests",)
     install = (
@@ -156,7 +193,7 @@ def test_the_deploy_cases_run_isolated_on_a_rootless_daemon() -> None:
     )
 
 
-@pytest.mark.parametrize("host", ["demure", "lacrymal"])
+@pytest.mark.parametrize("host", _served_hosts(test_database=False))
 def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
     """MCPs/execution-served-<host> reads that host's live services and duties.
 
@@ -200,7 +237,8 @@ def test_each_served_lane_runs_on_its_declared_host_alone(host: str) -> None:
     )
 
 
-def test_the_gateway_hosts_served_lane_prepares_a_test_database() -> None:
+@pytest.mark.parametrize("host", _served_hosts(test_database=True))
+def test_the_gateway_hosts_served_lane_prepares_a_test_database(host: str) -> None:
     """MCPs/execution-served-diphtheria is the served lane of the SMS gateway's host.
 
     Besides what every served lane reads, its usage-limit case drives the
@@ -211,11 +249,13 @@ def test_the_gateway_hosts_served_lane_prepares_a_test_database() -> None:
     served-lane marker is written, which stays the last step. The run
     database is its own (MCPs board task 42784b8e), so it holds no exclusive
     resource (MCPs board task f50e40ea). It declares ``base_branch`` main as
-    every served lane does (MCPs board task 8038e292).
+    every served lane does (MCPs board task 8038e292). Every served lane
+    requiring the test database is held to it, read from the registry
+    (MCPs board task 781fd254).
     """
     workspace = decode_fleet_workspace(shipped_document())
-    project = require_project(workspace, "MCPs/execution-served-diphtheria")
-    assert project["node"] == "diphtheria"
+    project = require_project(workspace, f"{SERVED_PREFIX}{host}")
+    assert project["node"] == host
     assert project["required_tags"] == (NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX)
     assert project["exclusive_resources"] == ()
     prepare = ("make", "-s", "-C", "scripts/fleet-prepare")

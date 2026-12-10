@@ -165,8 +165,8 @@ class TestTheHostTargetLane:
         ("word", "node", "places"),
         [
             ("hub", None, {}),
-            ("node", "sedona", {}),
-            ("sessions", "ziggurat", {}),
+            ("node", "worker-a", {}),
+            ("sessions", "session-host-a", {}),
             ("netboot", None, NETBOOT),
             ("research", None, {}),
         ],
