@@ -11,7 +11,6 @@ here runs it.
 
 - Python 3.11+
 - Poetry
-- Docker and Docker Compose, only for `make infra`
 
 ## Project structure
 
@@ -104,12 +103,6 @@ poetry run ruff format .
    ```
 
 3. Register it as a fleet project so its check can run on the fleet.
-
-## Shared infrastructure
-
-`docker-compose.yml` declares Redis, Kafka, PostgreSQL and a gateway, which
-`make infra` starts and `make down`, `make status` and `make logs` manage. No
-package in this tree uses them since the services were archived.
 
 ## Troubleshooting
 
