@@ -10,7 +10,7 @@
   ],
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",
-    "path": "execution",
+    "path": "execution-twin",
     "install": [
       {
         "phase": "install",
@@ -29,18 +29,7 @@
           "-s",
           "-C",
           "scripts/fleet-prepare",
-          "workspace-build",
-          "ROOTS=execution:mcp-proxy"
-        ]
-      },
-      {
-        "phase": "twin-lane",
-        "argv": [
-          "make",
-          "-s",
-          "-C",
-          "scripts/fleet-prepare",
-          "twin-lane"
+          "workspace-build"
         ]
       }
     ],

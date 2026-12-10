@@ -305,42 +305,27 @@ def test_a_served_lane_step_runs_last_and_only_for_the_served_projects() -> None
     }
 
 
-def test_a_twin_lane_step_runs_last_and_only_for_the_docker_lane_twin_project() -> None:
-    """MCPs fleet-prepare's twin-lane phase writes the marker that makes the
-    execution workspace collect tests/passkey-twin.test.ts alone (MCPs board
-    task 83b5c38f): a push touching one of mcp-proxy's Keycloak twins queues
-    that row and reads the twins' own cases from its log. The case starts
-    Keycloak and mailpit, so its row requires the docker tag, which runs its
-    build as execdocker against that user's rootless daemon, and the step
-    follows install and workspace-build, which store the tree's untracked
-    files for the node's next row.
-
-    Its workspace build names mcp-proxy as a root beside execution, as the
-    deploy and linux lanes' do: the twin's check page names the relay bundle
-    by the hash of mcp-proxy/assets/relay.js, which only mcp-proxy's build
-    writes, and execution's own plan never reaches mcp-proxy. Without the
-    root, fleet job b5ef14b9 at MCPs 266eece7e failed reading that file
-    (MCPs board task f9074c8f)."""
+def test_the_twin_project_checks_its_own_workspace_on_the_docker_lane() -> None:
+    """MCPs/execution-twin runs mcp-proxy's Keycloak twins (MCPs board task
+    83b5c38f). Since MCPs board task 013ee47e it is the execution-twin
+    workspace, which depends on mcp-proxy, so CI's selection queues it only
+    for what its twins read, where as a twin-lane marker over execution every
+    change reaching execution queued it. Its workspace build is the plain
+    one, the row's workspace and its dependencies, which reach mcp-proxy and
+    so write mcp-proxy/assets/relay.js, the file whose absence failed fleet
+    job b5ef14b9 at MCPs 266eece7e (MCPs board task f9074c8f). The case
+    starts Keycloak and mailpit, so the row requires the docker tag, which
+    runs its build as execdocker against that user's rootless daemon."""
     workspace = decode_fleet_workspace(shipped_document())
-    marking = {
-        name: steps
-        for name, steps in _steps().items()
-        if any(step["argv"][4:] == ("twin-lane",) for step in steps)
-    }
 
-    assert sorted(marking) == ["MCPs/execution-twin"]
     project = workspace["projects"]["MCPs/execution-twin"]
     assert (project["required_tags"], project["node"]) == ((NodeTag.LINUX, NodeTag.DOCKER), None)
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/MCPs.git",
-        path="execution",
+        path="execution-twin",
         install=(
             InstallStep(phase="install", argv=(*PREPARE, "install")),
-            InstallStep(
-                phase="workspace-build",
-                argv=(*PREPARE, "workspace-build", "ROOTS=execution:mcp-proxy"),
-            ),
-            InstallStep(phase="twin-lane", argv=(*PREPARE, "twin-lane")),
+            InstallStep(phase="workspace-build", argv=(*PREPARE, "workspace-build")),
         ),
         companions=(),
     )

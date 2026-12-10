@@ -113,9 +113,9 @@ class TestTheInventory:
         )
 
         lanes = named["execution"]
-        assert {"MCPs/execution-linux", "MCPs/execution-deploy", "MCPs/execution-twin"} <= set(
-            lanes
-        )
+        assert {"MCPs/execution-linux", "MCPs/execution-deploy"} <= set(lanes)
+        # The twins check a workspace of their own (MCPs board task 013ee47e).
+        assert named["execution-twin"] == ("MCPs/execution-twin",)
         assert "chat/execution" not in lanes
         assert "corvis-stick/execution-linux" not in lanes
         assert list(lanes) == sorted(lanes)

@@ -374,11 +374,12 @@ def test_project_reads_host_flag_and_shipped_execution_projects() -> None:
     assert encode_project_config(flagged)["reads_host"] is True
 
     loaded = decode_fleet_workspace(shipped_document())
+    # The twins are a workspace of their own since MCPs board task 013ee47e.
     execution_projects = sorted(
         name
         for name, cfg in loaded["projects"].items()
         if cfg["source"] is not None
-        and cfg["source"]["path"] == "execution"
+        and cfg["source"]["path"] in {"execution", "execution-twin"}
         and name.startswith("MCPs/")
     )
     assert execution_projects == [

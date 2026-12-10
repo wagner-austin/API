@@ -1510,14 +1510,14 @@ it. The tag said so rather than letting a Windows node claim a check it
 could not install, until no Windows node was left (board task e705f08c).
 
 **`MCPs/execution-twin` requires `docker`** (MCPs board task 83b5c38f,
-2026-10-21). It is the execution workspace again, ending with MCPs
-fleet-prepare's `twin-lane` phase, whose marker makes its `make check` run
-`tests/passkey-twin.test.ts` alone: mcp-proxy's `make test-twin`, which
-starts Keycloak and mailpit, so the build runs as execdocker against that
-user's rootless daemon. A push from ziggurat touching one of mcp-proxy's
-Keycloak twins queues it, because a node runs a project's `make check`
-whatever the command (`MAKE_TARGET`), and only `vitest.twin.config.ts`
-includes the twins. Since MCPs board task 94d23062 sent a push's container
+2026-10-21). Since MCPs board task 013ee47e it is MCPs' `execution-twin`
+workspace, which depends on mcp-proxy, so CI's selection queues it only for
+what the twins read; before, a `twin-lane` marker over the execution
+workspace was queued by every change reaching execution. Its `make check`
+runs mcp-proxy's `make test-twin`, which starts Keycloak and mailpit, so the
+build runs as execdocker against that user's rootless daemon. A node runs a
+project's `make check` whatever the command (`MAKE_TARGET`), and only
+`vitest.twin.config.ts` includes the twins. Since MCPs board task 94d23062 sent a push's container
 suites to their project's fleet `make test`, the twins, which that run never
 includes, were refused as UNRUNNABLE; before it they ran on ziggurat and
 failed EACCES on `/var/run/docker.sock`. It names no node, so any node
