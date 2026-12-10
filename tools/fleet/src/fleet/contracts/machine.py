@@ -40,6 +40,16 @@ by its budget's ``reserved_cores`` and ``reserved_ram_gb`` sized from its
 measured load, and ``pinned_checks_only`` is a choice the budget makes, as it
 is on any node, not one the role forces.
 
+A HUB TAKES NO ORDINARY CHECKS (MCPs board task bab57258; the operator,
+2026-12-10: "and sure excuse alcrymal"). A ``hub`` runs the control plane
+(proofs, deploys, node runners, inspections, cache pushes and the relay
+runner), so the fleet's general pool is never offered to it: its
+``dispatch`` is a reason, or a capacity whose budget declares
+``pinned_checks_only``, leaving it only the checks pinned to it by name.
+Dispatch reads that budget flag and never the role, so the role is held
+to the flag here rather than spelled a second time in
+:mod:`fleet.core.capacity`.
+
 So ``enabled`` is said once, whether the machine is expected to answer, and
 a node dispatches exactly when it is enabled and not held. ``host`` is the
 machine's name, which is its ssh alias everywhere.
@@ -96,6 +106,8 @@ PLATFORM = "linux"
 class MachineRole(StrEnum):
     """What a machine is for, the identity registry's closed vocabulary."""
 
+    #: Runs the fleet control plane and takes no ordinary checks, only
+    #: those pinned to it by name (MCPs board task bab57258).
     HUB = "hub"
     VPN_JUMP = "vpn-jump"
     WORKER = "worker"
@@ -168,7 +180,8 @@ def decode_machine(name: str, value: JSONValue) -> Machine:
             ``dispatch`` is neither a non-empty reason nor an object,
             ``held`` is neither null nor a non-empty reason, a node held
             out of dispatch is not enabled (a machine that is off is held by
-            being off, and a reason on it would say a second thing).
+            being off, and a reason on it would say a second thing), or a hub
+            declares a capacity that would take checks not pinned to it.
     """
     if not isinstance(value, dict):
         raise JSONTypeError(f"machine {name!r} must be a JSON object, got {type(value).__name__}")
@@ -200,6 +213,12 @@ def decode_machine(name: str, value: JSONValue) -> Machine:
         )
     held = _decode_held(name, dispatch, enabled=enabled)
     node = decode_node_config(dispatch, host=name, enabled=enabled and held is None)
+    if role is MachineRole.HUB and not node["budget"]["pinned_checks_only"]:
+        raise JSONTypeError(
+            f"machine {name!r} is a hub, which takes no ordinary checks, and its dispatch would "
+            "take any check its tags fit: declare budget.pinned_checks_only true, so it takes "
+            "only the checks pinned to it, or give dispatch as the reason it takes none"
+        )
     return Machine(
         name=name,
         role=role,
