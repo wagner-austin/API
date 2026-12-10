@@ -97,7 +97,7 @@ One row per package, each column read as the list above says, at API `adda8c020`
 | `tools/hpc3-execution` | none | none | 2026-09-30 `4e8a0f44f` | 0 | 1 KB | no | deleted 2026-12-08: no registry entry, never run[^unused] |
 | `tools/lock-wake` | hub pump | none | 2026-10-10 `35778d50c` | 7 | 239 KB | no | keep: fleet tooling |
 | `tools/maketools` | none | none | 2026-11-01 `1ed3ada33` | 125 | 475 KB | no | keep: fleet tooling |
-| `tools/maketools-execution` | none | none | 2026-11-01 `78c46a140` | 1052 | 3 KB | no | keep: fleet tooling |
+| `tools/maketools-execution` | none | none | 2026-11-01 `78c46a140` | 1052 | 3 KB | no | keep: fleet tooling (removed 2026-12-10, below) |
 
 `clients/docs` is one 19 KB document, not a package, and is left out.[^size]
 
@@ -120,6 +120,10 @@ The deploy-test lane stays, with a new subject: `tools/maketools-execution`, the
 ## The third wave, 2026-12-08: the ML research
 
 The operator, mostly done with the ML work, approved archiving it whole on 2026-12-08, `covenant_ml`'s WRDS and CRSP markets research included.[^wave3] So `services/Model-Trainer` and `services/covenant-radar-api` left, which empties `services/`; with them `libs/cleargbm`, `libs/cleargbm_rs`, `libs/covenant_domain`, `libs/covenant_ml`, `libs/covenant_nn`, `libs/covenant_persistence`, `libs/platform_ml` and `libs/platform_workers`, which leaves `platform_core` and `monorepo_guards`; the tools `code-corpus` and `code-style-eval`; and the hpc3 workspaces `mi`, `mi-cu128`, `cartridge-qa`, `floor`, `cleargbm` and `code-style` with their run documents and every record under `tools/hpc3/artifacts`. `coax-drone` and `turkic-lstm` stay registered. Their history is at the tag `archive/2026-12-08-ml-research`, on API `f007695295c8`, the last commit holding all of it, and the 73 wiki pages (the service port map among them) and the services hub that documented them were deleted with it and are read there. The 330 MB of Kaggle datasets this page found under `data/external` left git with them.
+
+## The deploy gate, 2026-12-10
+
+With `services/` empty, nothing was left for the root compose stack or the deploy-test lane to serve. Under the operator's cleanup ruling (b44d78c5, "cleaning up as much as we can"), MCPs board task `9d382464` removed both: the root `docker-compose.yml` and `.dockerignore`, the root Makefile's `infra`, `services-executed`, `down`, `clean`, `status` and `logs` targets, maketools' `compose-up` and `compose-down` with the deploy case that ran them, and the fleet project `tools/maketools-execution`, the 1052-minute lane in the table above. The fleet roll keeps its own gates, `commit-tasks` and `executed`.
 
 ## Archiving is not just deleting a directory
 

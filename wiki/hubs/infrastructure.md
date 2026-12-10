@@ -1,6 +1,6 @@
 # Infrastructure
 
-What makes the monorepo run — the fleet that dispatches every package's `make check` to the machines on the tailnet, its runners and their budgets, and the monorepo-wide build + test + lint conventions (strict mypy, 100% coverage, `monorepo-guards.toml`). `docker-compose.yml` still declares Redis, PostgreSQL and Traefik, but no package uses them since the services were archived, the last two (Model-Trainer and covenant-radar-api) on 2026-12-08 at the tag `archive/2026-12-08-ml-research`.
+What makes the monorepo run — the fleet that dispatches every package's `make check` to the machines on the tailnet, its runners and their budgets, and the monorepo-wide build + test + lint conventions (strict mypy, 100% coverage, `monorepo-guards.toml`). API runs no service: the last two (Model-Trainer and covenant-radar-api) were archived on 2026-12-08 at the tag `archive/2026-12-08-ml-research`, and the root compose stack and its deploy gate left on 2026-12-10 (MCPs board task 9d382464).
 
 [Monorepo Discipline](../pages/monorepo-discipline.md) -- the three cross-cutting rules every service and lib enforces: strict mypy (zero `Any`), 100% coverage (statements + branches), `monorepo_guards` static analysis (20+ Python + Rust checks)
 
