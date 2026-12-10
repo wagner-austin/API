@@ -127,12 +127,15 @@ class NodeTag(StrEnum):
 
     The dispatch queue's vocabulary CHECK (MCPs migrations 532, 563, 569,
     570, 571, 615, 622, 639, 648, 668, 707 and 722, narrowed by 873,
-    widened by 902 and 918 and narrowed by 1080 and 1135) admits these
-    twelve words. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
+    widened by 902 and 918 and narrowed by 1080, 1135 and 1137) admits these
+    eleven words. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
     e4187d58): its one user, the fleet's only Go module, was retired.
     ``stack`` left this set when its last suite stopped needing the compose
     stack's deployed images (MCPs board task c95335d2), before 1135 took it
-    off the queue's rows (MCPs board task ed5c4531).
+    off the queue's rows (MCPs board task ed5c4531). ``rust`` left once 1137
+    took it off the rows and the CHECK (MCPs board task a4ffb0c4): no node
+    had carried it since MCPs board task 25ebaa4b, because no repository the
+    fleet checks builds a crate.
 
     A WORD LEAVES HERE ONLY AFTER THE QUEUE'S CHECK DROPS IT (MCPs board task
     9f320b7e). The runner reads every row's tags against this set, so a word
@@ -144,11 +147,6 @@ class NodeTag(StrEnum):
     LINUX = "linux"
     GPU = "gpu"
     TESTDB = "testdb"
-    #: No node carries it: the rust capability left with MCPs board task
-    #: 25ebaa4b, since no repository the fleet checks builds a crate. The word
-    #: stays only while migration 1135's CHECK admits it (see above), and goes
-    #: with the migration that narrows the CHECK (MCPs board task a4ffb0c4).
-    RUST = "rust"
     CXX = "cxx"
     DOCKER = "docker"
     FFMPEG = "ffmpeg"

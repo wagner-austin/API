@@ -173,7 +173,7 @@ class TestReadDeclared:
                 machine_document(role="worker", dispatch=capable)
             ),
             "tools/fleet/registry/projects/MCPs/packages/wiki-check.json": project_file(
-                ["testdb", "cxx", "rust", "gpu", "pdftotext"]
+                ["testdb", "cxx", "gpu", "pdftotext"]
             ),
         }
         repo = tmp_path / "pins"
@@ -195,7 +195,6 @@ class TestReadDeclared:
                 required_tags=(
                     NodeTag.TESTDB,
                     NodeTag.CXX,
-                    NodeTag.RUST,
                     NodeTag.GPU,
                     NodeTag.PDFTOTEXT,
                 ),

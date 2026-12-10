@@ -13,7 +13,6 @@ from platform_core.json_utils import JSONTypeError
 from fleet.contracts.budget import NodeBudget
 from fleet.contracts.node import NodeConfig, NodeGpu
 from fleet.contracts.tags import (
-    CAPABILITY_TAG,
     TOOL_TAG,
     NodeTag,
     decode_node_tag,
@@ -96,15 +95,6 @@ class TestNodeTags:
         assert node_tags(_node(cxx="13.3.0")) == frozenset({NodeTag.LINUX, NodeTag.CXX})
         assert NodeTag.CXX not in node_tags(_node())
 
-    def test_no_declaration_carries_rust(self) -> None:
-        """MCPs board task 25ebaa4b: the word stays for the queue's CHECK, and
-        no capability derives it, so a node declaring everything lacks it."""
-        loaded = _node(
-            gpu=RTX_3070_TI, test_database=True, cxx="13.3.0", docker="29.8.1", netns="2.3.6"
-        )
-        assert NodeTag.RUST not in node_tags(loaded)
-        assert NodeTag.RUST not in CAPABILITY_TAG.values()
-
     def test_a_node_declaring_the_rootless_exec_daemon_carries_docker(self) -> None:
         """diphtheria once provisioned with execdocker's rootless daemon (MCPs
         board task 6c4516af); a node declaring none carries no docker."""
@@ -136,19 +126,18 @@ class TestNodeTags:
         assert missing_tags(node_tags(demure), required) == (NodeTag.NETNS,)
         assert missing_tags(node_tags(colossus), required) == ()
 
-    def test_the_vocabulary_is_linux_and_eleven_capabilities(self) -> None:
+    def test_the_vocabulary_is_linux_and_ten_capabilities(self) -> None:
         """The dispatch queue's CHECK (MCPs migrations 532, 563, 569, 570, 571,
         615, 622, 639, 648, 668, 707 and 722, narrowed by 873, widened by 902
-        and 918 and narrowed by 1080) admits these twelve words and ``stack``,
-        which MCPs board task a4ffb0c4 narrows out, so the members' values
-        are pinned in order, and none of ``windows``, ``elevated`` (board
-        task e705f08c), ``go`` (MCPs board tasks e4187d58 and 50e078d7) or
-        ``stack`` (MCPs board task c95335d2) is one of them."""
+        and 918 and narrowed by 1080, 1135 and 1137) admits these eleven
+        words, so the members' values are pinned in order, and none of
+        ``windows``, ``elevated`` (board task e705f08c), ``go`` (MCPs board
+        tasks e4187d58 and 50e078d7), ``stack`` (MCPs board task c95335d2)
+        or ``rust`` (MCPs board task a4ffb0c4) is one of them."""
         assert [tag.value for tag in NodeTag] == [
             "linux",
             "gpu",
             "testdb",
-            "rust",
             "cxx",
             "docker",
             "ffmpeg",
@@ -288,7 +277,7 @@ class TestDecodeNodeTag:
     def test_a_word_outside_the_set_is_refused_with_the_set(self) -> None:
         with pytest.raises(
             JSONTypeError,
-            match=r"^t must be one of linux, gpu, testdb, rust, cxx, docker, ffmpeg, "
+            match=r"^t must be one of linux, gpu, testdb, cxx, docker, ffmpeg, "
             r"hooks, chrome, pdftotext, nixos-test, netns, got 'podman'; .* a C\+\+ "
             r"toolchain, the execution suite's rootless Docker daemon, "
             r"a rootlesskit namespace a check can nest its own in, "
@@ -299,11 +288,12 @@ class TestDecodeNodeTag:
         ):
             decode_node_tag("podman", field="t")
 
-    @pytest.mark.parametrize("word", ["windows", "elevated", "stack"])
+    @pytest.mark.parametrize("word", ["windows", "elevated", "stack", "rust"])
     def test_the_retired_words_are_refused_like_any_other(self, word: str) -> None:
         """A project row still naming one would wait forever, so it fails at
         decode instead (board task e705f08c; ``stack`` since MCPs board task
-        c95335d2, when no node derives it any more)."""
+        c95335d2, when no node derives it any more; ``rust`` since MCPs board
+        task a4ffb0c4, once migration 1137 took it off the queue)."""
         with pytest.raises(JSONTypeError, match=rf"got '{word}'; .* since board task e705f08c$"):
             decode_node_tag(word, field="t")
 
@@ -334,9 +324,7 @@ class TestDecodeRequiredTags:
             decode_required_tags("gpu", field="p")
 
     def test_an_unknown_tag_is_refused_by_index(self) -> None:
-        with pytest.raises(
-            JSONTypeError, match=r"p\[1\] must be one of linux, gpu, testdb, rust, cxx"
-        ):
+        with pytest.raises(JSONTypeError, match=r"p\[1\] must be one of linux, gpu, testdb, cxx"):
             decode_required_tags(["gpu", "cuda"], field="p")
 
     def test_a_repeated_tag_is_refused_by_index_naming_its_word(self) -> None:
