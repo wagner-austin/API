@@ -18,6 +18,7 @@ from platform_core.json_utils import JSONObject
 from fleet.cli import _config
 from fleet.contracts.dispatch import decode_job
 from fleet.contracts.host_claim import HostClaim, LaunchingPlan
+from fleet.contracts.job_spec import JobSpec
 from fleet.contracts.ledger import LedgerEntry, decode_ledger_entry
 from fleet.contracts.source import InstallStep, ProjectSource, encode_project_source
 from fleet.core import queue_specs, served_gate, spec_plans, spec_records
@@ -86,7 +87,7 @@ class TestTheSpecsPlan:
         self, config_path: pathlib.Path, text: str, reason: str
     ) -> None:
         spec = spec_of(demo_document())
-        refused = {**spec, "text": text}
+        refused = JobSpec(text=text, digest=spec["digest"])
 
         with pytest.raises(AppError) as raised:
             spec_plans.spec_plan(_loaded(config_path).workspace, project=DEMO_PROJECT, spec=refused)
