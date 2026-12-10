@@ -1554,14 +1554,11 @@ The OSRS package lift moves those shared checks out of desktop-input, whose
 own check continues verifying native input. The registry is published before
 the consuming repository moves its shared runner into this directory.
 
-**`osrs-lab/observer-input-coverage`** (board task 4a83389f, 2026-11-02) is
-the same observer build with one per-class JaCoCo gate in place of the
-module's: its `make check` runs the observer's tests and then only that
-directory's report and verification over the observer's input classes that
-read no live Client, so the `COVERAGE TOTAL` the verdict records is those
-classes' alone, and `check-summary.gradle` prints a `COVERAGE CLASS` row for
-each. On colossus it passed 479 tests at lines 142/142 and branches 66/66,
-with the same tags and workers as the observer.
+**`osrs-lab/observer-input-coverage`** (added in board task 4a83389f, retired
+in board task 5db10995) was a separate per-class JaCoCo gate over observer's
+client-free input classes; retired once `osrs-lab/observer` gated all
+non-live-adapter classes at 100% and `osrs-lab/brain` gated all 18 instruction
+classes at 100%.
 
 **`osrs-lab/recorder`** (board task bc97ff15, 2026-11-04) is the passive
 recorder's own `make check`, run in the same image since osrs-lab 6cf54e9. Its
