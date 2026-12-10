@@ -3,7 +3,7 @@
   "minimum_workers": 1,
   "expected_minutes": 10,
   "required_tags": ["linux"],
-  "node": "diphtheria",
+  "node": "demure",
   "exclusive_resources": ["corvis-phone-device-tests"],
   "source": {
     "remote": "https://github.com/wagner-austin/MCPs.git",

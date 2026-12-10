@@ -81,12 +81,15 @@ worker." It carries neither since MCPs board task 843ed108: the operator,
 up overall development ?", and its stack measured 2.76 busy cores in its
 busiest hour of 2026-12-07 against the 20 of 24 it reserved. Its role is
 still server, and its budget leaves the stack 8 cores and 12 GB beyond
-MemAvailable while it takes any check its tags fit, beside the three pinned
+MemAvailable while it takes any check its tags fit, beside the five pinned
 to it: MCPs/execution-served-demure, whose case reads its provisioning as the
 stack host, MCPs/execution-deployed-demure (MCPs board task 43fa3a6c),
 whose case reads the deploy that migrates and keeps the database it hosts,
-and MCPs/execution-egress-demure (MCPs board task b8230060), whose case
-reaches an upstream from inside the stack's own containers.
+MCPs/execution-egress-demure (MCPs board task b8230060), whose case
+reaches an upstream from inside the stack's own containers, and the two
+phone lanes, MCPs/phone-device-execution and MCPs/phone-release-execution
+(MCPs board task 8d045e38), which drive the USB Pixel and the phone service
+of the devices duty it holds.
 
 MCPs/fleet-nixos, the fleet's NixOS flake, names no node and requires the
 ``nixos-test`` tool tag (MCPs board task 3268afdf): its checks build every
@@ -167,8 +170,6 @@ FLAKE_CORES_MEASUREMENT = (
 DIPHTHERIA_PINNED = (
     "MCPs/execution-netboot-diphtheria",
     "MCPs/execution-served-diphtheria",
-    "MCPs/phone-device-execution",
-    "MCPs/phone-release-execution",
 )
 
 
@@ -341,6 +342,8 @@ def test_demure_shares_what_its_stack_leaves() -> None:
         "MCPs/execution-served-demure",
         "MCPs/execution-linux",
         "MCPs/mcp-shared-py",
+        "MCPs/phone-device-execution",
+        "MCPs/phone-release-execution",
     ):
         assert code(project_name) is None, project_name
     assert code("MCPs/execution-served-lacrymal") is FleetErrorCode.NODE_NOT_PINNED

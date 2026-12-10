@@ -41,13 +41,18 @@ def test_phone_lanes_use_the_declared_usb_route_and_serialize_device_access(
 ) -> None:
     """Actual Android execution and S23 release checks share one device lease.
 
-    Diphtheria's fleet SSH route reaches AustinPC's USB Pixel. AustinPC is
-    deliberately not made a fleet build node. The S23 subdirectory runs
+    Both run on demure, the devices duty's holder in MCPs
+    fleet-mcp/nixos/roster.json, where the USB test Pixel is attached (MCPs
+    phone-companion/java.json's deviceTestTarget.host since MCPs board task
+    b43ca6be) and where the S23 release case calls the phone service
+    locally. Pinned to diphtheria, the release case reached demure over an
+    ssh the tailnet policy has refused diphtheria since b43ca6be made it a
+    leaf worker (MCPs board task 8d045e38). The S23 subdirectory runs
     execution's explicit phone config, so its build selects that parent npm
     workspace rather than treating the subdirectory as a new package.
     """
     project = require_project(decode_fleet_workspace(shipped_document()), f"MCPs/{name}")
-    assert project["node"] == "diphtheria"
+    assert project["node"] == "demure"
     assert project["required_tags"] == tags
     assert project["exclusive_resources"] == ("corvis-phone-device-tests",)
     install = (
