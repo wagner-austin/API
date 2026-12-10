@@ -22,7 +22,7 @@ source_git_blobs:
   tools/fleet/tests/test_testdb_container_placement.py: 2a9a6253aaefec3aadf078544da253a9a060014f
   tools/fleet/tests/test_tags.py: 5fee950c42e293a2565b13d82c9043ea08327a95
   tools/fleet/tests/test_resources.py: 3b74db0c79de4ebf91457283c5c7b1c306c0be33
-  tools/fleet/src/fleet/core/run_lease.py: 7960b3df05f6303c4a03b01897f668f45ffc1237
+  tools/fleet/src/fleet/core/run_lease.py: 5208c8fd8922ea1fd2a4dacde74a2de9951b5ade
 fact_checked: "2026-12-10"
 confidence: high
 hubs: [infrastructure]

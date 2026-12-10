@@ -20,7 +20,7 @@ source_git_blobs:
   "tools/fleet/tests/test_linux_egress_probe.py": 4b202564990bdd9644cb88cf6761e6d78076620c
   "tools/fleet/tests/test_node_agent_ticks.py": 794cc329a3601e4e35b394bb547eb0f19a782438
   "tools/fleet/tests/test_node_refusal.py": db5be586646c028f83863a205622821a550eafcb
-  "libs/platform_core/src/platform_core/error_codes_fleet.py": f4c1728b03963c5eb2949ccd3f46af31ce5b0eca
+  "libs/platform_core/src/platform_core/error_codes_fleet.py": e53f98fafd8ffc2ca449401d5ea4803b07a69d18
 fact_checked: "2026-11-25"
 confidence: high
 hubs: [infrastructure]
