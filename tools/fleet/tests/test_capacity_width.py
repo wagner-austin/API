@@ -18,7 +18,7 @@ from platform_core.json_utils import JSONValue
 
 from fleet.cli._config import LoadedWorkspace
 from fleet.cli.node_prepare import Admitted, admit
-from fleet.cli.node_ready import Gate, _claimable
+from fleet.cli.node_ready import Gate, Ready, _claimable
 from fleet.contracts.dispatch import DispatchJob, decode_job
 from fleet.contracts.node import NodeConfig
 from fleet.contracts.project import ProjectConfig
@@ -131,11 +131,17 @@ def _gate(loaded: LoadedWorkspace, queued: tuple[DispatchJob, ...]) -> Gate:
     )
 
 
+def _ready(gate: Gate) -> Ready:
+    """The gate's ready node, which an idle lavender always is."""
+    ready = gate["ready"]
+    if ready is None:
+        raise AssertionError(f"expected lavender ready, it said: {gate['tick']['verdict']}")
+    return ready
+
+
 def _widths(gate: Gate) -> dict[str, int]:
     """The gate's offers, project to workers."""
-    ready = gate["ready"]
-    assert ready is not None
-    return {offer["project"]: offer["workers"] for offer in ready["widths"]}
+    return {offer["project"]: offer["workers"] for offer in _ready(gate)["widths"]}
 
 
 class TestTheGateAndTheLaunch:
@@ -147,8 +153,7 @@ class TestTheGateAndTheLaunch:
         gate = _gate(loaded, (_job("a", "narrow"),))
 
         assert _widths(gate) == {"floor": LONE, "narrow": LONE}
-        ready = gate["ready"]
-        assert ready is not None
+        ready = _ready(gate)
         assert ready["waiting"] == 0
         granted = admit(
             loaded, _job("a", "narrow"), node=loaded.workspace["nodes"]["lavender"], ready=ready
@@ -164,8 +169,7 @@ class TestTheGateAndTheLaunch:
         gate = _gate(loaded, (_job("a", "narrow"), _job("b", "floor")))
 
         assert _widths(gate) == {"floor": 6, "narrow": capacity_width.NARROW_WORKERS}
-        ready = gate["ready"]
-        assert ready is not None
+        ready = _ready(gate)
         assert ready["waiting"] == 1
         assert "1 other check(s) it fits wait in the queue" in caplog.text
         node = loaded.workspace["nodes"]["lavender"]
