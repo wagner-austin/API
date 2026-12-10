@@ -95,8 +95,10 @@ def parse_targets(text: str) -> TargetGraph:
         if match is None:
             current = []
             continue
-        targets = match.group(1).split()
-        prereqs = [token for token in match.group(2).split() if token != "|"]
+        targets_part: str = line[match.start(1) : match.end(1)]
+        prereqs_part: str = line[match.start(2) : match.end(2)]
+        targets = targets_part.split()
+        prereqs = [token for token in prereqs_part.split() if token != "|"]
         for target in targets:
             prerequisites.setdefault(target, []).extend(prereqs)
             recipes.setdefault(target, [])
