@@ -1,0 +1,8 @@
+{
+  "description": "Files every fleet roster, runner or project registration edit rewrites. A wiki page cites them in source_paths without a source_git_blobs pin, and MCPs wiki-check's git-blob-hash-pin refuses a pin on one (MCPs board task d12939fb); a claim about such a file's content at one moment cites it at a commit, as API@<sha>:<path>. A path ending in / lists every file beneath it.",
+  "livePaths": [
+    "tools/fleet/runners.json",
+    "tools/fleet/rendered/runner-hosts.json",
+    "tools/fleet/registry/"
+  ]
+}
