@@ -480,6 +480,7 @@ def launch(
             artifact=recipe["artifact"],
             make_target=recipe["make_target"],
             test_filter=recipe["test_filter"],
+            teardown=recipe["teardown"],
         ),
     )
     remote.run_script(

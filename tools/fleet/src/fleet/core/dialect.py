@@ -54,6 +54,7 @@ from fleet.contracts.runner_slice import CI_SLICE_NAME
 from fleet.contracts.source import InstallStep
 from fleet.core import names
 from fleet.core.agent_label import AGENT_LABEL_VARIABLE, require_agent_label
+from fleet.core.build_teardown import TEARDOWN_FUNCTION, sh_teardown_function_lines
 from fleet.core.check_results import sh_results_lines
 from fleet.core.linux_capacity_probe import CAPACITY_PROBE_BODY
 from fleet.core.linux_isolated_build import isolated_build_lines
@@ -278,7 +279,9 @@ def digest_script(target: str) -> str:
     return f"{PROLOGUE}sha256sum '{target}/{names.ARCHIVE_NAME}' | cut -d ' ' -f 1\n"
 
 
-def _install_step_lines(step: InstallStep, *, log: str, written: str, in_venv: bool) -> list[str]:
+def _install_step_lines(
+    step: InstallStep, *, log: str, written: str, in_venv: bool, has_teardown: bool = False
+) -> list[str]:
     """One declared install step: echoed, timed as its phase, and ending the run on failure.
 
     Args:
@@ -288,16 +291,19 @@ def _install_step_lines(step: InstallStep, *, log: str, written: str, in_venv: b
         in_venv: True for a step run inside the shared virtualenv, whose
             command then runs with the lock's descriptor closed, as the
             recipe's does (:func:`~fleet.core.shared_venv.closes_lock`).
+        has_teardown: True when the build defines :data:`TEARDOWN_FUNCTION` to
+            run before ending on failure.
 
     Returns:
         The step's ``sh`` lines.
     """
     command = " ".join(step["argv"])
     run = closes_lock(command) if in_venv else command
+    cleanup = f"{TEARDOWN_FUNCTION}; " if has_teardown else ""
     return [
         f"printf '$ %s\\n' '{command}' >> '{log}'",
         *sh_phase_lines(phase=step["phase"], command=run, log=log),
-        f'if [ "$status" -ne 0 ]; then {sh_run_summary_line(log)}; {written}; exit 0; fi',
+        f'if [ "$status" -ne 0 ]; then {cleanup}{sh_run_summary_line(log)}; {written}; exit 0; fi',
     ]
 
 
@@ -316,6 +322,7 @@ def build_script(
     artifact: ReleaseArtifact | None,
     make_target: str = MAKE_TARGET,
     test_filter: str | None = None,
+    teardown: tuple[InstallStep, ...] = (),
 ) -> str:
     """Ready the tree, run the recipe in the project, write its status last.
 
@@ -386,6 +393,11 @@ def build_script(
             "its build runs as execdocker, which holds no sudo to start a check in a "
             "network namespace of its own; declare one or the other"
         )
+    if isolated_docker and teardown:
+        raise ValueError(
+            f"the project at {path!r} declares both the docker tag and teardown steps; "
+            "isolated docker builds do not support teardown steps"
+        )
     label = require_agent_label(agent)
     if isolated_docker:
         lines = isolated_build_lines(
@@ -427,15 +439,27 @@ def build_script(
         f"cd '{target}'",
         *sh_pressure_start_lines(CGROUP_ROOT, CHECK_CGROUP, state_file=pressure_state_path(target)),
     ]
+    has_teardown = bool(teardown)
+    lines.extend(
+        sh_teardown_function_lines(teardown, target=target, log=log, in_venv=shared_venv)
+    )
     before, inside = install_order(install, shared_venv=shared_venv)
     for step in before:
-        lines.extend(_install_step_lines(step, log=log, written=written, in_venv=False))
+        lines.extend(
+            _install_step_lines(
+                step, log=log, written=written, in_venv=False, has_teardown=has_teardown
+            )
+        )
     recipe = names.recipe_directory(target, path)
     command = recipe_command(loopback_unit, make_target=make_target, test_filter=test_filter)
     if shared_venv:
         lines.extend(shared_venv_lines(recipe=recipe, path=path, log=log))
         for step in inside:
-            lines.extend(_install_step_lines(step, log=log, written=written, in_venv=True))
+            lines.extend(
+                _install_step_lines(
+                    step, log=log, written=written, in_venv=True, has_teardown=has_teardown
+                )
+            )
         lines.append(FILLED_LINE)
         command = closes_lock(command)
     lines.append(f"cd '{recipe}'")
@@ -449,6 +473,8 @@ def build_script(
     lines.extend(sh_vm_test_lines(log))
     lines.extend(sh_artifact_lines(log=log, root=target, artifact=artifact, run_as=""))
     lines.extend(sh_results_lines(recipe=recipe, target=target))
+    if has_teardown:
+        lines.append(TEARDOWN_FUNCTION)
     lines.append(sh_run_summary_line(log))
     lines.append(written)
     return PROLOGUE + "\n".join(lines) + "\n"

@@ -44,6 +44,8 @@ class Recipe(TypedDict):
         make_target: The make target invoked inside ``path`` (``check`` for full
             checks, or the project's declared ``probe_target`` for probes).
         test_filter: Validated ``TESTS`` filter for diagnostic probes, else None.
+        teardown: The steps run at the tree's root when the run ends, passed
+            or failed; empty when no teardown is declared.
     """
 
     path: str
@@ -54,6 +56,7 @@ class Recipe(TypedDict):
     artifact: ReleaseArtifact | None
     make_target: str
     test_filter: str | None
+    teardown: tuple[InstallStep, ...]
 
 
 def recipe_for(
@@ -63,6 +66,7 @@ def recipe_for(
     install: tuple[InstallStep, ...],
     make_target: str = MAKE_TARGET,
     test_filter: str | None = None,
+    teardown: tuple[InstallStep, ...] = (),
 ) -> Recipe:
     """The recipe for one project, isolated when it declares the docker tag,
     in a loopback-only network when it declares ``loopback_only``, in the
@@ -93,6 +97,7 @@ def recipe_for(
         artifact=plan["release_artifact"],
         make_target=make_target,
         test_filter=test_filter,
+        teardown=teardown,
     )
 
 
