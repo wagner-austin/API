@@ -61,11 +61,9 @@ import pathlib
 import shlex
 from typing import Final
 
-from platform_core.error_codes_fleet import FleetErrorCode
-
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.source import InstallStep, ProjectSource
-from fleet.core import _test_hooks, dialect, mirror_fetch, names, remote
+from fleet.core import dialect, names, pre_lease
 from fleet.core.names import POETRY_IN_PROJECT, POETRY_KEYRING_OFF
 from fleet.core.shared_venv import fill_lines, install_order
 from fleet.core.tool_caches import POETRY_CACHE_DIRECTORY, sh_build_lines, tool_caches_directory
@@ -115,7 +113,7 @@ def fill_directory(stage_root: str, job_id: str) -> str:
     Returns:
         ``<stage_root>/venv-fill-<job_id>``.
     """
-    return f"{stage_root}/venv-fill-{job_id}"
+    return pre_lease.fill_directory(stage_root, "venv", job_id)
 
 
 def fill_script(
@@ -157,33 +155,6 @@ def fill_script(
     return dialect.PROLOGUE + "\n".join(lines) + "\n"
 
 
-def _blob(mirror: pathlib.Path, sha: str, path: str) -> str:
-    """A file's text at a commit in the hub's mirror.
-
-    Args:
-        mirror: The project's mirror, holding the commit.
-        sha: The commit.
-        path: The file's path in the repository.
-
-    Returns:
-        Its text, decoded as UTF-8, which a TOML file is.
-
-    Raises:
-        AppError: ``EXPORT_FAILED`` when git cannot read it.
-    """
-    read = _test_hooks.run(
-        ("git", "-C", str(mirror), "cat-file", "blob", f"{sha}:{path}"),
-        timeout_seconds=mirror_fetch.INIT_TIMEOUT_SECONDS,
-    )
-    if read["returncode"] != 0:
-        raise mirror_fetch.git_failure(
-            FleetErrorCode.EXPORT_FAILED,
-            f"reading {path} at {sha} for its shared virtualenv's fill",
-            read["stderr"],
-        )
-    return read["stdout"]
-
-
 def fill(
     host: str,
     *,
@@ -221,13 +192,15 @@ def fill(
         return None
     path = source["path"]
     directory = fill_directory(stage_root, job_id)
-    for name in FILL_FILES:
-        in_repository = f"{path}/{name}" if path else name
-        remote.send_script(host, f"{directory}/{in_repository}", _blob(mirror, sha, in_repository))
-    answer = remote.run_script(
+    return pre_lease.run_fill(
         host,
-        dialect.script_path(directory, FILL_STEM),
-        fill_script(
+        directory=directory,
+        files=tuple(f"{path}/{name}" if path else name for name in FILL_FILES),
+        mirror=mirror,
+        sha=sha,
+        purpose="its shared virtualenv's fill",
+        stem=FILL_STEM,
+        script=fill_script(
             directory=directory,
             path=path,
             steps=steps,
@@ -235,7 +208,6 @@ def fill(
         ),
         timeout_seconds=FILL_SECONDS,
     )
-    return "; ".join(answer.splitlines())
 
 
 __all__ = [

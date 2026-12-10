@@ -32,6 +32,7 @@ from platform_core.json_utils import (
 )
 from typing_extensions import TypedDict
 
+from fleet.contracts.docker_stage import DockerStage, decode_docker_stages, encode_docker_stages
 from fleet.contracts.host_target import HostTarget, decode_host_target, encode_host_target
 from fleet.contracts.mutation_checker import (
     MutationStep,
@@ -198,6 +199,10 @@ class ProjectConfig(TypedDict):
         probe_target: The make target invoked for diagnostic ``probe`` jobs
             with ``TESTS=<filter>`` (MCPs mig 1126, board task fbda6232), or
             None when the project has not opted into diagnostic probes.
+        docker_stages: The Dockerfile stages the project's suites build,
+            which the node builds before the job's lease
+            (:mod:`fleet.contracts.docker_stage`). Optional: absent reads as
+            none.
     """
 
     worker_ram_gb: float
@@ -217,6 +222,7 @@ class ProjectConfig(TypedDict):
     host_target: HostTarget | None
     reads_host: bool
     probe_target: str | None
+    docker_stages: tuple[DockerStage, ...]
 
 
 def run_ram_gb(project: ProjectConfig, workers: int) -> float:
@@ -297,6 +303,7 @@ def encode_project_config(project: ProjectConfig) -> JSONObject:
         "host_target": encode_host_target(project["host_target"]),
         "reads_host": project["reads_host"],
         "probe_target": project["probe_target"],
+        "docker_stages": encode_docker_stages(project["docker_stages"]),
     }
 
 
@@ -546,6 +553,7 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
         host_target=decode_host_target(value.get("host_target")),
         reads_host=decode_reads_host(value.get("reads_host")),
         probe_target=decode_probe_target(value.get("probe_target")),
+        docker_stages=decode_docker_stages(value.get("docker_stages")),
     )
 
 

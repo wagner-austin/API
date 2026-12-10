@@ -140,6 +140,7 @@ def _project() -> ProjectConfig:
         host_target=None,
         reads_host=False,
         probe_target=None,
+        docker_stages=(),
     )
 
 

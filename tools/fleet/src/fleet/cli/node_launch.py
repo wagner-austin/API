@@ -61,6 +61,7 @@ from fleet.core import (
     dispatch,
     export,
     host_claims,
+    image_fill,
     recipe,
     run_lease,
     venv_fill,
@@ -174,8 +175,10 @@ def launch_claimed(
     A SHARED VIRTUALENV IS FILLED BEFORE THE LEASE (MCPs board task
     1123a7e6): the job's lock is installed on the node outside its check's
     budget and while its project's exclusive resources stay free
-    (:mod:`fleet.core.venv_fill`). A fill refused is refused as the lease
-    is, and the feed's staged line for the run names what it did.
+    (:mod:`fleet.core.venv_fill`), and so are the Dockerfile stages its
+    suites build (:mod:`fleet.core.image_fill`, MCPs board task 9c6ee77d).
+    A fill refused is refused as the lease is, and the feed's staged lines
+    for the run name what each did.
 
     Args:
         loaded: The workspace and its resolved record paths.
@@ -200,6 +203,14 @@ def launch_claimed(
             mirror=prepared["mirror"],
             sha=sha,
         )
+        built = image_fill.fill(
+            node["host"],
+            stage_root=node["stage_root"],
+            job_id=job["job_id"],
+            plan=prepared["plan"],
+            mirror=prepared["mirror"],
+            sha=sha,
+        )
         lease = run_lease.take(
             loaded.leases,
             loaded.feed,
@@ -215,16 +226,17 @@ def launch_claimed(
         )
     except AppError as refusal:
         return _unlaunched(refusal)
-    if filled is not None:
-        run_lease.emit(
-            loaded.feed,
-            run_id=lease["run_id"],
-            node=alias,
-            project=job["project"],
-            kind=FeedKind.STAGED,
-            detail=filled,
-            now_unix=_test_hooks.now(),
-        )
+    for said in (filled, built):
+        if said is not None:
+            run_lease.emit(
+                loaded.feed,
+                run_id=lease["run_id"],
+                node=alias,
+                project=job["project"],
+                kind=FeedKind.STAGED,
+                detail=said,
+                now_unix=_test_hooks.now(),
+            )
     is_probe = job["command"] is DispatchCommand.PROBE
     make_target = (
         prepared["plan"]["probe_target"]
