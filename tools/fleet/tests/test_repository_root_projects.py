@@ -64,7 +64,7 @@ MCPS_COMPANION = ProjectCompanion(
 
 
 @pytest.mark.parametrize(
-    ("name", "tags", "install", "companions"),
+    ("name", "tags", "install", "companions", "teardown"),
     [
         (
             "wiki",
@@ -97,8 +97,20 @@ MCPS_COMPANION = ProjectCompanion(
                 InstallStep(phase="install", argv=("npm", "ci", "--prefix", "personal")),
             ),
             (MCPS_COMPANION,),
+            (
+                InstallStep(
+                    phase="test-database-drop",
+                    argv=(
+                        "make",
+                        "-s",
+                        "--directory=../MCPs/scripts/fleet-prepare",
+                        "test-database-drop",
+                        "CONTAINER=corvis-fleet-testdb",
+                    ),
+                ),
+            ),
         ),
-        ("corvis-stick", (NodeTag.LINUX,), (NPM_CI,), (MCPS_COMPANION,)),
+        ("corvis-stick", (NodeTag.LINUX,), (NPM_CI,), (MCPS_COMPANION,), None),
     ],
 )
 def test_each_repository_s_root_check_is_declared_with_what_it_reads(
@@ -106,16 +118,20 @@ def test_each_repository_s_root_check_is_declared_with_what_it_reads(
     tags: tuple[NodeTag, ...],
     install: tuple[InstallStep, ...],
     companions: tuple[ProjectCompanion, ...],
+    teardown: tuple[InstallStep, ...] | None,
 ) -> None:
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, name)
     assert project["required_tags"] == tags
-    assert project["source"] == ProjectSource(
+    expected = ProjectSource(
         remote=f"https://github.com/wagner-austin/{name}.git",
         path="",
         install=install,
         companions=companions,
     )
+    if teardown is not None:
+        expected["teardown"] = teardown
+    assert project["source"] == expected
 
 
 def test_the_wiki_holds_no_exclusive_resource_beside_its_own_run_database() -> None:

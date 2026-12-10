@@ -50,6 +50,12 @@ SOURCE: Final[ProjectSource] = ProjectSource(
         ),
     ),
     companions=(),
+    teardown=(
+        InstallStep(
+            phase="test-database-drop",
+            argv=(*PREPARE, "test-database-drop", "CONTAINER=corvis-fleet-testdb"),
+        ),
+    ),
 )
 
 

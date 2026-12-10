@@ -242,6 +242,12 @@ def test_the_gateway_hosts_served_lane_prepares_a_test_database(host: str) -> No
         ),
         companions=(),
         base_branch="main",
+        teardown=(
+            InstallStep(
+                phase="test-database-drop",
+                argv=(*prepare, "test-database-drop", "CONTAINER=corvis-fleet-testdb"),
+            ),
+        ),
     )
 
 
@@ -340,6 +346,12 @@ def test_the_lead_lane_runs_on_lacrymal_alone_over_its_own_test_database() -> No
             InstallStep(phase="lead-lane", argv=(*prepare, "lead-lane")),
         ),
         companions=(),
+        teardown=(
+            InstallStep(
+                phase="test-database-drop",
+                argv=(*prepare, "test-database-drop", "CONTAINER=corvis-fleet-testdb"),
+            ),
+        ),
     )
 
 

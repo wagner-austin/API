@@ -435,3 +435,97 @@ class TestForRealUnderSh:
 
         assert output == f"{hashlib.sha256(payload).hexdigest()}\n"
         assert (target / names.ARCHIVE_NAME).read_bytes() == payload
+
+    @pytest.mark.parametrize(
+        ("recipe_exit", "install_exit", "expected_result"),
+        [
+            (0, 0, "0"),
+            (2, 0, "2"),
+            (0, 3, "3"),
+        ],
+    )
+    def test_build_script_runs_teardown_on_pass_fail_and_install_failure(
+        self,
+        tmp_path: pathlib.Path,
+        recipe_exit: int,
+        install_exit: int,
+        expected_result: str,
+    ) -> None:
+        """Real sh execution of build_script with teardown (MCPs board task 51b30b5d)."""
+        target = tmp_path / "run-1"
+        pkg = target / "pkg"
+        pkg.mkdir(parents=True)
+        cache_root = tmp_path / "cache"
+        (pkg / "Makefile").write_text(
+            f".PHONY: check\ncheck:\n\t@exit {recipe_exit}\n",
+            encoding="utf-8",
+        )
+        (target / "setup.sh").write_text(
+            f"#!/bin/sh\necho prepared > '{target}/db.state'\nexit {install_exit}\n",
+            encoding="utf-8",
+        )
+        (target / "teardown.sh").write_text(
+            f"#!/bin/sh\nrm -f '{target}/db.state'\necho dropped > '{target}/dropped.state'\n",
+            encoding="utf-8",
+        )
+        body = dialect.build_script(
+            target=str(target),
+            path="pkg",
+            workers=1,
+            ram_gb=1.0,
+            install=(InstallStep(phase="test-database", argv=("sh", "setup.sh")),),
+            cache_root=str(cache_root),
+            isolated_docker=False,
+            agent="opus-demo-0929",
+            loopback_unit=None,
+            shared_venv=False,
+            artifact=None,
+            teardown=(InstallStep(phase="test-database-drop", argv=("sh", "teardown.sh")),),
+        )
+        self.run_script(tmp_path, body)
+
+        assert (target / names.RESULT_NAME).read_text(encoding="utf-8").strip() == expected_result
+        assert not (target / "db.state").exists()
+        assert (target / "dropped.state").read_text(encoding="utf-8").strip() == "dropped"
+        log_text = pathlib.Path(names.log_path(str(target))).read_text(encoding="utf-8")
+        assert "fleet-phase test-database-drop ended " in log_text
+        assert "test-database-drop:" in log_text
+
+
+class TestBuildTeardown:
+    def test_refuses_teardown_on_isolated_docker_builds(self) -> None:
+        drop = InstallStep(phase="test-database-drop", argv=("true",))
+        with pytest.raises(ValueError, match="isolated docker builds do not support teardown"):
+            dialect.build_script(
+                target=TARGET,
+                path=DEMO_PROJECT,
+                workers=2,
+                ram_gb=1.0,
+                install=(),
+                cache_root="/s/cache",
+                isolated_docker=True,
+                agent="opus-demo-0929",
+                loopback_unit=None,
+                shared_venv=False,
+                artifact=None,
+                teardown=(drop,),
+            )
+
+    def test_shared_venv_teardown_closes_lock_descriptor(self) -> None:
+        drop = InstallStep(phase="test-database-drop", argv=("make", "-s", "test-database-drop"))
+        body = dialect.build_script(
+            target=TARGET,
+            path=DEMO_PROJECT,
+            workers=2,
+            ram_gb=1.0,
+            install=(),
+            cache_root="/s/cache",
+            isolated_docker=False,
+            agent="opus-demo-0929",
+            loopback_unit=None,
+            shared_venv=True,
+            artifact=None,
+            teardown=(drop,),
+        )
+        assert "run_teardown() {" in body
+        assert "make -s test-database-drop 9>&-" in body

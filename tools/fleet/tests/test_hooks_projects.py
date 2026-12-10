@@ -74,4 +74,10 @@ def test_linux_alone_checks_the_hooks_package() -> None:
         ),
         companions=(),
         base_branch="main",
+        teardown=(
+            InstallStep(
+                phase="test-database-drop",
+                argv=(*PREPARE, "test-database-drop", "CONTAINER=corvis-fleet-testdb"),
+            ),
+        ),
     )

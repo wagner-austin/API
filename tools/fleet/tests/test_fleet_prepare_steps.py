@@ -427,3 +427,23 @@ def test_each_prepare_step_names_the_directory_an_older_commit_lacks() -> None:
     }
 
     assert named == {("scripts/fleet-prepare",)}
+
+
+def test_every_testdb_project_declares_test_database_drop_teardown() -> None:
+    """Every project that prepares a per-run test database drops it at run end (51b30b5d)."""
+    projects = decode_fleet_workspace(shipped_document())["projects"]
+    declared = {
+        name: project["source"].get("teardown", ())
+        for name, project in projects.items()
+        if project["source"] is not None
+    }
+    expected = sorted(
+        name for name, project in projects.items() if NodeTag.TESTDB in project["required_tags"]
+    )
+    with_drop = sorted(name for name, steps in declared.items() if steps)
+    assert with_drop == expected
+    for name in expected:
+        steps = declared[name]
+        assert len(steps) == 1
+        assert steps[0]["phase"] == "test-database-drop"
+        assert steps[0]["argv"][-2:] == ("test-database-drop", "CONTAINER=corvis-fleet-testdb")

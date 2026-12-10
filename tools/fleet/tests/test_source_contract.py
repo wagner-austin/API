@@ -366,6 +366,38 @@ class TestProjectSource:
         with pytest.raises(JSONTypeError, match=refusal):
             decode_project_source(declared, field="source")
 
+    def test_teardown_steps_survive_encoding_and_an_absent_one_stays_absent(self) -> None:
+        step = InstallStep(phase="test-database-drop", argv=("make", "-s", "test-database-drop"))
+        with_teardown = _source(install=())
+        with_teardown["teardown"] = (step,)
+
+        encoded = encode_project_source(with_teardown)
+
+        assert encoded == {
+            "remote": HTTPS,
+            "path": "packages/wiki-search",
+            "install": [],
+            "companions": [],
+            "teardown": [
+                {"phase": "test-database-drop", "argv": ["make", "-s", "test-database-drop"]}
+            ],
+        }
+        assert decode_project_source(encoded, field="source") == with_teardown
+        without_teardown = encode_project_source(_source(install=()))
+        assert isinstance(without_teardown, dict)
+        assert "teardown" not in without_teardown
+
+    def test_malformed_teardown_is_refused_by_field_path(self) -> None:
+        declared: JSONObject = {
+            "remote": HTTPS,
+            "path": "",
+            "install": [],
+            "companions": [],
+            "teardown": [{"phase": "BAD PHASE", "argv": ["true"]}],
+        }
+        with pytest.raises(JSONTypeError, match=r"^source\.teardown\[0\]\.phase must be lowercase"):
+            decode_project_source(declared, field="source")
+
     def test_a_non_object_is_refused(self) -> None:
         with pytest.raises(JSONTypeError, match="source must be an object or null, got list"):
             decode_project_source([HTTPS], field="source")
