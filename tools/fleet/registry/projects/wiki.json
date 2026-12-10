@@ -56,6 +56,18 @@
         "ref": "main",
         "directory": "MCPs"
       }
+    ],
+    "teardown": [
+      {
+        "phase": "test-database-drop",
+        "argv": [
+          "make",
+          "-s",
+          "--directory=../MCPs/scripts/fleet-prepare",
+          "test-database-drop",
+          "CONTAINER=corvis-fleet-testdb"
+        ]
+      }
     ]
   }
 }
