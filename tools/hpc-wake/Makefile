@@ -7,8 +7,8 @@ lint:
 	$(PYTHON) ../../tools/maketools/scripts/run.py lock-check
 	poetry sync --no-cache --with dev
 	$(PYTHON) ../../tools/maketools/scripts/run.py guard
-	poetry run ruff check . --fix
-	poetry run ruff format .
+	poetry run ruff check .
+	poetry run ruff format --check --diff .
 	$(MYPY_RESULTS) poetry run mypy tests scripts
 
 # Test running lives in the shared launcher, tools/maketools (the ``test``
