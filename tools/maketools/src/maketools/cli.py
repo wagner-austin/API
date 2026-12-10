@@ -26,6 +26,7 @@ from maketools.lift import drifted_lifts, read_lift_lock, refresh_lifts, upstrea
 from maketools.makefile_banner_rule import lint_banners
 from maketools.makefile_budget_rule import lint_budgets
 from maketools.makefile_grammar import lint_grammar, render_violation
+from maketools.makefile_mutation_rule import lint_mutations
 from maketools.makefile_poetry_cache_rule import lint_poetry_caches
 from maketools.makefile_poetry_lock_rule import lint_poetry_locks
 from maketools.makefile_results_rule import lint_results
@@ -179,6 +180,7 @@ def command_lint_makefiles(arguments: Sequence[str]) -> int:
         *lint_budgets(repo_root),
         *lint_poetry_caches(repo_root),
         *lint_poetry_locks(repo_root),
+        *lint_mutations(repo_root),
         *lint_results(repo_root),
     ]
     for violation in violations:
@@ -192,7 +194,7 @@ def command_lint_makefiles(arguments: Sequence[str]) -> int:
         f"lint-makefiles: {examined} tracked Makefile(s) in the portable grammar, "
         "every one beginning with the shell prologue and every check printing the pass banner "
         "under the five-minute budget, every poetry install and sync passing --no-cache, "
-        "and no recipe running poetry lock"
+        "no recipe running poetry lock, and no verification target rewriting the tree"
     )
     return 0
 

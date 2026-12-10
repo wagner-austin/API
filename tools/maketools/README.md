@@ -66,7 +66,7 @@ snapshot and signal arms).
 | `guard` | run `poetry run python -m scripts.guard` when the package has a shim; say "not applicable, 0 rules run" when it has none |
 | `test [--no-sweep] [pytest args...]` | the shared launcher: a new Linux session and a descendant reap, the pre-run sweep, `--max-worker-restart=0`, a per-run `COVERAGE_FILE` under `runs/` with a cleanup scoped to that token, and one BLAS thread per worker |
 | `reap-stale [--older-than-minutes N]` | the standalone sweep: candidates older than N minutes whose ancestry names this project, reaped only when the whole set is idle across a 5-second CPU sample |
-| `lint-makefiles` | the grammar, the pass-banner rule, the budget rule and the poetry rules (`--no-cache` on every install and sync, no `poetry lock` in any recipe) over every tracked Makefile |
+| `lint-makefiles` | the grammar, the pass-banner rule, the budget rule, the poetry rules (`--no-cache` on every install and sync, no `poetry lock` in any recipe), and the read-only verification rule (no `ruff check --fix` or mutating `ruff format` on verification paths) over every tracked Makefile |
 | `check-budget` | run this package's `_check-unbudgeted` and time it: print `CHECK BUDGET` with its seconds, or exit 3 with a `CHECK OVER BUDGET` block when it passed but took over 300 s (below) |
 | `concurrent TARGET TARGET...` | `make TARGET` for each target as concurrent children of one package, each child's output captured to its own file and printed as one block headed by its verdict and seconds, in the order named; exits with the first failed target's code, naming every failure. Whether `make -j --output-sync` replaces it now that every node runs GNU Make 4.4.1 is board task `3bee27e8`. The targets must not depend on each other (below) |
 | `lift-check`, `lift-refresh MCPS REVISION` | hold each file `lift-lock.json` names to its pinned bytes from MCPs; re-lift them all from an MCPs commit and re-pin (below) |
@@ -102,9 +102,9 @@ move.
 
 A package whose lint is long can run it BESIDE its suite instead of before
 it: `_check-unbudgeted` runs what every half needs first (`venv-check`,
-`lock-check`, `poetry sync`, and the steps that rewrite sources, such as
-`ruff --fix` and `ruff format`), then `concurrent` with targets that need
-nothing from one another, for example the guard, mypy and the suite.
+`lock-check`, `poetry sync`), then `concurrent` with read-only targets that
+need nothing from one another, for example ruff check/format-check, the guard,
+mypy and the suite.
 `make lint` and `make test` keep their own recipes. The first was a game
 client archived on 2026-12-02 (board task `28e47ae3`): on sedona at `c20080a69` its tests took
 371 s on four workers after about 154 s of lint, all of it charged.

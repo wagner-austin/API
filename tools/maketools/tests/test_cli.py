@@ -247,7 +247,7 @@ def test_lint_makefiles_reports_the_count_and_the_violations(world: World) -> No
         "lint-makefiles: 1 tracked Makefile(s) in the portable grammar, "
         "every one beginning with the shell prologue and every check printing the pass banner "
         "under the five-minute budget, every poetry install and sync passing --no-cache, "
-        "and no recipe running poetry lock"
+        "no recipe running poetry lock, and no verification target rewriting the tree"
     ]
     bad = root / "tools" / "maketools" / "runs" / "bad" / "Makefile"
     bad.parent.mkdir(parents=True, exist_ok=True)

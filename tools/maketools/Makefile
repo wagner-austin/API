@@ -2,16 +2,16 @@ include ../../scripts/make/shell.mk
 
 .PHONY: lint test check _check-unbudgeted lint-makefiles lift-check lift-refresh execution
 
-# lift-check runs LAST, after ruff has fixed and formatted the tree: a
-# lifted file the formatter rewrote would then fail it by name rather than
-# drift unseen (src/maketools/lift.py, MCPs board task 1b152218).
+# lift-check runs after read-only ruff and mypy checks so a lifted file that
+# drifted from its MCPs pin fails by name (src/maketools/lift.py, MCPs board
+# task 1b152218).
 lint:
 	$(PYTHON) scripts/run.py venv-check
 	$(PYTHON) ../../tools/maketools/scripts/run.py lock-check
 	poetry sync --no-cache --with dev
 	$(PYTHON) scripts/run.py guard
-	poetry run ruff check . --fix
-	poetry run ruff format .
+	poetry run ruff check .
+	poetry run ruff format --check --diff .
 	$(MYPY_RESULTS) poetry run mypy src tests scripts
 	$(PYTHON) scripts/run.py lint-makefiles
 	$(PYTHON) scripts/run.py lift-check
