@@ -32,8 +32,6 @@ def test_every_command_is_registered() -> None:
     assert sorted(COMMANDS) == [
         "align",
         "check-budget",
-        "compose-down",
-        "compose-up",
         "concurrent",
         "env",
         "fan-out",
@@ -165,20 +163,6 @@ def test_env_fan_out_compose_hooks_and_tools_reach_their_modules(world: World, c
     assert world.inheriting_calls[-1]["argv"] == ("make", "lint")
     with pytest.raises(AppError, match=r"fan-out needs a target and at least one parent"):
         dispatch(["fan-out", "lint"])
-    assert dispatch(["compose-up", "libs/p"]) == 0
-    assert world.inheriting_calls[-1]["cwd"] == cwd / "libs" / "p"
-    world.capturing_answers[("git", "rev-parse", "HEAD")] = ok("sha\n")
-    assert dispatch(["compose-up", "libs/p", "--git-commit", "--build-progress", "plain"]) == 0
-    assert world.inheriting_calls[-1]["env"]["GIT_COMMIT"] == "sha"
-    with pytest.raises(AppError, match=r"compose-up needs a service directory"):
-        dispatch(["compose-up"])
-    with pytest.raises(AppError, match=r"compose-up does not take '--bogus'"):
-        dispatch(["compose-up", "libs/p", "--bogus"])
-    (cwd / "libs" / "p" / "docker-compose.yml").write_text("", encoding="utf-8")
-    assert dispatch(["compose-down", "libs/p"]) == 0
-    assert list(world.inheriting_calls[-1]["argv"]) == ["docker", "compose", "down"]
-    with pytest.raises(AppError, match=r"compose-down needs at least one directory"):
-        dispatch(["compose-down"])
     assert dispatch(["hooks", "install"]) == 0
     world.capturing_answers[("git", "config", "--get", "core.hooksPath")] = ok(".githooks")
     world.capturing_answers[("git", "ls-files", "-s", "--", ".githooks")] = ok(

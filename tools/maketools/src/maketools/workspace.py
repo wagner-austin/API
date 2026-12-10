@@ -1,10 +1,11 @@
-"""The root and fan-out Makefiles' commands: fan-out, compose, hooks, tools.
+"""The root and fan-out Makefiles' commands: fan-out, hooks, tools.
 
 Each was a one-line PowerShell program in a recipe: a ``foreach`` over
-subdirectories running ``make``, a ``Set-Location`` into a service before
-``docker compose``, a ``git config`` read with a coloured verdict, a
-``Get-Command`` probe. None of them has a portable spelling, so they are
-commands here and the recipes name them.
+subdirectories running ``make``, a ``git config`` read with a coloured
+verdict, a ``Get-Command`` probe. None of them has a portable spelling, so
+they are commands here and the recipes name them. The ``docker compose``
+bring-up per service directory left with API's last service (MCPs board task
+9d382464).
 """
 
 from __future__ import annotations
@@ -18,9 +19,6 @@ from platform_core.error_codes_tooling import MaketoolsErrorCode
 from platform_core.errors import AppError
 
 from maketools import _test_hooks
-
-#: The compose file a service directory is expected to carry.
-COMPOSE_FILE: Final[str] = "docker-compose.yml"
 
 #: The one value ``core.hooksPath`` may hold here.
 HOOKS_PATH: Final[str] = ".githooks"
@@ -70,15 +68,8 @@ EXECUTABLE_MODE: Final[str] = "100755"
 #: clients and tools is the longest thing this package ever starts.
 FANOUT_WALL_SECONDS: Final[int] = 14400
 
-#: Wall clock on a docker image build. An hour: a cold build of the ML
-#: images pulls a CUDA base and compiles wheels, which is tens of minutes on
-#: this uplink, and a build still going after an hour is waiting on a
-#: registry that is not answering.
-COMPOSE_BUILD_WALL_SECONDS: Final[int] = 3600
-
-#: Wall clock on bringing containers up or down, and on a git config write.
-#: Ten minutes: these are local control-plane calls that take seconds, and
-#: the one that hangs is hanging on a wedged daemon rather than working.
+#: Wall clock on a git config write. Ten minutes: it is a local call that
+#: takes milliseconds, and one that hangs is waiting on a lock, not working.
 CONTROL_WALL_SECONDS: Final[int] = 600
 
 
@@ -139,83 +130,6 @@ def fan_out(target: str, parents: Sequence[Path], *, cwd: Path) -> int:
         )
         return 1
     _test_hooks.write_line(f"\nfan-out: make {target} passed in all {len(packages)} package(s)")
-    return 0
-
-
-def compose_up(directory: Path, *, build_progress: str, git_commit: bool) -> int:
-    """``docker compose up -d --build`` for a service directory.
-
-    Args:
-        directory: The service, carrying its own compose file.
-        build_progress: Compose's ``--progress`` for a separate build step,
-            or empty to let ``up --build`` build inline.
-        git_commit: Export ``GIT_COMMIT`` from ``git rev-parse HEAD`` so the
-            Dockerfile bakes the commit every manifest names; a build that
-            forgets it records null, which every manifest archived by the
-            2026-08-18 audit did.
-
-    Returns:
-        The first non-zero status, or 0.
-    """
-    environment = _test_hooks.environ()
-    if git_commit:
-        result = _test_hooks.run_capturing(["git", "rev-parse", "HEAD"], cwd=directory)
-        if result["returncode"] != 0:
-            _test_hooks.write_error(f"compose-up: git rev-parse HEAD failed: {result['stderr']}")
-            return 1
-        environment["GIT_COMMIT"] = result["stdout"].strip()
-    if build_progress != "":
-        code = _test_hooks.run_inheriting(
-            ["docker", "compose", "build", "--progress", build_progress],
-            cwd=directory,
-            env=environment,
-            new_session=False,
-            timeout_seconds=COMPOSE_BUILD_WALL_SECONDS,
-        )
-        if code != 0:
-            return code
-        return _test_hooks.run_inheriting(
-            ["docker", "compose", "up", "-d"],
-            cwd=directory,
-            env=environment,
-            new_session=False,
-            timeout_seconds=CONTROL_WALL_SECONDS,
-        )
-    return _test_hooks.run_inheriting(
-        ["docker", "compose", "up", "-d", "--build"],
-        cwd=directory,
-        env=environment,
-        new_session=False,
-        timeout_seconds=COMPOSE_BUILD_WALL_SECONDS,
-    )
-
-
-def compose_down(directories: Sequence[Path]) -> int:
-    """``docker compose down`` in every directory that carries a compose file.
-
-    A directory without one is reported and skipped rather than failed: the
-    root's ``down`` names every service, and a service that has not been
-    dockerised yet is not a reason to leave the others running.
-
-    Args:
-        directories: The service directories.
-
-    Returns:
-        The first non-zero status, or 0.
-    """
-    for directory in directories:
-        if not (directory / COMPOSE_FILE).is_file():
-            _test_hooks.write_line(f"compose-down: {directory.as_posix()} has no {COMPOSE_FILE}")
-            continue
-        code = _test_hooks.run_inheriting(
-            ["docker", "compose", "down"],
-            cwd=directory,
-            env=_test_hooks.environ(),
-            new_session=False,
-            timeout_seconds=CONTROL_WALL_SECONDS,
-        )
-        if code != 0:
-            return code
     return 0
 
 
@@ -306,10 +220,7 @@ def require_tool(name: str, hint: str) -> None:
 
 
 __all__ = [
-    "COMPOSE_FILE",
     "HOOKS_PATH",
-    "compose_down",
-    "compose_up",
     "fan_out",
     "hooks_check",
     "hooks_install",

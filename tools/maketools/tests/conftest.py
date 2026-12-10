@@ -26,8 +26,7 @@ from maketools.check_deadline import TimerHandle
 from maketools.commands import CommandResult
 from maketools.processes import ProcessRow
 
-#: The deploy cases bound to a rootless execution daemon (board task 465689f5).
-pytest_plugins = ("tests._host", "tests._deadline_subreaper")
+pytest_plugins = ("tests._deadline_subreaper",)
 
 
 class RecordedTimer:

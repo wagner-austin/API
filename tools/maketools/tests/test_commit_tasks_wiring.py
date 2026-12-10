@@ -47,13 +47,13 @@ def _variables_read(lines: list[str]) -> list[str]:
     return sorted({match.group(1) for line in lines for match in _VARIABLE.finditer(line)})
 
 
-def test_the_deploy_asks_about_the_commit_it_ships_before_infra() -> None:
+def test_the_roll_asks_about_the_commit_it_ships_first() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert (
         "\ncommit-tasks:\n\t$(PYTHON) .githooks/published_maketools.py "
         "commit-tasks ../MCPs . HEAD^!\n" in makefile
     )
-    assert "\ninfra: commit-tasks executed services-executed\n" in makefile
+    assert "\nfleet-roll: commit-tasks executed\n" in makefile
 
 
 def test_commit_msg_asks_before_the_commit_exists_reading_the_repository_and_its_python() -> None:

@@ -1,17 +1,16 @@
-"""A deploy ships only a commit its host code ran at, on a Linux node.
+"""A fleet roll ships only a commit its host code ran at, on a Linux node.
 
 MCPs board task 465689f5, b6eb30c8's R3. MCPs' maketools publish-executed
 is tested there against the fleet queue's answers. What only this
 repository can pin is the chain that makes its answer mean something here:
-the deploy asks it for the execution project, and that project's check runs
+the roll asks it for the execution project, and that project's check runs
 tools/fleet's host cases rather than something that passes without them.
 Until board task e705f08c it asked for a Windows node's project as well,
 which left with the fleet's last Windows node. That the fleet declares the
 project on Linux is pinned beside the registry's decoder, in tools/fleet's
-test_execution_projects. A
-service deploy also asks for tools/maketools-execution, whose check runs the
-real compose deploy of each covered service. A link lost from that chain
-passes every other check and stops the gate.
+test_execution_projects. A link lost from that chain passes every other
+check and stops the gate. The service deploy gate, tools/maketools-execution,
+left with API's last service (MCPs board task 9d382464).
 """
 
 from __future__ import annotations
@@ -19,10 +18,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Final
-
-from platform_core.json_utils import load_json_str, narrow_json_to_dict, require_int
-
-from tests.test_service_entry import SERVICES
 
 #: The repository root: tools/maketools/tests/ is three levels below it.
 ROOT: Final[Path] = Path(__file__).resolve().parents[3]
@@ -50,9 +45,7 @@ def _recipe(path: str, target: str) -> list[str]:
     return recipe
 
 
-def test_every_deploy_runs_the_gate_for_the_linux_execution_project() -> None:
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    assert "\ninfra: commit-tasks executed services-executed\n" in makefile
+def test_the_gate_asks_for_the_linux_execution_project() -> None:
     assert _recipe("Makefile", "executed") == [
         "$(PYTHON) .githooks/published_maketools.py publish-executed ../MCPs "
         "tools/fleet-execution-linux .",
@@ -102,22 +95,6 @@ def test_every_scheduled_tick_runs_the_rolled_commit() -> None:
     assert "--config" not in tick
 
 
-def test_every_service_deploy_asks_for_a_passed_deploy_run_at_head() -> None:
-    assert _recipe("Makefile", "services-executed") == [
-        "$(PYTHON) .githooks/published_maketools.py publish-executed ../MCPs "
-        "tools/maketools-execution .",
-    ]
-    makefile = (ROOT / "tools" / "maketools-execution" / "Makefile").read_text(encoding="utf-8")
-    assert "\n_check-unbudgeted: lint test\n" in makefile
-    assert _recipe("tools/maketools-execution/Makefile", "test") == [
-        "make -C ../maketools execution"
-    ]
-    assert _recipe("tools/maketools/Makefile", "execution") == [
-        "poetry sync --no-cache --with dev",
-        "$(PYTHON) scripts/run.py test --host-execution --no-cov --dist load --durations=0",
-    ]
-
-
 def test_the_execution_project_runs_tools_fleet_host_cases() -> None:
     makefile = (ROOT / "tools" / "fleet-execution" / "Makefile").read_text(encoding="utf-8")
     assert "\n_check-unbudgeted: lint test\n" in makefile
@@ -126,24 +103,3 @@ def test_the_execution_project_runs_tools_fleet_host_cases() -> None:
         "poetry sync --no-cache --with dev",
         "$(PYTHON) ../../tools/maketools/scripts/run.py test --host-execution --no-cov",
     ]
-
-
-def test_the_deploy_project_asks_the_fleet_for_one_worker_per_case() -> None:
-    """Every deploy case runs at once, so the check takes the slowest one.
-
-    MCPs board task 90c135ac. Each case is its own image build, mostly its
-    pip install and image export: turkic-api took 190 s built alone on
-    lavender-wsl's rootless daemon and 188 s beside three others, so the
-    cases do not slow each other and the check's wall is the sum of its
-    rounds. Four workers made two rounds, 374 s against the 300 s budget at
-    API 9686df19d. The dispatcher grants at most the larger of a project's
-    minimum_workers and half a node's spare cores, so the minimum is what
-    puts every case in one round, and a node that cannot give that many
-    refuses the job rather than running it into the budget.
-    """
-    # The project's own file in the registry (MCPs board task 4a78c916).
-    declared = ROOT / "tools" / "fleet" / "registry" / "projects" / "tools"
-    project = narrow_json_to_dict(
-        load_json_str((declared / "maketools-execution.json").read_text(encoding="utf-8"))
-    )
-    assert require_int(project, "minimum_workers") == len(SERVICES)

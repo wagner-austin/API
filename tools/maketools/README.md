@@ -72,7 +72,6 @@ snapshot and signal arms).
 | `lift-check`, `lift-refresh MCPS REVISION` | hold each file `lift-lock.json` names to its pinned bytes from MCPs; re-lift them all from an MCPs commit and re-pin (below) |
 | `env [NAME=VALUE \| NAME?=VALUE \| NAME=]... [--draw NAME=LOW-HIGH]... [--then "cmd"] -- argv...` | run a command with variables set, defaulted, unset or drawn from a range, every assigned name substituted into the argv as `@NAME@`; `--then` runs a second command whatever the first's status and the first non-zero status of the two is the verdict |
 | `fan-out TARGET PARENT...` | `make -C <child> TARGET` in every child directory of each parent that has a Makefile, running all of them and naming every failure |
-| `compose-up DIR [--git-commit] [--build-progress X]`, `compose-down DIR...` | `docker compose` bring-up per service directory (with `GIT_COMMIT` from `git rev-parse HEAD` when asked) and the matching teardown |
 | `hooks install\|check` | set or verify `core.hooksPath` |
 | `require-tool NAME HINT` | refuse with the hint when a tool is not on PATH |
 | `uv-venv-check`, `venv-exec NAME ARGS...`, `venv-embed CMD...` | the `uv` venv of a Rust-backed package, an executable from its `.venv/bin`, and a command that embeds Python against that venv |

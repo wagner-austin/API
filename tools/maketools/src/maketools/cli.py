@@ -41,10 +41,6 @@ from maketools.venvs import native_wheel, uv_venv_check, venv_embed, venv_exec
 #: The flag that sets the sweep's minimum age.
 OLDER_THAN_FLAG: Final[str] = "--older-than-minutes"
 
-#: ``compose-up``'s flags.
-GIT_COMMIT_FLAG: Final[str] = "--git-commit"
-PROGRESS_FLAG: Final[str] = "--build-progress"
-
 #: ``native-wheel``'s flags.
 CRATE_FLAG: Final[str] = "--crate"
 PACKAGE_FLAG: Final[str] = "--package"
@@ -301,53 +297,6 @@ def command_fan_out(arguments: Sequence[str]) -> int:
     return workspace.fan_out(arguments[0], [Path(p) for p in arguments[1:]], cwd=Path.cwd())
 
 
-def command_compose_up(arguments: Sequence[str]) -> int:
-    """``compose-up DIR [--git-commit] [--build-progress plain]``.
-
-    Args:
-        arguments: The service directory and its flags.
-
-    Returns:
-        compose's status.
-
-    Raises:
-        AppError: ``MAKETOOLS_USAGE`` on a missing directory or a stray flag.
-    """
-    if not arguments:
-        raise AppError(MaketoolsErrorCode.USAGE, "compose-up needs a service directory")
-    git_commit = False
-    progress = ""
-    rest = list(arguments[1:])
-    while rest:
-        flag = rest.pop(0)
-        if flag == GIT_COMMIT_FLAG:
-            git_commit = True
-        elif flag == PROGRESS_FLAG and rest:
-            progress = rest.pop(0)
-        else:
-            raise AppError(MaketoolsErrorCode.USAGE, f"compose-up does not take {flag!r}")
-    return workspace.compose_up(
-        Path.cwd() / arguments[0], build_progress=progress, git_commit=git_commit
-    )
-
-
-def command_compose_down(arguments: Sequence[str]) -> int:
-    """``compose-down DIR...``: ``docker compose down`` in each directory.
-
-    Args:
-        arguments: The service directories.
-
-    Returns:
-        The first non-zero status, or 0.
-
-    Raises:
-        AppError: ``MAKETOOLS_USAGE`` without a directory.
-    """
-    if not arguments:
-        raise AppError(MaketoolsErrorCode.USAGE, "compose-down needs at least one directory")
-    return workspace.compose_down([Path.cwd() / d for d in arguments])
-
-
 def command_hooks(arguments: Sequence[str]) -> int:
     """``hooks install|check``: this clone's ``core.hooksPath``.
 
@@ -502,8 +451,6 @@ COMMANDS: Final[Mapping[str, Callable[[Sequence[str]], int]]] = {
     "lift-refresh": command_lift_refresh,
     "env": command_env,
     "fan-out": command_fan_out,
-    "compose-up": command_compose_up,
-    "compose-down": command_compose_down,
     "hooks": command_hooks,
     "require-tool": command_require_tool,
     "uv-venv-check": command_uv_venv_check,
@@ -560,13 +507,9 @@ def main(argv: Sequence[str]) -> int:
 __all__ = [
     "COMMANDS",
     "CRATE_FLAG",
-    "GIT_COMMIT_FLAG",
     "OLDER_THAN_FLAG",
     "PACKAGE_FLAG",
-    "PROGRESS_FLAG",
     "command_check_budget",
-    "command_compose_down",
-    "command_compose_up",
     "command_env",
     "command_fan_out",
     "command_guard",

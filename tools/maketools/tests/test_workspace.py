@@ -1,4 +1,4 @@
-"""The root Makefile's commands: fan-out, compose, hooks, require-tool."""
+"""The root Makefile's commands: fan-out, hooks, require-tool."""
 
 from __future__ import annotations
 
@@ -10,8 +10,6 @@ from platform_core.errors import AppError
 
 from maketools.workspace import (
     GIT_HOOK_NAMES,
-    compose_down,
-    compose_up,
     fan_out,
     hooks_check,
     hooks_install,
@@ -62,47 +60,6 @@ def test_fan_out_reports_a_clean_run_and_refuses_an_empty_tree(
     (tmp_path / "empty").mkdir()
     assert fan_out("lint", [Path("empty")], cwd=tmp_path) == 1
     assert world.errors[-1].startswith("fan-out: no directory under")
-
-
-def test_compose_up_builds_inline_by_default(world: World, tmp_path: Path) -> None:
-    assert compose_up(tmp_path, build_progress="", git_commit=False) == 0
-    assert world.inheriting_calls[0]["argv"] == ("docker", "compose", "up", "-d", "--build")
-    assert "GIT_COMMIT" not in world.inheriting_calls[0]["env"]
-
-
-def test_compose_up_can_export_the_commit_and_build_first(world: World, tmp_path: Path) -> None:
-    world.capturing_answers[("git", "rev-parse", "HEAD")] = ok("abc123\n")
-    assert compose_up(tmp_path, build_progress="plain", git_commit=True) == 0
-    argvs = [c["argv"] for c in world.inheriting_calls]
-    assert argvs == [
-        ("docker", "compose", "build", "--progress", "plain"),
-        ("docker", "compose", "up", "-d"),
-    ]
-    assert world.inheriting_calls[0]["env"]["GIT_COMMIT"] == "abc123"
-
-
-def test_compose_up_stops_at_a_failed_build_or_an_unreadable_commit(
-    world: World, tmp_path: Path
-) -> None:
-    world.inheriting_code = 4
-    assert compose_up(tmp_path, build_progress="plain", git_commit=False) == 4
-    assert len(world.inheriting_calls) == 1
-    world.capturing_answers[("git", "rev-parse", "HEAD")] = failed(128, "not a git repository")
-    assert compose_up(tmp_path, build_progress="", git_commit=True) == 1
-    assert world.errors == ["compose-up: git rev-parse HEAD failed: not a git repository"]
-
-
-def test_compose_down_skips_directories_without_a_compose_file(
-    world: World, tmp_path: Path
-) -> None:
-    with_file = package(tmp_path, "a", makefile=False)
-    (with_file / "docker-compose.yml").write_text("", encoding="utf-8")
-    without = package(tmp_path, "b", makefile=False)
-    assert compose_down([with_file, without]) == 0
-    assert [c["cwd"] for c in world.inheriting_calls] == [with_file]
-    assert world.lines == [f"compose-down: {without.as_posix()} has no docker-compose.yml"]
-    world.inheriting_code = 1
-    assert compose_down([with_file]) == 1
 
 
 def test_hooks_install_and_check(world: World, tmp_path: Path) -> None:
