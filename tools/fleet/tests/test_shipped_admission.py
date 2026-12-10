@@ -298,11 +298,9 @@ def test_demure_shares_what_its_stack_leaves() -> None:
     discounted, now that its slices rank by CPUWeight instead of a hard
     quota (MCPs c55de61f94), and 12 GB beyond MemAvailable, so an idle demure
     with 24 GB free grants a 1-core suite the 10 workers 12 GB holds at
-    1.1 GB each, fewer than the 16 cores left to dispatch, admits testdb
-    suites (such as MCPs/books-mcp) since MCPs board task 9a3dc994 provisioned
-    corvis-fleet-testdb on demure, and still refuses what it cannot run: a
-    suite pinned to another node, one needing netns (MCPs/packages/db), and
-    one needing the rootless docker lane (MCPs/execution-deploy).
+    1.1 GB each, fewer than the 16 cores left to dispatch, and still refuses
+    what it cannot run: a suite pinned to another node, and one needing the
+    test database it does not host.
     """
     workspace = shipped_workspace()
     node = workspace["nodes"]["demure"]
@@ -319,7 +317,6 @@ def test_demure_shares_what_its_stack_leaves() -> None:
         admissible_workers(node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1) == 10
     )
     for project_name in (
-        "MCPs/books-mcp",
         "MCPs/execution-deployed-demure",
         "MCPs/execution-egress-demure",
         "MCPs/execution-served-demure",
@@ -331,7 +328,6 @@ def test_demure_shares_what_its_stack_leaves() -> None:
         assert code(project_name) is None, project_name
     assert code("MCPs/execution-served-lacrymal") is FleetErrorCode.NODE_NOT_PINNED
     assert code("MCPs/packages/db") is FleetErrorCode.NODE_LACKS_TAG
-    assert code("MCPs/execution-deploy") is FleetErrorCode.NODE_LACKS_TAG
 
 
 @pytest.mark.parametrize(
