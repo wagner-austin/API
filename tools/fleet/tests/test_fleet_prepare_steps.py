@@ -117,8 +117,9 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
     # 8c7d2b3c). 58 since MCPs/execution-testdb, which existed only for the
     # 2026-09-28 push replay, was deleted with it (MCPs board task 3dd4ade4).
     # 59 since MCPs/packages/service-manifests, each service's manifest
-    # schema, loader and renders (MCPs board task bcba8a5b).
-    assert len(prepared) == 59
+    # schema, loader and renders (MCPs board task bcba8a5b). 58 since
+    # MCPs/print-mcp was archived (MCPs board task 2984b726).
+    assert len(prepared) == 58
     assert prepared["MCPs/scripts/ci-contracts"] == (
         InstallStep(phase="install", argv=(*PREPARE, "install")),
         InstallStep(

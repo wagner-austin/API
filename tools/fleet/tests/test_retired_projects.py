@@ -11,6 +11,10 @@ On 2026-12-03 the operator retired the two games, slime and idle ("i odnt use
 them naymore", MCPs board task da2de05c), and their root and execution rows
 left ``registry/projects/``. Their repositories stay readable, because
 centipede's lift-lock.json pins files lifted from both.
+
+On 2026-12-10 the operator archived print-mcp ("is thebprinter mcp blocjing
+things? can if so we can archive it.", MCPs board task 2984b726), at the MCPs
+tag archive/2026-12-10-print-mcp, so lenovold, the printer's host, can leave.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ RETIRED = (
     "MCPs/coloring-book",
     "MCPs/irvine-parcel",
     "MCPs/login-probe",
+    "MCPs/print-mcp",
     "MCPs/rcs-bridge",
     "MCPs/recap-generator",
     "MCPs/sms-gateway",

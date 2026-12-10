@@ -279,15 +279,14 @@ def test_demure_s_adb_server_is_a_listener_started_by_hand() -> None:
 
 
 def test_demure_declares_docker_and_the_device_listeners() -> None:
-    # Devices duty (phone-mcp on 8040, print-mcp on 8042, adb on 5037) moved to
-    # demure beside the Corvis stack under MCPs board task b43ca6be; retired
-    # participant-mcp (8044) and legacy diphtheria corvis-tailnet-ingress do not
-    # move with it.
+    # Devices duty (phone-mcp on 8040, adb on 5037) moved to demure beside the
+    # Corvis stack under MCPs board task b43ca6be; retired participant-mcp
+    # (8044) and legacy diphtheria corvis-tailnet-ingress do not move with it,
+    # and print-mcp's 8042 left with its retirement (MCPs board task 2984b726).
     assert [_key(unit) for unit in _units("demure")] == [
         "systemd:docker.service",
         "listener:127.0.0.1:5037",
         "listener:172.18.0.1:8040",
-        "listener:172.18.0.1:8042",
     ]
 
 
