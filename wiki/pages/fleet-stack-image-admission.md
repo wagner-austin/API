@@ -21,7 +21,7 @@ source_git_blobs:
   tools/fleet/registry/projects/MCPs/doc-extract-api.json: 43c3928df54f6f2d21c6b2fa645e3a867753f1ed
   tools/fleet/registry/projects/MCPs/transcriber-api.json: cff40ebb7412dcb02a46dd3087de4365f44b049e
   tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json: bc1d5c195e93453dbba84ed98096ea8a1d975166
-  tools/fleet/tests/test_testdb_container_placement.py: 66f312322ba3173e4198a04478c42c2ed1d921c6
+  tools/fleet/tests/test_testdb_container_placement.py: 2a9a6253aaefec3aadf078544da253a9a060014f
   tools/fleet/tests/test_tags.py: bef5fc4e079b5dcb024487d3159d3254a427bf25
   tools/fleet/tests/test_resources.py: 3b74db0c79de4ebf91457283c5c7b1c306c0be33
   tools/fleet/src/fleet/core/run_lease.py: 7960b3df05f6303c4a03b01897f668f45ffc1237
