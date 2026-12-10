@@ -18,9 +18,34 @@ name it read into its own run directory
 reads and removes the rest whole.
 
 A cache is then at most two generations, each a tool's own complete cache.
-The cost is one cold install per project per node every
-:data:`GENERATION_DAYS` days, in the install phase before a check's clock
-starts.
+
+A NEW GENERATION KEEPS THE WHEELS THE LAST ONE READ (MCPs board task
+33a73129). Starting every cache empty cost each project one cold install per
+node every :data:`GENERATION_DAYS` days, and that install is inside the
+check's 300 s budget. For a CUDA project it is a refetch of the cu128 torch
+and nvidia-* wheels, 5.7 GB in loki's poetry artifact store, at the 3.5 to 27
+MB/s the nodes measured from PyPI on 2026-12-10. loki and demure began
+generations at 22:21Z on 2026-12-09, and MCPs/embed-api's next check spent
+299 s of its budget in ``deps`` on loki (failed) and 275 s on demure. So a
+build that starts a generation first hard-links into it, under the same
+path in poetry's artifact store (:data:`POETRY_ARTIFACTS`), every wheel the
+previous generation read: each whose access time is after that generation
+began. Those are the wheels the node still installs, since every shared
+virtualenv is built anew in each generation and reads its wheels when it is.
+A wheel no build read for a whole generation is not carried, so the store
+stays bounded by what the node uses, as this module's measurement wanted.
+Poetry's metadata cache is never carried, for the ``IncompleteRead`` reason
+above.
+
+The access times hold on the fleet's ``relatime`` mounts because a carried
+wheel's link and a downloaded wheel's write each leave its access time at or
+before its change time, so its next read updates it. Reading a wheel's end
+to check it would itself count as a read, so the carry puts each access time
+back. Poetry writes a download straight to its final name, so a build
+stopped mid-download leaves a truncated wheel there. A wheel whose last
+:data:`ZIP_END_BYTES` bytes do not start with the zip end record
+(:data:`ZIP_END_SIGNATURE`) is therefore never carried. Measured on loki on
+2026-12-10, all 233 wheels in its store ended that way.
 
 Playwright's browsers are a generation's too (audit e736ed5f, A3). Outside
 the generations only ``playwright install`` bounded them, by removing each
@@ -57,6 +82,19 @@ GENERATION_DAYS: Final = 14
 
 #: :data:`GENERATION_DAYS` in seconds, as the scripts compare it.
 GENERATION_SECONDS: Final = GENERATION_DAYS * 86400
+
+#: Poetry's cache directory inside a generation, which ``POETRY_CACHE_DIR``
+#: names for every build.
+POETRY_CACHE_DIRECTORY: Final = "pypoetry"
+
+#: Where poetry keeps the archives it downloaded, inside a generation.
+POETRY_ARTIFACTS: Final = f"{POETRY_CACHE_DIRECTORY}/artifacts"
+
+#: The length of a zip end record with no comment, the last bytes of a wheel.
+ZIP_END_BYTES: Final = 22
+
+#: The zip end record's signature, ``PK\x05\x06``, as ``od -tx1`` prints it.
+ZIP_END_SIGNATURE: Final = "504b0506"
 
 #: How long a generation that stopped being current is kept even with no
 #: marker naming it: a build reads the current name and writes its marker
@@ -139,6 +177,63 @@ def tool_caches_directory(cache_root: str) -> str:
     return f"{cache_root}/{names.TOOL_CACHES_DIRECTORY}"
 
 
+def _carry_wheel_lines(*, current: str, run_as: str) -> tuple[str, ...]:
+    """The lines a build starting a generation runs to carry its predecessor's read wheels.
+
+    Run inside :func:`sh_build_lines`' new-generation branch, after
+    ``$tools/$now`` exists and before ``current`` names it, so no other build
+    reads the new generation while its wheels are still being linked.
+
+    Args:
+        current: A shell word naming the ``current`` file.
+        run_as: The prefix every file operation takes.
+
+    Returns:
+        The lines, indented for that branch. They print one line counting
+        the wheels they examined, carried and left, when the previous
+        generation has an artifact store.
+    """
+    return (
+        f"    if {run_as}test -f {current}; then",
+        f"        previous=$({run_as}cat {current})",
+        f'        carry_from="$tools/$previous/{POETRY_ARTIFACTS}"',
+        f'        carry_to="$tools/$now/{POETRY_ARTIFACTS}"',
+        f'        if {run_as}test -d "$carry_from"; then',
+        f"            wheels=$({run_as}find \"$carry_from\" -type f -name '*.whl' "
+        "-printf '%A@ %p\\n')",
+        "            printf '%s\\n' \"$wheels\" | {",
+        "                examined=0",
+        "                carried=0",
+        "                unread=0",
+        "                cut_short=0",
+        "                while read -r read_at wheel; do",
+        '                    [ -n "$read_at" ] || continue',
+        "                    examined=$((examined + 1))",
+        '                    if [ "${read_at%.*}" -lt "$previous" ]; then',
+        "                        unread=$((unread + 1))",
+        "                        continue",
+        "                    fi",
+        f'                    end=$({run_as}tail -c {ZIP_END_BYTES} "$wheel" '
+        "| od -An -N4 -tx1 | tr -d ' \\n')",
+        f'                    {run_as}touch -a -d "@$read_at" "$wheel"',
+        f'                    if [ "$end" != {ZIP_END_SIGNATURE} ]; then',
+        "                        cut_short=$((cut_short + 1))",
+        "                        continue",
+        "                    fi",
+        '                    target="$carry_to/${wheel#"$carry_from"/}"',
+        f'                    {run_as}mkdir -p "${{target%/*}}"',
+        f'                    {run_as}ln -f "$wheel" "$target"',
+        "                    carried=$((carried + 1))",
+        "                done",
+        "                printf 'cache-generations: carried %s of %s wheels from generation %s "
+        "into %s; %s unread since it began, %s without a zip end\\n' "
+        '"$carried" "$examined" "$previous" "$now" "$unread" "$cut_short"',
+        "            }",
+        "        fi",
+        "    fi",
+    )
+
+
 def sh_build_lines(*, tools: str, marker: str, run_as: str, says_began: bool) -> tuple[str, ...]:
     """The lines a Linux build runs before its first install step.
 
@@ -171,6 +266,7 @@ def sh_build_lines(*, tools: str, marker: str, run_as: str, says_began: bool) ->
         *(("    generation_began=yes",) if says_began else ()),
         '    pending_dir="$tools/$now/.pending-$$"',
         f'    {run_as}mkdir -p "$pending_dir"',
+        *_carry_wheel_lines(current=current, run_as=run_as),
         f'    printf \'%s\\n\' "$now" | {run_as}tee "$pending_dir/.pending" > /dev/null',
         f'    {run_as}mv -f "$pending_dir/.pending" {current}',
         f'    {run_as}rmdir "$pending_dir"',
@@ -185,9 +281,13 @@ __all__ = [
     "GENERATION_DAYS",
     "GENERATION_SECONDS",
     "PLAYWRIGHT_KEEP_BROWSERS",
+    "POETRY_ARTIFACTS",
+    "POETRY_CACHE_DIRECTORY",
     "REMOVAL_GRACE_SECONDS",
     "SH_REMOVE_UNUSED",
     "SH_STAGE_GENERATIONS_IN_USE",
+    "ZIP_END_BYTES",
+    "ZIP_END_SIGNATURE",
     "sh_build_lines",
     "tool_caches_directory",
 ]

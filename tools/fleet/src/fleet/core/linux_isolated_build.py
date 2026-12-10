@@ -90,6 +90,7 @@ from fleet.core.slice_load import (
 )
 from fleet.core.tool_caches import (
     PLAYWRIGHT_KEEP_BROWSERS,
+    POETRY_CACHE_DIRECTORY,
     sh_build_lines,
     tool_caches_directory,
 )
@@ -218,7 +219,7 @@ def isolated_build_lines(
         'XDG_RUNTIME_DIR="/run/user/$exec_uid" '
         'DOCKER_HOST="unix:///run/user/$exec_uid/docker.sock" '
         'npm_config_cache="$tool_cache/npm" '
-        'POETRY_CACHE_DIR="$tool_cache/pypoetry" '
+        f'POETRY_CACHE_DIR="$tool_cache/{POETRY_CACHE_DIRECTORY}" '
         f"{POETRY_IN_PROJECT[0]}='{POETRY_IN_PROJECT[1]}' "
         f"{POETRY_KEYRING_OFF[0]}='{POETRY_KEYRING_OFF[1]}' "
         'PLAYWRIGHT_BROWSERS_PATH="$tool_cache/ms-playwright" '

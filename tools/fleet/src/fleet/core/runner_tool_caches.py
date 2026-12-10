@@ -43,7 +43,7 @@ from __future__ import annotations
 from typing import Final
 
 from fleet.core import names
-from fleet.core.tool_caches import sh_build_lines
+from fleet.core.tool_caches import POETRY_CACHE_DIRECTORY, sh_build_lines
 
 #: Where the runner account's generations live.
 RUNNER_TOOLS: Final = "$HOME/.cache/fleet-tools"
@@ -79,7 +79,7 @@ HOOK_LINES: Final = (
         says_began=False,
     ),
     "{",
-    "    printf 'POETRY_CACHE_DIR=%s\\n' \"$tool_cache/pypoetry\"",
+    f"    printf 'POETRY_CACHE_DIR=%s\\n' \"$tool_cache/{POETRY_CACHE_DIRECTORY}\"",
     f"    printf 'POETRY_VIRTUALENVS_PATH=%s\\n' \"{RUNNER_VIRTUALENVS}\"",
     "    printf 'PIP_CACHE_DIR=%s\\n' \"$tool_cache/pip\"",
     "    printf 'npm_config_cache=%s\\n' \"$tool_cache/npm/${install_root##*/}\"",
