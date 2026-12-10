@@ -131,12 +131,18 @@ class NodeTag(StrEnum):
 
     The dispatch queue's vocabulary CHECK (MCPs migrations 532, 563, 569,
     570, 571, 615, 622, 639, 648, 668, 707 and 722, narrowed by 873,
-    widened by 902 and 918 and narrowed by 1080) admits these twelve words
-    and ``stack``. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
+    widened by 902 and 918 and narrowed by 1080 and 1135) admits these
+    twelve words. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
     e4187d58): its one user, the fleet's only Go module, was retired.
     ``stack`` left this set when its last suite stopped needing the compose
-    stack's deployed images (MCPs board task c95335d2), and MCPs board task
-    a4ffb0c4 narrows the CHECK to match.
+    stack's deployed images (MCPs board task c95335d2), before 1135 took it
+    off the queue's rows (MCPs board task ed5c4531).
+
+    A WORD LEAVES HERE ONLY AFTER THE QUEUE'S CHECK DROPS IT (MCPs board task
+    9f320b7e). The runner reads every row's tags against this set, so a word
+    the CHECK still admits may still be on a row; ``tests/test_tag_vocabulary.py``
+    reads the newest MCPs migration that sets the CHECK and refuses this set
+    while it lacks one of the CHECK's words.
     """
 
     LINUX = "linux"
