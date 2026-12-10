@@ -8,10 +8,8 @@ by its ``OOMScoreAdjust`` instead (:mod:`fleet.core.linux_capacity_probe`).
 
 from __future__ import annotations
 
-import os
 import pathlib
 import re
-import shutil
 import subprocess
 
 import pytest
@@ -444,15 +442,17 @@ class TestTheReservationsUnderSh:
         held = tmp_path / "reservations"
         _reserve(held, "gone.reservation", "holder=hub-run-a\ncores=4\nuntil_unix=99999999999\n")
         _reserve(held, "kept.reservation", "holder=hub-run-b\ncores=3\nuntil_unix=99999999999\n")
-        real_awk = shutil.which("awk")
-        assert real_awk is not None
-        shims = tmp_path / "shims"
-        shims.mkdir()
+        # The prologue puts $HOME/.local/bin first on PATH, so under this HOME
+        # the probe finds the shim, which takes its own directory off PATH
+        # before running the awk found after it.
+        shims = tmp_path / ".local" / "bin"
+        shims.mkdir(parents=True)
         shim = shims / "awk"
         shim.write_text(
             '#!/bin/sh\nfor last in "$@"; do :; done\n'
-            f'[ "$last" = "{(held / "gone.reservation").as_posix()}" ] && rm "$last"\n'
-            f'exec {real_awk} "$@"\n',
+            f'if [ "$last" = "{(held / "gone.reservation").as_posix()}" ]; then rm "$last"; fi\n'
+            'PATH="${PATH#*:}"\n'
+            'exec awk "$@"\n',
             encoding="utf-8",
         )
         shim.chmod(0o755)
@@ -462,12 +462,7 @@ class TestTheReservationsUnderSh:
             held,
             PRESSURE,
             IO_PRESSURE,
-            # HOME too, so the prologue's own directories, put first, hold no awk.
-            wrapper=(
-                "env",
-                f"HOME={tmp_path.as_posix()}",
-                f"PATH={shims.as_posix()}:{os.environ['PATH']}",
-            ),
+            wrapper=("env", f"HOME={tmp_path.as_posix()}"),
         )
 
         assert completed.returncode == 0, completed.stderr
