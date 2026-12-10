@@ -38,8 +38,8 @@
         }
       },
       "ci_slice": {
-        "memory_high_gb": 1,
-        "memory_max_gb": 1,
+        "memory_high_gb": 6,
+        "memory_max_gb": 8,
         "swap_max_gb": 0,
         "cpu_weight": 20,
         "io_read_mb_per_s": 100,

@@ -88,7 +88,7 @@
       {
         "path": "/etc/systemd/system/runners.slice",
         "mode": "0644",
-        "text": "[Unit]\nDescription=GitHub Actions runners' share of this host, rendered by fleet-runners (MCPs board tasks 45a4f22b, cb264851)\n\n[Slice]\nMemoryAccounting=yes\nCPUAccounting=yes\nIOAccounting=yes\nMemoryHigh=1G\nMemoryMax=1G\nMemorySwapMax=0G\nCPUWeight=20\nIOReadBandwidthMax=/ 100M\nIOReadIOPSMax=/ 2500\n"
+        "text": "[Unit]\nDescription=GitHub Actions runners' share of this host, rendered by fleet-runners (MCPs board tasks 45a4f22b, cb264851)\n\n[Slice]\nMemoryAccounting=yes\nCPUAccounting=yes\nIOAccounting=yes\nMemoryHigh=6G\nMemoryMax=8G\nMemorySwapMax=0G\nCPUWeight=20\nIOReadBandwidthMax=/ 100M\nIOReadIOPSMax=/ 2500\n"
       },
       {
         "path": "/etc/systemd/system/listeners.slice",
