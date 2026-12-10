@@ -198,6 +198,57 @@ jobs:
         with:
           python-version: "3.14"
 
+      # THE COMPANIONS THE FLEET STAGES, STAGED HERE TOO (MCPs board task
+      # 2e8eb421). A package's registry project (tools/fleet/registry/
+      # projects/<package>.json) declares the repositories its check reads
+      # beside this one, and a fleet node clones each to ../<directory>
+      # before the check. A hosted runner had none, so tools/fleet's
+      # test_tag_vocabulary.py, which reads MCPs' migrations from ../MCPs,
+      # failed here with FileNotFoundError (run 48610682485) while it passed
+      # on the fleet. This step reads the same declaration and lays each
+      # companion where the fleet does, so the hosted check and the fleet
+      # check read the same tree. MCPs is private: it is cloned over SSH with
+      # the read-only deploy key whose private half is the
+      # MCPS_READ_DEPLOY_KEY secret (MCPs board card c783c01a), held in an
+      # ssh-agent and never written to disk. A companion of any other
+      # repository has no key here and fails this step by name.
+      - name: Lay the companions this package's registry project declares
+        working-directory: ${{ github.workspace }}
+        env:
+          PACKAGE: ${{ matrix.package }}
+          MCPS_READ_DEPLOY_KEY: ${{ secrets.MCPS_READ_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          project="tools/fleet/registry/projects/${PACKAGE}.json"
+          if [ ! -f "$project" ]; then
+            echo "companions: $PACKAGE has no registry project; 0 companions declared"
+            exit 0
+          fi
+          companions="$(python3 -c 'import json, sys
+          for c in json.load(open(sys.argv[1]))["source"]["companions"]:
+              print(c["remote"], c["ref"], c["directory"])' "$project")"
+          if [ -z "$companions" ]; then
+            echo "companions: $project declares 0 companions"
+            exit 0
+          fi
+          eval "$(ssh-agent -s)" > /dev/null
+          trap 'ssh-agent -k > /dev/null' EXIT
+          printf '%s\n' "$MCPS_READ_DEPLOY_KEY" | ssh-add - 2> /dev/null
+          export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new"
+          laid=0
+          declared=0
+          while read -r remote ref directory; do
+            declared=$((declared + 1))
+            if [ "$remote" != "https://github.com/wagner-austin/MCPs.git" ]; then
+              echo "companions: $project declares $remote, for which this workflow holds no read key" >&2
+              exit 1
+            fi
+            git clone --quiet --depth 1 --branch "$ref" \
+              git@github.com:wagner-austin/MCPs.git "$(dirname "$GITHUB_WORKSPACE")/$directory"
+            laid=$((laid + 1))
+          done <<< "$companions"
+          echo "companions: laid $laid of $declared declared by $project"
+
       - name: Install Poetry
         run: pipx install poetry==2.3.4
 
