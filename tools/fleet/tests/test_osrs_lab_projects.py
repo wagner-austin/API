@@ -158,7 +158,9 @@ def test_each_osrs_lab_build_runs_isolated_on_a_rootless_daemon(directory: str) 
     )
 
 
-@pytest.mark.parametrize("directory", [name for name in DIRECTORIES if name != "build-runner"])
+@pytest.mark.parametrize(
+    "directory", [name for name in DIRECTORIES if name not in ("build-runner", "observer")]
+)
 def test_each_osrs_lab_build_holds_the_four_cores_and_six_gb_it_was_measured_in(
     directory: str,
 ) -> None:
@@ -167,6 +169,23 @@ def test_each_osrs_lab_build_holds_the_four_cores_and_six_gb_it_was_measured_in(
 
     assert project["minimum_workers"] == 4
     assert project["worker_ram_gb"] * project["minimum_workers"] == 6.0
+
+
+def test_the_observer_is_refused_a_node_that_cannot_grant_it_five_workers() -> None:
+    """The observer's checks missed their budget at four workers and fit at five.
+
+    MCPs board task d8716b63.
+
+    In the 7 days to 2026-12-10T05:32Z, 21 checks at four workers had a p90 of
+    301 s and 4 went over the 300 s budget; 25 at five had a p90 of 215 s and
+    one went over. A node runs a check at its minimum while another check
+    waits for it, so five is now its minimum; each worker still holds the
+    1.5 GB the colossus runs measured.
+    """
+    project = require_project(decode_fleet_workspace(shipped_document()), "osrs-lab/observer")
+
+    assert project["minimum_workers"] == 5
+    assert project["worker_ram_gb"] == 1.5
 
 
 def test_the_build_runner_is_refused_a_node_that_cannot_grant_it_six_cores() -> None:
