@@ -10,10 +10,9 @@ colossus, desktop-input passed 68 tests at lines 592/592 and branches
 378/378, and the observer ran 477 tests to its own coverage gate. Neither
 names a node: any node carrying the two tags may take it.
 
-observer-input-coverage (board task 4a83389f) runs the same observer build,
-then only its own per-class JaCoCo gate over the observer's input classes
-that read no live Client, so its COVERAGE TOTAL is theirs alone: on
-colossus 479 tests passed at lines 142/142 and branches 66/66.
+observer's own make check gates all non-live-adapter classes at 100% line and
+branch coverage (observer-input-coverage, originally added in board task
+4a83389f, was retired in board task 5db10995 once redundant).
 
 recorder (board task bc97ff15) runs the passive recorder's own make check in
 the same image, whose release gate merges the recorded logged-in coverage of
@@ -127,7 +126,6 @@ DIRECTORIES: Final[tuple[str, ...]] = (
     "manual-desktop",
     "mutation-history",
     "observer",
-    "observer-input-coverage",
     "quest-reference",
     "quick-run",
     "recorder",
@@ -230,7 +228,7 @@ def test_only_a_directory_with_its_own_gradle_build_declares_the_probe_target(
     """make probe runs Gradle's :test in the module, so it needs the module's own settings.gradle.
 
     osrs-lab's build-runner/check-image.mk gives every module the probe target
-    (board task 078a80b0); build-runner, observer-input-coverage, quick-run,
+    (board task 078a80b0); build-runner, quick-run,
     recorder-release and watched-run build another directory's Gradle build.
     """
     project = require_project(decode_fleet_workspace(shipped_document()), f"osrs-lab/{directory}")
