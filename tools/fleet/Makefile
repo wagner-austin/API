@@ -54,14 +54,16 @@ execution:
 	poetry sync --no-cache --with dev
 	$(PYTHON) ../../tools/maketools/scripts/run.py test --host-execution --no-cov
 
-# The runner host's cases (MCPs board task 715b9ec5): where lavender's
-# runner units and their jobs run, read on lavender, and a full slice
+# The runner host's cases (MCPs board task 715b9ec5): where lacrymal's
+# runner unit and its jobs run, read on lacrymal, and a full slice
 # measured beside an unbounded sibling there. The fleet runs it as
 # tools/fleet-execution-runners, pinned to that node; --runner-host names the
 # runners.json host the cases read, and no other run has their capability.
+# The runner host was lavender until MCPs board task 6bc075ac moved the one
+# runner left, MCPs' mcps-fleet-ci relay, to lacrymal.
 execution-runners:
 	poetry sync --no-cache --with dev
-	$(PYTHON) ../../tools/maketools/scripts/run.py test --host-execution --runner-host=lavender --no-cov
+	$(PYTHON) ../../tools/maketools/scripts/run.py test --host-execution --runner-host=lacrymal --no-cov
 
 # The committed JSON copies of the pins readers outside this package need:
 # the hooks check pins (fleet.core.hooks_check_document, MCPs board task

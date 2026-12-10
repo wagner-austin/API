@@ -1,7 +1,7 @@
 """Every runner host as its NixOS generation carries it (MCPs board task 9aba868d).
 
 MCPs ``fleet-reach render`` copies the committed document into the flake
-that builds lavender, so a runner body or a roster change published without
+that builds each runner host, so a runner body or a roster change published without
 ``make render-documents`` would build the old host: the first class fails
 until the copy is the render of the live roster. The rest hold the document
 to its contract: every body the runner modules render, byte for byte, laid
@@ -76,13 +76,18 @@ class TestTheCommittedCopy:
             spec, reserved
         ), "run `make render-documents` in tools/fleet"
 
-    def test_the_copy_carries_lavender_s_two_installs(self) -> None:
+    def test_the_copy_carries_each_roster_host_with_its_installs_and_no_other(self) -> None:
+        """Read from runners.json, never typed here, so moving a runner is a roster edit
+        and a render, not an edit to this case (MCPs board task 6bc075ac)."""
+        spec = load_runner_spec(str(_PACKAGE / "runners.json"))
         document = narrow_json_to_dict(load_json_str(_COMMITTED.read_text(encoding="utf-8")))
-        installs = require_list(require_dict(document, "lavender"), "installs")
-        assert [require_str(narrow_json_to_dict(install), "service") for install in installs] == [
-            "actions.runner.wagner-austin-API.lavender.service",
-            "actions.runner.wagner-austin-MCPs.lavender.service",
-        ]
+        assert spec["hosts"], "runners.json declares no runner host"
+        assert list(document) == [host["name"] for host in spec["hosts"]]
+        for host in spec["hosts"]:
+            installs = require_list(require_dict(document, host["name"]), "installs")
+            assert [
+                require_str(narrow_json_to_dict(install), "service") for install in installs
+            ] == [install["service"] for install in host["installs"]]
 
 
 class TestTheFiles:

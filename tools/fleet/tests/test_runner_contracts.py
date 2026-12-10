@@ -314,53 +314,30 @@ class TestRunnerSpec:
         """
         spec = decode_runner_spec(load_json_str(SHIPPED_ROSTER.read_text(encoding="utf-8")))
         assert decode_runner_spec(dict(encode_runner_spec(spec))) == spec
-        lavender = spec["hosts"][0]
-        assert lavender["name"] == "lavender"
-        # The Linux runners lavender's WSL guest carried until its reimage to
-        # Ubuntu on 2026-10-19 (MCPs board task 1e9ab738), now on the host
-        # itself: 2 API, MCPs, corvis-stick and tree-bot, every one
-        # answering the host's own label, and chat's since its CI left loki
-        # with the rest of the Windows runners (board task e705f08c).
-        # corvis-stick was portable-claude until its rename, and registering
-        # against the old URL 404s. MCPs went from 4 to 2 when four of its
-        # check jobs at once oversubscribed the CI slice's eight threads
-        # (board task 49d1a916).
-        per_repo = [install["repo"] for install in lavender["installs"]]
-        assert {repo: per_repo.count(repo) for repo in per_repo} == {
-            "wagner-austin/API": 1,
-            "wagner-austin/MCPs": 1,
-        }
-        assert [host["name"] for host in spec["hosts"]] == ["lavender", "sedona", "lacrymal"]
-        assert {label for install in lavender["installs"] for label in install["labels"]} == {
-            "lavender",
-            "mcps-fleet-ci",
-        }
-        assert spec["hosts"][1]["installs"] == [
-            {
-                "repo": "wagner-austin/MCPs",
-                "runner_name": "sedona",
-                "service": "actions.runner.wagner-austin-MCPs.sedona.service",
-                "workdir": "/home/gharunner/actions-runner-mcps-1/_work",
-                "labels": ["mcps-fleet-ci"],
-            }
-        ]
-        # MCPs' relay runner joins lacrymal before lavender and sedona give
-        # theirs up (MCPs board task 6bc075ac).
-        assert spec["hosts"][2]["installs"] == [
-            {
-                "repo": "wagner-austin/MCPs",
-                "runner_name": "lacrymal",
-                "service": "actions.runner.wagner-austin-MCPs.lacrymal.service",
-                "workdir": "/home/gharunner/actions-runner-mcps-1/_work",
-                "labels": ["mcps-fleet-ci"],
-            }
-        ]
-        # Every asset is one the provision places. The one placed by hand,
-        # RustedWarfareBot's licensed game jar, had no reader once its CI left
-        # lavender (board task 4f228608) and was dropped (MCPs board task
-        # faec98a5).
-        assert [asset["path"] for asset in lavender["assets"] if asset["manual"]] == []
-        assert lavender["base"]["disk"]["baseline_gb"] < lavender["base"]["disk"]["ceiling_gb"]
+        # Rules over whatever hosts the roster declares, never its current
+        # hosts typed here, so moving a runner is an edit to runners.json
+        # alone (MCPs board task 6bc075ac; it moved from lavender-wsl to
+        # lavender to lacrymal).
+        assert spec["hosts"], "runners.json declares no runner host"
+        for host in spec["hosts"]:
+            # One runner per repository on a host: MCPs went from 4 to 2 to 1
+            # when concurrent check jobs oversubscribed a CI slice (board task
+            # 49d1a916).
+            per_repo = [install["repo"] for install in host["installs"]]
+            assert len(per_repo) == len(set(per_repo)), host["name"]
+            for install in host["installs"]:
+                owner_repo = install["repo"].replace("/", "-")
+                assert install["service"] == (
+                    f"actions.runner.{owner_repo}.{install['runner_name']}.service"
+                ), host["name"]
+                assert install["labels"], (host["name"], install["repo"])
+            # Every asset is one the provision places. The one placed by hand,
+            # RustedWarfareBot's licensed game jar, had no reader once its CI
+            # left lavender (board task 4f228608) and was dropped (MCPs board
+            # task faec98a5).
+            assert [asset["path"] for asset in host["assets"] if asset["manual"]] == []
+            disk = host["base"]["disk"]
+            assert disk["baseline_gb"] < disk["ceiling_gb"], host["name"]
 
     def test_a_runner_host_carries_every_tagged_tool_a_linux_node_installs(self) -> None:
         """A reinstall never takes a capability tag away from a fleet node.
@@ -384,11 +361,8 @@ class TestRunnerSpec:
         machines = set(decode_fleet_workspace(shipped_document())["machines"])
         linux_installed = {tool["name"] for tool in TAGGED_TOOLS if "apt-get" in tool["install"]}
         assert linux_installed == {*nix_package, "chrome"}
-        assert [host["name"] for host in spec["hosts"] if host["name"] in machines] == [
-            "lavender",
-            "sedona",
-            "lacrymal",
-        ]
+        assert spec["hosts"], "runners.json declares no runner host"
+        assert [host["name"] for host in spec["hosts"] if host["name"] not in machines] == []
         for host in spec["hosts"]:
             assert set(nix_package.values()) <= set(host["base"]["nix_packages"]), host["name"]
             assert CHROME_LINUX_PATH in {asset["path"] for asset in host["assets"]}, host["name"]

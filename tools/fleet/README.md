@@ -162,10 +162,10 @@ node lacks for them. `fleet-runners` holds the hosts to it:
 
 ```bash
 fleet-runners --spec runners.json                                   # audit every host
-fleet-runners --spec runners.json --host lavender --onboard owner/repo
-fleet-runners --spec runners.json --host lavender --register yes
-fleet-runners --spec runners.json --host lavender --drain yes        # before a switch
-fleet-runners --spec runners.json --host lavender --resume yes       # after it
+fleet-runners --spec runners.json --host lacrymal --onboard owner/repo
+fleet-runners --spec runners.json --host lacrymal --register yes
+fleet-runners --spec runners.json --host lacrymal --drain yes        # before a switch
+fleet-runners --spec runners.json --host lacrymal --resume yes       # after it
 ```
 
 The operator, on 2026-09-26, while lavender was being recovered by hand from a

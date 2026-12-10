@@ -97,32 +97,32 @@ def test_the_execution_directory_runs_isolated_on_a_rootless_daemon() -> None:
 
 
 def test_the_runner_host_s_cases_run_on_its_node_as_the_fleet_user() -> None:
-    """tools/fleet-execution-runners reads lavender's live runner units.
+    """tools/fleet-execution-runners reads a runner host's live runner units.
 
-    It is pinned to the node its recipe names to the cases, one of the hosts
-    ``runners.json`` declares, and it requires no ``docker`` tag: that would
-    isolate it as execdocker, while its full-slice case runs under the fleet
-    user's own systemd manager (MCPs board task 715b9ec5). It ran pinned to
-    lavender-wsl, the WSL guest that held the runners, until lavender's
-    reimage to Ubuntu on 2026-10-19, and returned pinned to lavender once
-    the runners were laid there (MCPs board task 1e9ab738).
+    It is pinned to the node its recipe names to the cases, a host
+    ``runners.json`` declares and the registry enables, and it requires no
+    ``docker`` tag: that would isolate it as execdocker, while its
+    full-slice case runs under the fleet user's own systemd manager (MCPs
+    board task 715b9ec5). The host is read from the recipe and the roster,
+    never typed here, so moving the runners (lavender-wsl, then lavender,
+    then lacrymal for MCPs board task 6bc075ac) edits no case.
     """
     workspace = decode_fleet_workspace(shipped_document())
     project = require_project(workspace, "tools/fleet-execution-runners")
-    assert (project["required_tags"], project["node"]) == ((NodeTag.LINUX,), "lavender")
+    recipe = (PACKAGE / "Makefile").read_text(encoding="utf-8")
+    given = f"{RUNNER_HOST_OPTION}="
+    named = [word.removeprefix(given) for word in recipe.split() if word.startswith(given)]
+    declared = [each["name"] for each in load_runner_spec(str(PACKAGE / "runners.json"))["hosts"]]
+    assert len(named) == 1, named
+    assert named[0] in declared, (named, declared)
+    assert (project["required_tags"], project["node"]) == ((NodeTag.LINUX,), named[0])
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/API.git",
         path="tools/fleet-execution-runners",
         install=(),
         companions=(),
     )
-    assert require_node(workspace, "lavender")["enabled"]
-    recipe = (PACKAGE / "Makefile").read_text(encoding="utf-8")
-    given = f"{RUNNER_HOST_OPTION}="
-    named = [word.removeprefix(given) for word in recipe.split() if word.startswith(given)]
-    declared = [each["name"] for each in load_runner_spec(str(PACKAGE / "runners.json"))["hosts"]]
-    assert (named, declared) == (["lavender"], ["lavender", "sedona", "lacrymal"])
-    assert set(named) <= set(declared)
+    assert require_node(workspace, named[0])["enabled"]
 
 
 def test_the_deploy_cases_run_isolated_on_a_rootless_daemon() -> None:

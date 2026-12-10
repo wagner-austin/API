@@ -20,7 +20,7 @@
   },
   "tunnel": null,
   "guest": null,
-  "ciWorkersPerRunner": 2,
+  "ciWorkersPerRunner": null,
   "boot": {
     "units": []
   },

@@ -22,6 +22,7 @@ from typing_extensions import TypedDict
 from fleet.cli.runners import load_runner_spec
 from fleet.contracts.runners import HostRunnerSpec
 from fleet.core import runner_reaper_render
+from tests._runner_fixtures import a_host
 
 #: The unit every case runs.
 UNIT = "actions.runner.wagner-austin-API.lavender.service"
@@ -428,14 +429,14 @@ class TestJobScopes:
         assert _killed(tmp_path) == []
 
 
-def _lavender() -> HostRunnerSpec:
-    """The committed roster's lavender, the host the reaper runs on.
+def _roster_hosts() -> list[HostRunnerSpec]:
+    """Every host the committed roster declares, each one a host the reaper runs on.
 
     Returns:
-        Its spec.
+        Their specs.
     """
     roster = load_runner_spec(str(pathlib.Path(__file__).parents[1] / "runners.json"))
-    return roster["hosts"][0]
+    return roster["hosts"]
 
 
 class TestTheUnits:
@@ -448,7 +449,7 @@ class TestTheUnits:
         assert "WantedBy=timers.target\n" in runner_reaper_render.REAPER_TIMER
 
     def test_the_service_passes_the_host_s_job_timeout_in_seconds(self) -> None:
-        spec = _lavender()
+        spec = a_host()
         spec["job_timeout_minutes"] = 45
         assert runner_reaper_render.render_reaper_service(spec) == (
             "[Unit]\n"
@@ -459,11 +460,16 @@ class TestTheUnits:
             "ExecStart=/usr/local/sbin/fleet-runner-reaper 2700\n"
         )
 
-    def test_lavender_s_service_passes_its_roster_bound(self) -> None:
-        """360 minutes, the roster's job timeout for lavender."""
-        assert "ExecStart=/usr/local/sbin/fleet-runner-reaper 21600\n" in (
-            runner_reaper_render.render_reaper_service(_lavender())
-        )
+    def test_every_roster_host_s_service_passes_its_own_job_timeout(self) -> None:
+        """Each host's bound is its roster job timeout in seconds, read from
+        runners.json rather than typed here (MCPs board task 6bc075ac)."""
+        hosts = _roster_hosts()
+        assert hosts, "runners.json declares no runner host"
+        for host in hosts:
+            seconds = host["job_timeout_minutes"] * 60
+            assert f"ExecStart=/usr/local/sbin/fleet-runner-reaper {seconds}\n" in (
+                runner_reaper_render.render_reaper_service(host)
+            ), host["name"]
 
 
 class TestTheAuditMode:

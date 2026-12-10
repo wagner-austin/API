@@ -117,14 +117,23 @@ class TestSliceUnits:
             "IOReadIOPSMax=/ 5000\n"
         )
 
-    def test_the_roster_s_lavender_unit_bounds_swap_and_root_disk_reads(self) -> None:
-        """The unit rendered from runners.json itself, so a roster edit that
-        drops either bound fails here rather than on the host."""
+    def test_every_roster_host_s_unit_bounds_memory_swap_and_root_disk_reads(self) -> None:
+        """The units rendered from runners.json itself, each holding its host's own
+        numbers, so a roster edit that drops a bound fails here rather than on the
+        host, and moving a runner needs no edit here (MCPs board task 6bc075ac)."""
         roster = load_runner_spec(str(pathlib.Path(__file__).parent.parent / "runners.json"))
-        lavender = next(host for host in roster["hosts"] if host["name"] == "lavender")
-        unit = runner_slice_render.render_slice_unit(lavender["ci_slice"])
-        assert "\nMemorySwapMax=1G\n" in unit
-        assert "\nIOReadBandwidthMax=/ 200M\nIOReadIOPSMax=/ 5000\n" in unit
+        assert roster["hosts"], "runners.json declares no runner host"
+        for host in roster["hosts"]:
+            budget = host["ci_slice"]
+            unit = runner_slice_render.render_slice_unit(budget)
+            assert (
+                f"\nMemoryMax={budget['memory_max_gb']}G\n"
+                f"MemorySwapMax={budget['swap_max_gb']}G\n"
+            ) in unit, host["name"]
+            assert (
+                f"\nIOReadBandwidthMax=/ {budget['io_read_mb_per_s']}M\n"
+                f"IOReadIOPSMax=/ {budget['io_read_iops']}\n"
+            ) in unit, host["name"]
 
     def test_a_slice_allowed_no_swap_renders_a_zero_bound(self) -> None:
         budget = a_ci_slice()

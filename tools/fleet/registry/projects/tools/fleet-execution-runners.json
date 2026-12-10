@@ -5,7 +5,7 @@
   "required_tags": [
     "linux"
   ],
-  "node": "lavender",
+  "node": "lacrymal",
   "source": {
     "remote": "https://github.com/wagner-austin/API.git",
     "path": "tools/fleet-execution-runners",
