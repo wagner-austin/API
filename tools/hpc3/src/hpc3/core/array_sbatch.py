@@ -43,7 +43,6 @@ from hpc3.contracts.dependency import dependency_argument
 from hpc3.contracts.job import JobSpec
 from hpc3.contracts.sweep import SweepSpec, expand_sweep
 from hpc3.core.sbatch import (
-    code_provenance_export,
     determinism_exports,
     exclude_directives,
     format_walltime,
@@ -155,14 +154,12 @@ def render_array_sbatch(spec: SweepSpec, *, log_dir: str, charge_account: str) -
         *determinism_exports(base),
         *runtime_module_lines(base),
         *image_digest_export(base),
-        code_provenance_export(base),
         "",
         'echo "host      $(hostname)"',
         'echo "job       ${SLURM_ARRAY_JOB_ID:-none}_${SLURM_ARRAY_TASK_ID:-none}"',
         # Slurm's own variable, for the reason given in `sbatch.py`: the
         # re-export under a name of ours was an interface no payload took up.
         'echo "restart   ${SLURM_RESTART_COUNT:-0}"',
-        'echo "commit    ${GIT_COMMIT:-<unstamped>}"',
         *(
             ['echo "gpu       cpu-only"']
             if gpu is None

@@ -6,11 +6,13 @@ related: ["[[node-local-scratch]]", "[[image-ledger-lessons]]"]
 source_paths:
   - "src/hpc3/core/image_exec.py"
   - "src/hpc3/core/sbatch.py"
+  - "src/hpc3/core/entrypoint.py"
   - "src/hpc3/contracts/image.py"
   - "tests/test_image_mount_shell.py"
 source_git_blobs:
   "src/hpc3/core/image_exec.py": "c0f72eb78ffa1249572704fc924a97ed1a016ba8"
-  "src/hpc3/core/sbatch.py": "bf884f896e0eaaeafd595a034030368467f04026"
+  "src/hpc3/core/sbatch.py": "20d356b07abc698f40dee6955c53c989a3903cb4"
+  "src/hpc3/core/entrypoint.py": "728bfb2f5678f0fc5cdd8333e1245f0d83338994"
   "src/hpc3/contracts/image.py": "f17e30ab2167882931acf763a17b94da0011256d"
   "tests/test_image_mount_shell.py": "345bd899563c0f7be1c833e3ecb1cbc24e1aee91"
 provenance:
@@ -88,7 +90,7 @@ requests and failures remain archived; new requests fixed import order. Full
 controller and evaluator checks passed 2,201 and 5,381 tests with 100% coverage;
 the shell tests also verify literal paths and propagation of nonzero exits.[^checks]
 
-[^owner]: `src/hpc3/core/image_exec.py`, `APPTAINER_EXEC`, `mount_arguments`, `run_inside_image` and `gpu_arguments`; `src/hpc3/core/sbatch.py`, `payload_lines` and `code_provenance_export`; `src/hpc3/contracts/image.py`, `ImageReference`.
+[^owner]: `src/hpc3/core/image_exec.py`, `APPTAINER_EXEC`, `mount_arguments`, `run_inside_image` and `gpu_arguments`; `src/hpc3/core/sbatch.py`, `payload_lines`; `src/hpc3/core/entrypoint.py`, `check_entrypoints`, the image commit inspection (the batch script's own commit export, `code_provenance_export`, was removed on 2026-12-10 when no payload read it, MCPs board task 2e8eb421); `src/hpc3/contracts/image.py`, `ImageReference`.
 [^deployment]: `artifacts/wrds-declared-mounts-20261102/evidence.json`, `controller`, `image`, `effective_flags`, `cleared_variables`, `freeze_posts` and `limits`; API `research_cluster.py`, `decode_research_cluster` and `prepare_bundle`, external source identified in frontmatter.
 [^incident]: `artifacts/wrds-protocol-v3-rehearsal-20261102/evidence.json`, `preflight_incident`; [[node-local-scratch]], § "The login node stalls on /pub too, and nothing on the hub can bound it".
 [^native]: `artifacts/wrds-declared-mounts-20261102/evidence.json`, `resources`, `native_service_posts` and `files`; hash-addressed sibling `home-native-evidence.json`, `shared-native-evidence.json`, `home-result.json`, `shared-result.json` and both `.sbatch` files, accounting, verified inputs, result mounts and scratch observations.

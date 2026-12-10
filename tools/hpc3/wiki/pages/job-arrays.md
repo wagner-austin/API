@@ -10,7 +10,7 @@ source_paths:
   - "src/hpc3/core/status.py"
   - "src/hpc3/core/cancel.py"
 source_git_blobs:
-  "src/hpc3/core/array_sbatch.py": "8a72501c62e236db31de1a17456c995153b948ea"
+  "src/hpc3/core/array_sbatch.py": "47ae9e06f14e60d0082ab69e3253463e4399b91d"
   "src/hpc3/core/array_submit.py": "205fb40432570438368f18ff26bcf9cbd8bee13a"
   "src/hpc3/contracts/array.py": "e123331e36dcd2faeea1a0ebd6e95162651359f0"
   "src/hpc3/core/status.py": "fd21ac7b9f01b07ff1ea1d2596ed75058de0e5da"

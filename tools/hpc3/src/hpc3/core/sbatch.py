@@ -38,7 +38,6 @@ from hpc3.core.image_exec import (
     APPTAINER_MODULE,
     gpu_arguments,
     mount_arguments,
-    run_inside_image,
 )
 
 MINUTES_PER_HOUR = 60
@@ -84,6 +83,14 @@ MINUTES_PER_DAY = 1440
 #: job from it, and that service left with API's ML research archive (MCPs
 #: board task 067cc19d); neither payload still registered, coax-drone nor
 #: turkic-lstm, reads it.
+#:
+#: ``GIT_COMMIT`` followed it on 2026-12-10 (MCPs board task 2e8eb421). The
+#: trainer that stamped it into every manifest left with the same archive;
+#: neither coax-drone nor turkic-lstm reads it, and the audit below stayed
+#: green only because maketools' compose-up named the same variable until
+#: API 6e1abc81d deleted that command. The image still carries its stamp at
+#: ``<env_path>/GIT_COMMIT``, which :mod:`hpc3.core.entrypoint` reads to
+#: identify the image; only the export to the payload went.
 EXPORTED_VARIABLES: tuple[ExportedVariable, ...] = (
     ExportedVariable(
         name=DETERMINISM_ENV_VAR,
@@ -99,10 +106,6 @@ EXPORTED_VARIABLES: tuple[ExportedVariable, ...] = (
     ExportedVariable(
         name="IMAGE_DIGEST",
         purpose="stamp the run fingerprint with the image that produced it",
-    ),
-    ExportedVariable(
-        name="GIT_COMMIT",
-        purpose="stamp the run with the commit whose code it executed",
     ),
 )
 
@@ -246,8 +249,8 @@ def runtime_module_lines(spec: JobSpec) -> list[str]:
     ``apptainer`` is a module on HPC3 rather than on the default PATH --
     ``which apptainer`` returns nothing on a login node until it is loaded --
     so an image run that skipped this fails with "command not found" on a
-    cluster that has it installed. Emitted before the provenance export
-    because that export reads the commit stamp through ``apptainer exec``.
+    cluster that has it installed. Emitted before the payload, which runs
+    through ``apptainer exec``.
 
     Args:
         spec: The spec being rendered.
@@ -302,42 +305,6 @@ def payload_lines(spec: JobSpec) -> list[str]:
         ]
     )
     return lines
-
-
-def code_provenance_export(spec: JobSpec) -> str:
-    """Build the line that tells the payload which code it is running.
-
-    The trainer stamps ``GIT_COMMIT`` into every manifest it writes, and
-    prefers this variable precisely because a deployed environment carries
-    no ``.git`` for ``git rev-parse`` to answer from. Nothing set it, so
-    ``git_commit`` was null in every artifact HPC3 has produced -- including
-    both MI arms of 2026-08-25, whose 462 MB tarballs cannot say which
-    trainer built them.
-
-    The value is read from a file INSIDE the environment rather than passed
-    down from the submitter. Those are routinely different commits: the
-    submitter's working tree moves every time someone edits, while the env
-    changes only when a wheel is installed into it. Recording the submitter's
-    HEAD would be the lock-versus-manifest failure one layer down -- a record
-    of intent presented as a record of fact.
-
-    Args:
-        spec: The spec being rendered.
-
-    Returns:
-        An export whose value is empty when the environment carries no stamp.
-        Empty is correct there: the trainer reads an unset or empty variable
-        as "not stamped" and records null, which is true, rather than
-        inventing a commit that never built anything.
-    """
-    stamp = f"{spec['env_path']}/GIT_COMMIT"
-    image = spec["image"]
-    # For an image run the stamp lives INSIDE the image, at a container path.
-    # A bare `cat` would look on the host, find nothing, and export empty --
-    # reporting an image that does know its commit as unstamped.
-    command = f"cat {shlex.quote(stamp)}"
-    reader = command if image is None else run_inside_image(image, command)
-    return f"export GIT_COMMIT=\"$({reader} 2>/dev/null || echo '')\""
 
 
 def render_sbatch(spec: JobSpec, *, log_dir: str, charge_account: str) -> str:
@@ -421,7 +388,6 @@ def render_sbatch(spec: JobSpec, *, log_dir: str, charge_account: str) -> str:
         *determinism_exports(spec),
         *runtime_module_lines(spec),
         *image_digest_export(spec),
-        code_provenance_export(spec),
         "",
         'echo "host      $(hostname)"',
         'echo "job       ${SLURM_JOB_ID:-none}"',
@@ -434,10 +400,6 @@ def render_sbatch(spec: JobSpec, *, log_dir: str, charge_account: str) -> str:
         # clothes. When a payload does resume, the export returns in the same
         # change as its reader.
         'echo "restart   ${SLURM_RESTART_COUNT:-0}"',
-        # Echoed as well as exported: the manifest inside a tarball is the
-        # durable record, but a log line answers "what did THIS job run"
-        # without unpacking 462 MB, and it is visible while the job is live.
-        'echo "commit    ${GIT_COMMIT:-<unstamped>}"',
         # A CPU node has no nvidia-smi, and calling it there writes a
         # command-not-found to stderr on every run -- which trains whoever
         # reads these logs to ignore stderr, on the one stream a real failure
@@ -465,7 +427,6 @@ def render_sbatch(spec: JobSpec, *, log_dir: str, charge_account: str) -> str:
 __all__ = [
     "MINUTES_PER_DAY",
     "MINUTES_PER_HOUR",
-    "code_provenance_export",
     "determinism_exports",
     "exclude_directives",
     "format_walltime",

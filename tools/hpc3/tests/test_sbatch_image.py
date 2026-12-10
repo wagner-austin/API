@@ -145,21 +145,14 @@ class TestTheGpuIsReachableFromInsideTheImage:
 
 
 class TestTheRunCanSayWhichEnvironmentProducedIt:
-    def test_the_commit_stamp_is_read_from_inside_the_image(self) -> None:
-        """A bare `cat` would look on the host, find nothing, and export empty
-        -- reporting an image that does know its commit as unstamped."""
-        script = _render(spec(image=IMAGE, env_path="/opt/env"))
-        assert (
-            f'export GIT_COMMIT="$(module load apptainer/1.4.5 && {APPTAINER_EXEC} '
-            "--no-mount bind-paths,hostfs --bind /pub/wagnera3:/pub/wagnera3 "
-            "/pub/wagnera3/images/abl.sif sh -c 'cat /opt/env/GIT_COMMIT' "
-            "2>/dev/null || echo '')\"" in script.splitlines()
-        )
+    def test_an_image_run_exports_no_commit_variable(self) -> None:
+        """The image keeps its stamp for the entrypoint; the payload gets no copy."""
+        assert "GIT_COMMIT" not in _render(spec(image=IMAGE, env_path="/opt/env"))
 
-    def test_the_module_loads_before_the_stamp_is_read(self) -> None:
+    def test_the_module_loads_before_the_payload_runs_in_the_image(self) -> None:
         lines = _render(spec(image=IMAGE, env_path="/opt/env")).splitlines()
-        stamp = next(i for i, line in enumerate(lines) if line.startswith("export GIT_COMMIT="))
-        assert lines.index("module load apptainer/1.4.5") < stamp
+        payload = lines.index(f"{APPTAINER_EXEC} \\")
+        assert lines.index("module load apptainer/1.4.5") < payload
 
     def test_the_image_digest_is_exported_for_the_payload(self) -> None:
         """capture_run_fingerprint reads this to decide comparability.

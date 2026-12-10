@@ -12,7 +12,7 @@ source_paths:
   - "src/hpc3/core/image_build.py"
 source_git_blobs:
   "src/hpc3/core/sbatch.py": "bf884f896e0eaaeafd595a034030368467f04026"
-  "src/hpc3/core/array_sbatch.py": "8a72501c62e236db31de1a17456c995153b948ea"
+  "src/hpc3/core/array_sbatch.py": "47ae9e06f14e60d0082ab69e3253463e4399b91d"
   "src/hpc3/core/preflight.py": "940f3f7520a93221b6718b3310e0eaa651f96465"
   "src/hpc3/core/remote.py": "80dd48cea51b34dbd3746ae7c304c36c6ce51de1"
   "src/hpc3/core/image_sbatch.py": "40f0336fc86894be4569b1c2c8f55e028961f85a"
