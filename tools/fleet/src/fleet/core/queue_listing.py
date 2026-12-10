@@ -5,11 +5,17 @@ at the file-size ceiling; each function is one ``dispatch_list`` call and one
 decode like each of its own.
 
 EVERY LISTING ASKS FOR THE WHOLE ROW BY NAME (``full``, MCPs board task
-beae2ca4). :func:`fleet.contracts.dispatch.decode_listing` reads every field
+beae2ca4). :func:`fleet.contracts.listing.decode_listing` reads every field
 of a job, and fleet-mcp's ``dispatch_list`` is to answer the compact row of at
 most 600 characters by default (MCPs board task a8d3a736), which a runner
 could not decode. Naming ``full`` here keeps what the runner reads unchanged
 when that default flips.
+
+A ROW THE RUNNER CANNOT READ IS NAMED HERE AND LEFT OUT (MCPs board task
+9f320b7e). The decode refuses such a row alone (:mod:`fleet.contracts.listing`
+says why: a retired tag on six closed rows stopped diphtheria's runner); each
+listing logs every refused row by job id and defect, and its caller reads the
+rest.
 """
 
 from __future__ import annotations
@@ -17,11 +23,13 @@ from __future__ import annotations
 from typing import Final
 
 from platform_core.json_utils import JSONObject
+from platform_core.logging import get_logger
 from platform_core.mcp_client import McpCredentials, call_mcp_tool
 
-from fleet.contracts.dispatch import (
-    DispatchJob,
+from fleet.contracts.dispatch import DispatchJob
+from fleet.contracts.listing import (
     ListingPage,
+    RefusedRow,
     decode_listing,
     decode_listing_page,
 )
@@ -30,6 +38,26 @@ from fleet.core import _test_hooks
 #: The page size a paged listing asks for: ``dispatch_list``'s own maximum,
 #: so a reader walking every page makes as few calls as the tool allows.
 LISTING_PAGE_LIMIT: Final = 100
+
+_log = get_logger(__name__)
+
+
+def _name_refused(refused: tuple[RefusedRow, ...], *, listing: str, read: int) -> None:
+    """Log each row a listing refused, by job id and defect.
+
+    Args:
+        refused: The rows the decode refused.
+        listing: What was listed, for the line.
+        read: How many rows of the same answer were read.
+    """
+    for row in refused:
+        _log.warning(
+            "queue job %s is refused from %s and left out: %s; %d row(s) of it are read",
+            row["job"],
+            listing,
+            row["defect"],
+            read,
+        )
 
 
 def held_by(credentials: McpCredentials, *, agent: str) -> tuple[DispatchJob, ...]:
@@ -50,9 +78,13 @@ def held_by(credentials: McpCredentials, *, agent: str) -> tuple[DispatchJob, ..
         AppError: Any transport or contract failure from the underlying call.
     """
     arguments: JSONObject = {"claimedBy": agent, "status": "live", "full": True}
-    return decode_listing(
+    listing = decode_listing(
         call_mcp_tool(_test_hooks.http_post, credentials, "dispatch_list", arguments)
     )
+    _name_refused(
+        listing["refused"], listing=f"the live jobs {agent} holds", read=len(listing["jobs"])
+    )
+    return listing["jobs"]
 
 
 def queued_for(credentials: McpCredentials, *, project: str | None) -> tuple[DispatchJob, ...]:
@@ -79,9 +111,12 @@ def queued_for(credentials: McpCredentials, *, project: str | None) -> tuple[Dis
     arguments: JSONObject = {"status": "queued", "limit": LISTING_PAGE_LIMIT, "full": True}
     if project is not None:
         arguments["project"] = project
-    return decode_listing(
+    listing = decode_listing(
         call_mcp_tool(_test_hooks.http_post, credentials, "dispatch_list", arguments)
     )
+    waiting = "the queued jobs" if project is None else f"the queued jobs of {project}"
+    _name_refused(listing["refused"], listing=waiting, read=len(listing["jobs"]))
+    return listing["jobs"]
 
 
 def cancelled_page(credentials: McpCredentials, *, agent: str, offset: int) -> ListingPage:
@@ -111,9 +146,15 @@ def cancelled_page(credentials: McpCredentials, *, agent: str, offset: int) -> L
         "limit": LISTING_PAGE_LIMIT,
         "full": True,
     }
-    return decode_listing_page(
+    page = decode_listing_page(
         call_mcp_tool(_test_hooks.http_post, credentials, "dispatch_list", arguments)
     )
+    _name_refused(
+        page["refused"],
+        listing=f"the jobs cancelled under {agent} from offset {offset}",
+        read=len(page["jobs"]),
+    )
+    return page
 
 
 def submitted_page(
@@ -145,9 +186,15 @@ def submitted_page(
         "limit": LISTING_PAGE_LIMIT,
         "full": True,
     }
-    return decode_listing_page(
+    page = decode_listing_page(
         call_mcp_tool(_test_hooks.http_post, credentials, "dispatch_list", arguments)
     )
+    _name_refused(
+        page["refused"],
+        listing=f"the {project} jobs {submitted_by} submitted from offset {offset}",
+        read=len(page["jobs"]),
+    )
+    return page
 
 
 __all__ = [

@@ -10,9 +10,9 @@ from fleet.contracts.dispatch import (
     DispatchCommand,
     DispatchLane,
     decode_claim,
-    decode_listing,
     encode_job_line,
 )
+from fleet.contracts.listing import decode_listing
 from fleet.contracts.model_host import CatalogModel, ModelBackend, ModelServer
 from tests._queue_fakes import queue_job
 
@@ -57,7 +57,7 @@ def test_a_listing_with_model_jobs_decodes_every_row_and_names_each_model() -> N
                 ]
             }
         )
-    )
+    )["jobs"]
     assert tuple(row["command"] for row in rows) == (
         DispatchCommand.CHECK,
         DispatchCommand.MODEL_LOAD,

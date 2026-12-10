@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import pathlib
 
+import pytest
 from platform_core.json_utils import JSONObject, dump_json_str, narrow_json_to_str
 
 from fleet.cli import _config, node_agent, node_collect
@@ -45,6 +46,19 @@ PAST_THE_LEASE = DEMO_NOW + 601
 #: The job a cancel left behind: terminal, still naming this runner and run.
 CANCELLED_JOB: JSONObject = queue_job(
     status="cancelled", node="lavender", runId=DEMO_RUN_ID, claimedBy="fleet-node-lavender"
+)
+
+#: The job id of a cancelled row this runner held long ago.
+RETIRED_TAG_JOB_ID = "cccccccc-3333-4333-8333-cccccccccccc"
+
+#: That row, still requiring the tag MCPs migration 1135 retired.
+RETIRED_TAG_JOB: JSONObject = queue_job(
+    id=RETIRED_TAG_JOB_ID,
+    status="cancelled",
+    node="lavender",
+    runId="libs-demo-1756000000",
+    claimedBy="fleet-node-lavender",
+    requiredTags=["linux", "stack"],
 )
 
 
@@ -224,6 +238,45 @@ class TestCancelledUnderIt:
             "fleet-node-lavender; was dispatched by opus-dispatch-0905"
         )
         assert _lease_released(sourced_config, now_unix=DEMO_NOW)
+
+    def test_a_row_naming_a_retired_tag_is_left_out_and_the_run_is_still_stopped(
+        self, sourced_config: pathlib.Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """MCPs board task 9f320b7e: six cancelled rows still requiring the
+        retired ``stack`` tag ended every diphtheria tick on 2026-12-10. A
+        row the runner cannot read is named and left out, and the tick goes
+        on to stop the run the readable row names."""
+        launch(sourced_config)
+        _test_hooks.run = FakeRun(
+            [ok(""), ok("stopped"), *retire_replies(), *asked(sourced_config, fetch=True)]
+        )
+        endpoint = FakeQueue(
+            [
+                dump_json_str({"jobs": []}),
+                _cancelled_page([RETIRED_TAG_JOB, CANCELLED_JOB], None),
+                dump_json_str({"claimed": None}),
+            ]
+        )
+        _test_hooks.http_post = endpoint
+
+        with caplog.at_level("WARNING"):
+            assert node_agent.main(node_argv(sourced_config)) == 0
+
+        assert endpoint.tools == ["dispatch_list", "dispatch_list", "dispatch_claim"]
+        assert _ledger(sourced_config)[-1]["outcome"] == "cancelled"
+        assert _lease_released(sourced_config, now_unix=DEMO_NOW)
+        refusals = [
+            record.getMessage()
+            for record in caplog.records
+            if record.getMessage().startswith(f"queue job {RETIRED_TAG_JOB_ID} ")
+        ]
+        assert len(refusals) == 1
+        assert refusals[0].startswith(
+            f"queue job {RETIRED_TAG_JOB_ID} is refused from the jobs cancelled under "
+            "fleet-node-lavender from offset 0 and left out: "
+        )
+        assert "requiredTags[1] 'stack' is not one of " in refusals[0]
+        assert refusals[0].endswith("; 1 row(s) of it are read")
 
     def test_the_listing_is_paged_until_the_run_is_found(
         self, sourced_config: pathlib.Path

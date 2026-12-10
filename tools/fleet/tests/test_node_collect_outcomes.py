@@ -17,7 +17,8 @@ from platform_core.json_utils import dump_json_str, narrow_json_to_str
 
 from fleet.cli import _config, node_collect
 from fleet.cli.node_collected import RENEW_AFTER_SECONDS, Collected, CollectOutcome, lease_age
-from fleet.contracts.dispatch import decode_job, decode_listing
+from fleet.contracts.dispatch import decode_job
+from fleet.contracts.listing import decode_listing
 from fleet.core import _test_hooks, claim_window, queue
 from tests._holder_fakes import RecordingHolder
 from tests._node_agent_fixtures import (
@@ -89,7 +90,7 @@ def _collect(
     _test_hooks.run = FakeRun(node)
     endpoint = FakeQueue([dump_json_str({"job": queue_job(status="running")})])
     _test_hooks.http_post = endpoint
-    job = decode_listing(listing)[0]
+    job = decode_listing(listing)["jobs"][0]
     collected = node_collect.collect_one_job(loaded, queue.load_credentials(), job, {})
     return collected, endpoint
 
@@ -143,7 +144,7 @@ class TestARunStillGoing:
 class TestLeaseAge:
     def test_is_the_lease_length_less_what_remains_and_none_without_a_lease(self) -> None:
         now = 1_791_341_600
-        running = decode_listing(_running_job(42, now=now))[0]
+        running = decode_listing(_running_job(42, now=now))["jobs"][0]
         unleased = decode_job(queue_job(status="running"), answer="")
 
         assert lease_age(running, now=now) == 42

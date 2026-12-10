@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from platform_core.json_utils import JSONValue
+from platform_core.json_utils import JSONTypeError, JSONValue
 from platform_core.members import find_member
 from typing_extensions import TypedDict
 
@@ -291,6 +291,30 @@ def _require_tags(row: dict[str, JSONValue], *, answer: str) -> tuple[NodeTag, .
     return tuple(tags)
 
 
+def _require_research(row: dict[str, JSONValue], *, answer: str) -> ResearchRequest:
+    """Read a research job's ``researchRequest`` as one of this job's fields.
+
+    :func:`fleet.contracts.research.decode_research_request` refuses with
+    ``ValueError`` or ``JSONTypeError``; read here, its refusal is this job's
+    like every other field's, so a listing refuses that one row
+    (:mod:`fleet.contracts.listing`) rather than the whole answer.
+
+    Args:
+        row: The decoded object.
+        answer: The whole answer, for the error message.
+
+    Returns:
+        The reference.
+
+    Raises:
+        AppError: ``QUEUE_ANSWER_MALFORMED`` when the reference is refused.
+    """
+    try:
+        return decode_research_request(row.get("researchRequest"))
+    except (ValueError, JSONTypeError) as refusal:
+        raise malformed(f"field 'researchRequest' is refused: {refusal}", answer=answer) from None
+
+
 def decode_job(value: JSONValue, *, answer: str) -> DispatchJob:
     """Decode one job object.
 
@@ -329,9 +353,7 @@ def decode_job(value: JSONValue, *, answer: str) -> DispatchJob:
         claimed_unix=require_optional_instant(value, "claimedAt", answer=answer),
         lease_expires_unix=require_optional_instant(value, "leaseExpiresAt", answer=answer),
         research_request=(
-            decode_research_request(value.get("researchRequest"))
-            if command is DispatchCommand.RESEARCH
-            else None
+            _require_research(value, answer=answer) if command is DispatchCommand.RESEARCH else None
         ),
         live_run_request=(
             decode_live_run_request(value.get("liveRunRequest"), answer=answer)
@@ -384,78 +406,6 @@ def decode_reported(answer: str) -> DispatchJob:
         AppError: ``QUEUE_ANSWER_MALFORMED`` on a shape this cannot read.
     """
     return decode_job(envelope(answer, "job"), answer=answer)
-
-
-def decode_listing(answer: str) -> tuple[DispatchJob, ...]:
-    """Decode a ``dispatch_list`` answer's jobs.
-
-    The pagination block is deliberately ignored: this runner lists only its
-    own held work, which is bounded by how many jobs one runner can hold, and
-    a page boundary there would mean the queue had already gone wrong in a
-    way a second page would not fix.
-
-    Args:
-        answer: The tool's text.
-
-    Returns:
-        The jobs, newest first as the tool returns them.
-
-    Raises:
-        AppError: ``QUEUE_ANSWER_MALFORMED`` on a shape this cannot read.
-    """
-    jobs = envelope(answer, "jobs")
-    if not isinstance(jobs, list):
-        raise malformed(f"'jobs' is {type(jobs).__name__}, not an array", answer=answer)
-    return tuple(decode_job(row, answer=answer) for row in jobs)
-
-
-class ListingPage(TypedDict):
-    """One page of a ``dispatch_list`` answer, with where the next begins.
-
-    Attributes:
-        jobs: The page's jobs, newest first as the tool returns them.
-        next_offset: The ``offset`` that asks for the following page, or
-            None on the last one.
-    """
-
-    jobs: tuple[DispatchJob, ...]
-    next_offset: int | None
-
-
-def decode_listing_page(answer: str) -> ListingPage:
-    """Decode a ``dispatch_list`` answer that may run past one page.
-
-    :func:`decode_listing` ignores the pagination block because what it
-    reads is bounded by what one runner holds. The jobs cancelled under a
-    runner are not bounded that way, they accumulate for as long as it
-    runs, so a reader of those needs the block, and a page boundary there is
-    ordinary rather than a sign the queue went wrong.
-
-    Args:
-        answer: The tool's text.
-
-    Returns:
-        The page.
-
-    Raises:
-        AppError: ``QUEUE_ANSWER_MALFORMED`` on a shape this cannot read,
-            including a ``nextOffset`` that is neither a whole number nor
-            null.
-    """
-    pagination = envelope(answer, "pagination")
-    if not isinstance(pagination, dict):
-        raise malformed(
-            f"'pagination' is {type(pagination).__name__}, not an object", answer=answer
-        )
-    next_offset = pagination.get("nextOffset", False)
-    if next_offset is None:
-        return ListingPage(jobs=decode_listing(answer), next_offset=None)
-    if isinstance(next_offset, bool) or not isinstance(next_offset, int):
-        raise malformed(
-            f"'nextOffset' is {type(next_offset).__name__}, not a whole number or null",
-            answer=answer,
-        )
-    return ListingPage(jobs=decode_listing(answer), next_offset=next_offset)
 
 
 class TrailClaim(TypedDict):
@@ -554,12 +504,9 @@ __all__ = [
     "DispatchJob",
     "DispatchLane",
     "DispatchStatus",
-    "ListingPage",
     "TrailClaim",
     "decode_claim",
     "decode_job",
-    "decode_listing",
-    "decode_listing_page",
     "decode_reported",
     "decode_trail_claims",
     "encode_job_line",

@@ -6,9 +6,9 @@ from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue, dump_
 from fleet.contracts.dispatch import (
     DispatchCommand,
     DispatchLane,
-    decode_listing,
     encode_job_line,
 )
+from fleet.contracts.listing import decode_listing
 from fleet.contracts.research import decode_research_request, encode_research_request
 from tests._queue_fakes import queue_job
 
@@ -34,7 +34,7 @@ def test_existing_listing_decodes_research_without_treating_it_as_a_build() -> N
                 ]
             }
         )
-    )
+    )["jobs"]
     assert tuple(row["command"] for row in rows) == (
         DispatchCommand.CHECK,
         DispatchCommand.RESEARCH,
