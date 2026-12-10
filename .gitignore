@@ -137,13 +137,6 @@ nul
 # Node (if any JS tooling)
 node_modules/
 
-# Rust build output
-target/
-*.lcov
-coverage.lcov
-# LLVM coverage output (cargo llvm-cov)
-cov_*.json
-cov_*.txt
 coverage*.json
 coverage*.txt
 coverage_html/
