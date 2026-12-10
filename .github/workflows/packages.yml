@@ -286,23 +286,16 @@ jobs:
       # shared work, so the runner runs exactly what a developer runs, and a
       # gate that only CI knew about cannot exist.
       #
-      # `make lint` runs `ruff check --fix` and `ruff format` rather than
-      # `--check`, which on a runner would silently pass unformatted code;
-      # the step after this one is what makes the commit itself the thing
-      # under test. Every leg runs on a hosted runner, one job per VM, so
-      # the launcher's `-n auto` needs no cap: the self-hosted pool's cap of
-      # 8 workers per job left with Model-Trainer and covenant_nn.
+      # `make lint` runs read-only `ruff check .` and `ruff format --check --diff .`
+      # (MCPs board task 9bfcb432), so unformatted or unlinted commits fail
+      # identically on fleet nodes and in GitHub CI. Every leg runs on a hosted
+      # runner, one job per VM, so the launcher's `-n auto` needs no cap: the
+      # self-hosted pool's cap of 8 workers per job left with Model-Trainer and
+      # covenant_nn.
       - name: make check
         run: make check
 
-      # THE COMMIT IS WHAT IS GATED, NOT THE TREE `make lint` LEFT BEHIND.
-      # `ruff check --fix` and `ruff format` rewrite files in place, so a
-      # commit that was not lint-clean would pass the step above with the
-      # fixes applied on the runner and thrown away. A non-empty diff here is
-      # that commit, and it fails the job the way `ruff format --check` used
-      # to. poetry.lock is gated like any other file: no recipe rewrites it
-      # since `make lint` verifies it with `run.py lock-check` instead of
-      # running `poetry lock` (MCPs board task 972ea464), so a diff in it here
-      # is a step that wrote it, and that is a defect to read.
+      # Defense in depth: verify `make check` left the working tree untouched
+      # (neither ruff nor poetry.lock rewrote any tracked file).
       - name: The commit was lint-clean
         run: git diff --exit-code -- .
