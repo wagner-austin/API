@@ -50,10 +50,13 @@ JOB: Final = "9f0c3a1e-5b7d-4e2a-8c61-0d4f2b9e7a13"
 PYPROJECT: Final = '[tool.poetry]\nname = "embed-api"\n'
 LOCK: Final = '[[package]]\nname = "torch"\nversion = "2.10.0+cu128"\n'
 
-#: The fill's own line, with its seconds.
-FILL_LINE: Final[re.Pattern[str]] = re.compile(
-    r"^shared-venv: (warm|filled) (\S+) before the check, in (\d+)s$"
-)
+#: The seconds the fill's own line ends with, which the clock decides.
+SECONDS: Final[re.Pattern[str]] = re.compile(r" in \d+s\n\Z")
+
+
+def _said(stdout: str) -> str:
+    """What the fill printed, its seconds written as ``N``."""
+    return SECONDS.sub(" in Ns", stdout)
 
 
 def _fake_poetry(home: pathlib.Path) -> pathlib.Path:
@@ -162,9 +165,7 @@ class TestTheFillRunForReal:
 
         assert filled.returncode == 0, filled.stderr
         venv = _venv(tmp_path)
-        line = FILL_LINE.match(filled.stdout.strip())
-        assert line is not None, filled.stdout
-        assert line.group(1, 2) == ("filled", str(venv))
+        assert _said(filled.stdout) == f"shared-venv: filled {venv} before the check, in Ns"
         assert (venv / FILLED_MARKER).exists()
         assert (venv / "installed").exists()
         assert record.read_text(encoding="utf-8").splitlines() == [
@@ -185,9 +186,7 @@ class TestTheFillRunForReal:
         again = _fill(tmp_path)
 
         assert again.returncode == 0, again.stderr
-        line = FILL_LINE.match(again.stdout.strip())
-        assert line is not None, again.stdout
-        assert line.group(1) == "warm"
+        assert _said(again.stdout) == f"shared-venv: warm {_venv(tmp_path)} before the check, in Ns"
         assert record.read_text(encoding="utf-8") == runs
 
     def test_the_check_reads_the_virtualenv_the_fill_made_warm(
@@ -329,13 +328,13 @@ class TestTheHubsHalf:
         assert runner.stdin[3] == LOCK.encode()
         assert runner.calls[5][-2:] == ("/bin/sh", f"{directory}/fill.sh")
         assert runner.timeouts[5] == venv_fill.FILL_SECONDS
-        script = runner.stdin[4]
-        assert script is not None
-        assert script.decode() == venv_fill.fill_script(
-            directory=directory,
-            path=PATH,
-            steps=(STEP,),
-            cache_root="/home/corvis/fleet/stage/cache",
+        assert runner.stdin[4] == (
+            venv_fill.fill_script(
+                directory=directory,
+                path=PATH,
+                steps=(STEP,),
+                cache_root="/home/corvis/fleet/stage/cache",
+            ).encode()
         )
 
     @pytest.mark.parametrize(
