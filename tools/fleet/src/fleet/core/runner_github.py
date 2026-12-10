@@ -1,7 +1,8 @@
 """What the fleet asks GitHub about its self-hosted runners, through ``gh`` on this machine.
 
 One auth for all of it: a registration token for registering a host's
-runners (:mod:`fleet.core.runner_register`); each repository's runner list,
+runners (:mod:`fleet.core.runner_register`); the account's repositories,
+whose every registration the registrations row reads; each repository's runner list,
 for the audit's dropped-job row (:mod:`fleet.core.runner_dropped_check`, MCPs
 board task 715b9ec5), its registrations row
 (:mod:`fleet.core.runner_registrations`) and the drain
@@ -89,6 +90,50 @@ def mint_registration_token(repo: str) -> str:
             f"({len(token)} chars); refusing to embed it in a provision script.",
         )
     return token
+
+
+def read_owned_repositories() -> list[str]:
+    """Every repository the account ``gh`` is logged in as owns.
+
+    A personal account registers runners per repository, so a repository
+    the roster stopped naming keeps its registrations, and nothing reading
+    only the roster's repositories can see them: on 2026-12-10 API still
+    held its lavender registration after its workflows had all left the
+    fleet (MCPs board task 6bc075ac).
+
+    Returns:
+        Each repository as ``owner/name``, in GitHub's order.
+
+    Raises:
+        AppError: ``RUNNER_GITHUB_UNREADABLE`` when ``gh`` exits non-zero or
+            prints a line that is not ``owner/name``.
+    """
+    result = _test_hooks.run(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            "user/repos?affiliation=owner&per_page=100",
+            "--jq",
+            ".[].full_name",
+        ],
+        timeout_seconds=GH_API_TIMEOUT_SECONDS,
+    )
+    if result["returncode"] != 0:
+        detail = result["stderr"].strip() or "<no stderr>"
+        raise AppError(
+            FleetErrorCode.RUNNER_GITHUB_UNREADABLE,
+            f"gh could not list the account's repositories: {detail}. This is local auth, "
+            "not the fleet.",
+        )
+    repos = result["stdout"].splitlines()
+    for repo in repos:
+        if repo.count("/") != 1 or " " in repo:
+            raise AppError(
+                FleetErrorCode.RUNNER_GITHUB_UNREADABLE,
+                f"gh listed an owned repository as {repo!r}, not 'owner/name'",
+            )
+    return repos
 
 
 def read_github_runners(repo: str) -> dict[str, GitHubRunner]:
@@ -333,5 +378,6 @@ __all__ = [
     "mint_registration_token",
     "read_custom_labels",
     "read_github_runners",
+    "read_owned_repositories",
     "set_custom_labels",
 ]

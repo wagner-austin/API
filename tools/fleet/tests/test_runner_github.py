@@ -60,6 +60,42 @@ class TestMintToken:
         assert "non-alphanumeric" in fault.value.message
 
 
+class TestReadOwnedRepositories:
+    """The account's repositories, whose every registration the registrations row reads."""
+
+    def test_every_page_s_repositories_are_read_in_order(self) -> None:
+        runner = FakeRun([ok("wagner-austin/MCPs\nwagner-austin/API\n")])
+        _test_hooks.run = runner
+        owned = runner_github.read_owned_repositories()
+        assert owned == ["wagner-austin/MCPs", "wagner-austin/API"]
+        assert tuple(runner.calls[0]) == (
+            "gh",
+            "api",
+            "--paginate",
+            "user/repos?affiliation=owner&per_page=100",
+            "--jq",
+            ".[].full_name",
+        )
+
+    def test_a_gh_failure_is_a_local_auth_condition(self) -> None:
+        _test_hooks.run = FakeRun([failed(1, "")])
+        with pytest.raises(AppError) as fault:
+            runner_github.read_owned_repositories()
+        assert fault.value.code is FleetErrorCode.RUNNER_GITHUB_UNREADABLE
+        assert fault.value.message == (
+            "gh could not list the account's repositories: <no stderr>. This is local auth, "
+            "not the fleet."
+        )
+
+    def test_a_line_that_is_not_owner_slash_name_is_refused(self) -> None:
+        _test_hooks.run = FakeRun([ok("wagner-austin/API\nHTTP 502\n")])
+        with pytest.raises(AppError) as fault:
+            runner_github.read_owned_repositories()
+        assert fault.value.message == (
+            "gh listed an owned repository as 'HTTP 502', not 'owner/name'"
+        )
+
+
 class TestReadRunners:
     """Each repository's runner list, the dropped-job row's GitHub half."""
 

@@ -36,12 +36,12 @@ ROSTER_LABEL = "roster"
 
 
 def audit(spec: RunnerSpec, hosts: Sequence[HostRunnerSpec]) -> int:
-    """Audit every selected host and its repositories' registrations, and print the verdicts.
+    """Audit every selected host and the account's registrations, and print the verdicts.
 
     Args:
-        spec: The whole roster, which every registration is held to.
-        hosts: The hosts to audit, whose installs name the repositories
-            whose registrations are read.
+        spec: The whole roster, which every registration of the account's
+            repositories is held to.
+        hosts: The hosts to audit.
 
     Returns:
         0 when every check on every reachable host passed, every host was
@@ -62,8 +62,7 @@ def audit(spec: RunnerSpec, hosts: Sequence[HostRunnerSpec]) -> int:
             faults += 1
             continue
         faults += log_findings(name, findings)
-    repos = sorted({install["repo"] for host in hosts for install in host["installs"]})
-    readings = runner_registrations.read_registrations(spec, repos)
+    readings = runner_registrations.read_registrations(spec)
     faults += log_findings(
         ROSTER_LABEL, [runner_registrations.registration_finding(each) for each in readings]
     )

@@ -149,24 +149,28 @@ def all_declared(hosts: Sequence[HostRunnerSpec]) -> list[_test_hooks.CommandRes
     """The registrations rows' reads where GitHub lists exactly what the hosts declare.
 
     Args:
-        hosts: The audited hosts.
+        hosts: The hosts whose installs GitHub lists, naming every
+            repository of the roster.
 
     Returns:
-        One ``gh`` runner list per repository of their installs, in sorted
-        order, listing each install of those hosts with an id, online and
-        idle.
+        The account's repositories, exactly those of their installs, then
+        one ``gh`` runner list per repository in sorted order, listing each
+        install of those hosts with an id, online and idle.
     """
     installs = [install for host in hosts for install in host["installs"]]
     repos = sorted({install["repo"] for install in installs})
     return [
-        ok(
-            "".join(
-                f"{index} {install['runner_name']} online false\n"
-                for index, install in enumerate(installs, start=1)
-                if install["repo"] == repo
+        ok("".join(f"{repo}\n" for repo in repos)),
+        *(
+            ok(
+                "".join(
+                    f"{index} {install['runner_name']} online false\n"
+                    for index, install in enumerate(installs, start=1)
+                    if install["repo"] == repo
+                )
             )
-        )
-        for repo in repos
+            for repo in repos
+        ),
     ]
 
 

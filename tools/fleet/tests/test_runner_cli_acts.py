@@ -331,11 +331,17 @@ class TestPruneMode:
         self, tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         spec_path = write_roster(tmp_path, [raw_host("lavender")])
-        runner = FakeRun([ok("1 lavender online true\n21 lavender-wsl offline false\n"), ok("")])
+        runner = FakeRun(
+            [
+                ok("wagner-austin/API\n"),
+                ok("1 lavender online true\n21 lavender-wsl offline false\n"),
+                ok(""),
+            ]
+        )
         _test_hooks.run = runner
         with caplog.at_level("INFO"):
             assert runners.main(["--spec", spec_path, "--prune", "yes"]) == 0
-        assert tuple(runner.calls[1]) == (
+        assert tuple(runner.calls[2]) == (
             "gh",
             "api",
             "-X",
@@ -351,11 +357,13 @@ class TestPruneMode:
         self, tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         spec_path = write_roster(tmp_path, [raw_host("lavender")])
-        runner = FakeRun([ok("1 lavender online false\n9 loki online false\n")])
+        runner = FakeRun(
+            [ok("wagner-austin/API\n"), ok("1 lavender online false\n9 loki online false\n")]
+        )
         _test_hooks.run = runner
         with caplog.at_level("INFO"):
             assert runners.main(["--spec", spec_path, "--prune", "yes"]) == 1
-        assert len(runner.calls) == 1
+        assert len(runner.calls) == 2
         assert [record.getMessage() for record in caplog.records] == [
             "roster KEPT wagner-austin/API loki (id 9, online, idle) -- a live machine no "
             "roster host declares: declare it, or stop its runner and prune again",

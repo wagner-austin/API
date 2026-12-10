@@ -127,8 +127,8 @@ class TestAudit:
         _test_hooks.run = runner
         assert runners.main(["--spec", spec_path, "--host", "sedona"]) == 0
         # The audit's send and run, the dropped-job row's two reads, then the
-        # registrations row's one.
-        assert len(runner.calls) == 5
+        # registrations row's two: the account's repositories and API's runners.
+        assert len(runner.calls) == 6
         assert "sedona" in runner.calls[0]
         assert not any("lavender" in call for call in runner.calls)
 
@@ -143,6 +143,7 @@ class TestAudit:
                 ok(""),
                 ok(clean_transcript(sedona)),
                 *no_dropped_jobs(sedona),
+                ok("wagner-austin/API\n"),
                 ok("1 sedona online false\n21 lavender-wsl offline false\n"),
             ]
         )
@@ -156,6 +157,35 @@ class TestAudit:
             f"yes removes the offline idle ones ({REGISTRATIONS_REASON})"
         )
         assert messages[-1] == "1 fault(s); the fleet does not match its roster"
+
+    def test_a_repository_the_roster_left_drifts_its_own_row(
+        self, tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """API kept its lavender registration after its workflows left the fleet (6bc075ac)."""
+        spec_path = write_roster(tmp_path, [raw_host("sedona")])
+        sedona = roster_host(spec_path, "sedona")
+        _test_hooks.run = FakeRun(
+            [
+                ok(""),
+                ok(clean_transcript(sedona)),
+                *no_dropped_jobs(sedona),
+                ok("wagner-austin/API\nwagner-austin/old\nwagner-austin/tree-bot\n"),
+                ok("1 sedona online false\n"),
+                ok(""),
+                ok("7 lavender offline false\n"),
+            ]
+        )
+        with caplog.at_level("INFO"):
+            assert runners.main(["--spec", spec_path]) == 1
+        messages = [record.getMessage() for record in caplog.records]
+        assert messages[-3:] == [
+            "roster OK registrations:wagner-austin/API",
+            "roster DRIFT registrations:wagner-austin/tree-bot -- examined 1 registration(s) "
+            "of wagner-austin/tree-bot against the 0 runner name(s) the roster declares for "
+            "it; 1 no roster host declares: lavender (id 7, offline, idle); fleet-runners "
+            f"--prune yes removes the offline idle ones ({REGISTRATIONS_REASON})",
+            "1 fault(s); the fleet does not match its roster",
+        ]
 
     def test_drift_exits_one_with_the_roster_s_reason_beside_it(
         self, tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture

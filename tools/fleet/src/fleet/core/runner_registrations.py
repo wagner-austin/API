@@ -18,6 +18,13 @@ declares for it. ``fleet-runners --prune yes`` removes each undeclared one
 that GitHub reads offline and not busy; an online one is a live machine the
 roster does not know, which is named and never removed, since deleting it
 would leave a running listener with no registration and a job mid-run.
+
+The roster's repositories alone were not enough: a repository whose last
+install leaves the roster keeps its registrations, which nothing then read.
+API's lavender registration was one when its workflows all left the fleet
+(MCPs board task 6bc075ac). So the reading also covers every repository the
+account owns, and rows each one GitHub lists a registration for: 74 reads,
+about 43 s on 2026-12-10, for an act the operator runs by hand.
 """
 
 from __future__ import annotations
@@ -26,7 +33,12 @@ from typing_extensions import TypedDict
 
 from fleet.contracts.runners import RunnerSpec
 from fleet.core.runner_audit_types import AuditFinding
-from fleet.core.runner_github import GitHubRunner, delete_registration, read_github_runners
+from fleet.core.runner_github import (
+    GitHubRunner,
+    delete_registration,
+    read_github_runners,
+    read_owned_repositories,
+)
 
 #: Why the row matters, printed beside a drift line.
 REGISTRATIONS_REASON = (
@@ -111,25 +123,29 @@ def declared_names(spec: RunnerSpec) -> dict[str, set[str]]:
     return declared
 
 
-def read_registrations(spec: RunnerSpec, repos: list[str]) -> list[RegistrationReading]:
-    """Hold each repository's registrations to the roster.
+def read_registrations(spec: RunnerSpec) -> list[RegistrationReading]:
+    """Hold every registration of the account's repositories to the roster.
 
     Args:
         spec: The whole roster, whose every host's declarations count.
-        repos: The repositories to read, each one the roster names.
 
     Returns:
-        One reading per repository, in the order given.
+        One reading per repository the roster names, and one per other
+        repository the account owns that GitHub lists a registration for,
+        whose every registration is then undeclared; sorted by repository.
 
     Raises:
         AppError: ``RUNNER_GITHUB_UNREADABLE`` as
-            :func:`fleet.core.runner_github.read_github_runners` says.
+            :func:`fleet.core.runner_github.read_owned_repositories` and
+            :func:`fleet.core.runner_github.read_github_runners` say.
     """
     declared = declared_names(spec)
     readings: list[RegistrationReading] = []
-    for repo in repos:
+    for repo in sorted({*declared, *read_owned_repositories()}):
         listed = read_github_runners(repo)
-        names = declared[repo]
+        names = declared.get(repo, set())
+        if not listed and not names:
+            continue
         undeclared = [
             Registration(repo=repo, name=name, github=github)
             for name, github in listed.items()
@@ -192,7 +208,8 @@ def prune_registrations(spec: RunnerSpec) -> PruneReport:
     """Delete every registration no roster host declares that GitHub reads offline and idle.
 
     Args:
-        spec: The roster; every repository its installs name is read.
+        spec: The roster, held to every registration of the account's
+            repositories as :func:`read_registrations` reads them.
 
     Returns:
         What was removed and what was kept.
@@ -203,7 +220,7 @@ def prune_registrations(spec: RunnerSpec) -> PruneReport:
             the prune so no registration it did not remove is reported as
             removed.
     """
-    readings = read_registrations(spec, sorted(declared_names(spec)))
+    readings = read_registrations(spec)
     removed: list[Registration] = []
     kept: list[Registration] = []
     for reading in readings:
