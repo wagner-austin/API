@@ -1,0 +1,57 @@
+{
+  "worker_ram_gb": 0.5,
+  "minimum_workers": 3,
+  "mutation_checker": {
+    "heap_mb": 1750,
+    "ram_gb": 2.0,
+    "measurement": "ziggurat 2026-11-26, StrykerJS 10.1.1: one TypeScript checker finished src/migrate/verify-data-integrity.ts (35 mutants) at a 1400 MB heap cap, the least in 100 MB steps, peaking at 1.53 GB RSS; heap_mb is 1.25 times that cap and ram_gb heap_mb plus 0.25 GB (MCPs wiki typescript-mutation-step)"
+  },
+  "mutation_runner": {
+    "ram_gb": 0.5,
+    "measurement": "ziggurat 2026-11-26 over packages/wiki-check, StrykerJS 10.1.1: a test runner's vitest host and fork peaked at 0.26 to 0.32 GB RSS (MCPs mcp-shared/src/mutation/memory.ts); charged the 0.5 GB every MCPs Node package declares per test worker, which is what each runner was charged before runners were declared apart (board task 0d315e08)"
+  },
+  "expected_minutes": 20,
+  "required_tags": [
+    "testdb",
+    "cxx"
+  ],
+  "source": {
+    "remote": "https://github.com/wagner-austin/MCPs.git",
+    "path": "packages/coordination-db",
+    "install": [
+      {
+        "phase": "install",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "install"
+        ]
+      },
+      {
+        "phase": "workspace-build",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "workspace-build"
+        ]
+      },
+      {
+        "phase": "test-database",
+        "argv": [
+          "make",
+          "-s",
+          "-C",
+          "scripts/fleet-prepare",
+          "test-database",
+          "CONTAINER=corvis-fleet-testdb"
+        ]
+      }
+    ],
+    "companions": [],
+    "base_branch": "main"
+  }
+}
