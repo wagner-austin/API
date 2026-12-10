@@ -29,6 +29,7 @@ from platform_core.json_utils import (
 from maketools.poetry_lock import (
     CHECK_ARGV,
     FIX,
+    INSTALL_WALL_SECONDS,
     LOCK_ARGV,
     POETRY_KEYS,
     PROJECT_KEYS,
@@ -43,7 +44,6 @@ from maketools.poetry_lock import (
     stale_paths,
     write_lock,
 )
-from maketools.venvs import INSTALL_WALL_SECONDS
 from tests.conftest import World, failed, ok
 
 #: A lock naming a registry package, a legacy-index package and two path

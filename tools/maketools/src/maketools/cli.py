@@ -36,14 +36,9 @@ from maketools.probe_run import run_probe
 from maketools.reap import DEFAULT_OLDER_THAN_MINUTES, sweep_stale
 from maketools.test_command import command_test
 from maketools.venv_check import check_venv
-from maketools.venvs import native_wheel, uv_venv_check, venv_embed, venv_exec
 
 #: The flag that sets the sweep's minimum age.
 OLDER_THAN_FLAG: Final[str] = "--older-than-minutes"
-
-#: ``native-wheel``'s flags.
-CRATE_FLAG: Final[str] = "--crate"
-PACKAGE_FLAG: Final[str] = "--package"
 
 
 def command_reaped(arguments: Sequence[str]) -> int:
@@ -334,62 +329,6 @@ def command_require_tool(arguments: Sequence[str]) -> int:
     return 0
 
 
-def command_uv_venv_check(arguments: Sequence[str]) -> int:
-    """``uv-venv-check``: create or recreate a ``uv`` venv.
-
-    Args:
-        arguments: None expected.
-
-    Returns:
-        ``uv``'s status when it ran, else 0.
-    """
-    require_no_arguments("uv-venv-check", arguments)
-    return uv_venv_check(Path.cwd())
-
-
-def command_venv_exec(arguments: Sequence[str]) -> int:
-    """``venv-exec NAME ARGS...``: run an executable from ``.venv``.
-
-    Args:
-        arguments: The executable and its arguments.
-
-    Returns:
-        Its status.
-    """
-    return venv_exec(Path.cwd(), arguments)
-
-
-def command_venv_embed(arguments: Sequence[str]) -> int:
-    """``venv-embed CMD ARGS...``: run a Python-embedding command against ``.venv``.
-
-    Args:
-        arguments: The command and its arguments.
-
-    Returns:
-        Its status.
-    """
-    return venv_embed(Path.cwd(), arguments)
-
-
-def command_native_wheel(arguments: Sequence[str]) -> int:
-    """``native-wheel --crate DIR --package NAME``: see :func:`maketools.venvs.native_wheel`.
-
-    Args:
-        arguments: The two flags and their values.
-
-    Returns:
-        pip's status when it ran, else 0.
-
-    Raises:
-        AppError: ``MAKETOOLS_USAGE`` unless exactly both flags are given.
-    """
-    if len(arguments) != 4 or arguments[0] != CRATE_FLAG or arguments[2] != PACKAGE_FLAG:
-        raise AppError(
-            MaketoolsErrorCode.USAGE, f"native-wheel takes {CRATE_FLAG} DIR {PACKAGE_FLAG} NAME"
-        )
-    return native_wheel(Path.cwd(), crate=Path(arguments[1]), package=arguments[3])
-
-
 def repository_root() -> Path:
     """The monorepo root, from this package's own location.
 
@@ -453,10 +392,6 @@ COMMANDS: Final[Mapping[str, Callable[[Sequence[str]], int]]] = {
     "fan-out": command_fan_out,
     "hooks": command_hooks,
     "require-tool": command_require_tool,
-    "uv-venv-check": command_uv_venv_check,
-    "venv-exec": command_venv_exec,
-    "venv-embed": command_venv_embed,
-    "native-wheel": command_native_wheel,
 }
 
 
@@ -506,9 +441,7 @@ def main(argv: Sequence[str]) -> int:
 
 __all__ = [
     "COMMANDS",
-    "CRATE_FLAG",
     "OLDER_THAN_FLAG",
-    "PACKAGE_FLAG",
     "command_check_budget",
     "command_env",
     "command_fan_out",
@@ -519,14 +452,10 @@ __all__ = [
     "command_lint_makefiles",
     "command_lock",
     "command_lock_check",
-    "command_native_wheel",
     "command_probe",
     "command_reap_stale",
     "command_require_tool",
-    "command_uv_venv_check",
     "command_venv_check",
-    "command_venv_embed",
-    "command_venv_exec",
     "dispatch",
     "main",
     "repository_root",

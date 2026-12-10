@@ -157,8 +157,8 @@ def pytest_argv(project: Path, runner: Runner) -> list[str]:
     Args:
         project: The package directory.
         runner: ``poetry`` for ``poetry run pytest``; ``venv`` for the
-            project's own ``.venv`` interpreter, which is how a ``uv``
-            managed package (``libs/cleargbm_rs``) runs it.
+            project's own ``.venv`` interpreter, for a package Poetry does
+            not manage (``tests/test_mutation_real.py``'s fixture).
 
     Returns:
         The leading argv.

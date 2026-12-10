@@ -61,7 +61,13 @@ from platform_core.json_utils import (
 from platform_core.toml_utils import loads_toml
 
 from maketools import _test_hooks
-from maketools.venvs import INSTALL_WALL_SECONDS
+
+#: Wall clock on ``poetry lock``'s resolution. An hour: resolving the
+#: heaviest project here against torch's index is minutes on a warm cache
+#: and can be tens of minutes on a cold one over the operator's uplink, so an
+#: hour clears it and is still FINITE. A resolution that has not answered in
+#: an hour is waiting on an index that is not coming back.
+INSTALL_WALL_SECONDS: Final[int] = 3600
 
 #: The record's file name, beside the package's ``poetry.lock``.
 PATHS_LOCK_NAME: Final[str] = "paths-lock.json"
@@ -358,7 +364,7 @@ def write_lock(project: Path) -> int:
         AppError: ``MAKETOOLS_LOCK_STALE`` when the written lock and record
             do not verify.
         subprocess.TimeoutExpired: When the resolution outlives
-            :data:`maketools.venvs.INSTALL_WALL_SECONDS`.
+            :data:`INSTALL_WALL_SECONDS`.
     """
     code = _test_hooks.run_inheriting(
         LOCK_ARGV,
@@ -380,6 +386,7 @@ __all__ = [
     "CHECK_ARGV",
     "DIRECTORY_SOURCE",
     "FIX",
+    "INSTALL_WALL_SECONDS",
     "LOCK_ARGV",
     "PATHS_LOCK_NAME",
     "POETRY_KEYS",

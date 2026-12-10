@@ -15,7 +15,6 @@ from maketools.makefile_grammar import SHELL_INCLUDE
 from maketools.poetry_lock import CHECK_ARGV, LOCK_ARGV
 from maketools.test_run import POETRY_EXECUTABLE_ARGV
 from maketools.venv_check import PROBE_ARGV
-from maketools.venvs import EMBED_PROBE
 from tests.conftest import World, ok, row, write_package_pyproject
 from tests.test_makefile_grammar import PORTABLE
 
@@ -43,16 +42,12 @@ def test_every_command_is_registered() -> None:
         "lock",
         "lock-check",
         "mypy-results",
-        "native-wheel",
         "probe",
         "reap-stale",
         "reaped",
         "require-tool",
         "test",
-        "uv-venv-check",
         "venv-check",
-        "venv-embed",
-        "venv-exec",
     ]
 
 
@@ -174,26 +169,6 @@ def test_env_fan_out_compose_hooks_and_tools_reach_their_modules(world: World, c
     assert dispatch(["require-tool", "python", "install it"]) == 0
     with pytest.raises(AppError, match=r"require-tool needs NAME and HINT"):
         dispatch(["require-tool", "python"])
-
-
-def test_uv_venv_exec_and_native_wheel_reach_their_modules(world: World, cwd: Path) -> None:
-    assert dispatch(["uv-venv-check"]) == 0
-    assert world.inheriting_calls[0]["argv"] == ("uv", "venv")
-    with pytest.raises(AppError, match=r"uv-venv-check takes no arguments"):
-        dispatch(["uv-venv-check", "x"])
-    (cwd / ".venv" / "bin").mkdir(parents=True)
-    (cwd / ".venv" / "bin" / "ruff").write_bytes(b"")
-    assert dispatch(["venv-exec", "ruff", "format", "."]) == 0
-    assert world.inheriting_calls[-1]["argv"][1:] == ("format", ".")
-    (cwd / ".venv" / "bin" / "python").write_bytes(b"")
-    python = str(cwd / ".venv" / "bin" / "python")
-    world.capturing_answers[(python, "-c", EMBED_PROBE)] = ok("/site\n")
-    assert dispatch(["venv-embed", "cargo", "test"]) == 0
-    assert list(world.inheriting_calls[-1]["argv"]) == ["cargo", "test"]
-    assert dispatch(["native-wheel", "--crate", "../crate", "--package", "cleargbm_rs"]) == 0
-    assert world.lines[-1].startswith("native-wheel: no cleargbm_rs wheel built")
-    with pytest.raises(AppError, match=r"native-wheel takes --crate DIR --package NAME"):
-        dispatch(["native-wheel", "--crate", "x"])
 
 
 def test_reap_stale_takes_an_age_and_reports_a_failed_kill(world: World, cwd: Path) -> None:

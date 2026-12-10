@@ -74,8 +74,6 @@ snapshot and signal arms).
 | `fan-out TARGET PARENT...` | `make -C <child> TARGET` in every child directory of each parent that has a Makefile, running all of them and naming every failure |
 | `hooks install\|check` | set or verify `core.hooksPath` |
 | `require-tool NAME HINT` | refuse with the hint when a tool is not on PATH |
-| `uv-venv-check`, `venv-exec NAME ARGS...`, `venv-embed CMD...` | the `uv` venv of a Rust-backed package, an executable from its `.venv/bin`, and a command that embeds Python against that venv |
-| `native-wheel --crate DIR --package NAME` | install a crate's newest maturin wheel into the package venv |
 
 ## The five-minute budget on `make check`
 

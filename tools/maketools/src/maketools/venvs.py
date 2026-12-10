@@ -1,56 +1,30 @@
-"""Virtual environments that poetry does not own, and native wheels.
+"""The interpreter of a package's own ``.venv``, one Poetry does not own.
 
-Two packages step outside the poetry template:
+``maketools test --runner venv`` reaches pytest through the package's own
+``.venv/bin/python`` instead of ``poetry run``; its caller is
+``tests/test_mutation_real.py``, whose fixture package links its ``.venv`` to
+this suite's interpreter and has no Poetry project. Every node is Linux, so
+the venv's layout is ``bin``.
 
-* ``libs/cleargbm_rs`` is a maturin crate whose Python side lives in a
-  ``uv`` venv. ``venv-exec`` runs an executable from the venv's ``bin``
-  and ``uv-venv-check`` recreates the venv when it is missing or cannot
-  answer. Every node is Linux, so the venv's layout is ``bin``. Its Rust tests
-  embed Python through pyo3 and import numpy there, and an embedded
-  interpreter is the installation pyo3 linked, never the venv: on
-  serendipity, whose system Python had no numpy, 94 of 1680 failed with
-  "No module named 'numpy'" (fleet job 7722e5fa, MCPs board task
-  6dd73ada). ``venv-embed`` runs cargo against the venv instead.
-* ``services/covenant-radar-api`` depends on that crate WITHOUT
-  ``develop = true`` and with its version frozen, so ``poetry install``
-  considers it satisfied forever and rebuilding the crate leaves the venv
-  running whatever build it first saw (it presented as ``module
-  'cleargbm_rs' has no attribute 'py_gbm_model_to_json_rs'`` at conftest
-  import). ``native-wheel`` reinstalls from the crate's newest wheel when
-  that wheel is newer than the installed dist-info.
+The maturin crate ``libs/cleargbm_rs`` was the other caller, with the
+``uv-venv-check``, ``venv-exec``, ``venv-embed`` and ``native-wheel``
+commands that built and refreshed its ``uv`` venv. The crate left with the
+2026-12-08 ML archive, and those commands left with MCPs board task 25ebaa4b,
+since nothing called them.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
 
 from platform_core.error_codes_tooling import MaketoolsErrorCode
 from platform_core.errors import AppError
 
-from maketools import _test_hooks
 from maketools.venv_check import VENV_DIRECTORY
 
 #: Where a Linux venv puts its executables.
 EXECUTABLE_DIRECTORY: Final[str] = "bin"
-
-#: What ``uv`` is told to install into a fresh venv.
-UV_INSTALL_ARGV: Final[tuple[str, ...]] = ("uv", "pip", "install", "-e", ".[dev]")
-
-#: Wall clock on a dependency install. An hour: a cold poetry or uv install
-#: of the heaviest project here (the ML services, with torch) is minutes on
-#: a warm cache and can be tens of minutes on a cold one over the operator's
-#: uplink, so an hour clears it and is still FINITE. An install that has not
-#: answered in an hour is waiting on an index that is not coming back.
-INSTALL_WALL_SECONDS: Final[int] = 3600
-
-#: Wall clock on creating an empty virtualenv or building one wheel. Ten
-#: minutes: both are local, disk-bound and take seconds. Kept separate from
-#: the install bound because an hour is a meaningless ceiling for a task
-#: that never legitimately exceeds a minute, and a bound that can never
-#: fire is decoration.
-BUILD_WALL_SECONDS: Final[int] = 600
 
 
 def venv_executable(project: Path, name: str) -> Path:
@@ -77,205 +51,4 @@ def venv_executable(project: Path, name: str) -> Path:
     )
 
 
-def venv_exec(project: Path, argv: Sequence[str]) -> int:
-    """Run an executable from the project's venv.
-
-    Args:
-        project: The package directory.
-        argv: The executable's name and its arguments.
-
-    Returns:
-        Its exit status.
-
-    Raises:
-        AppError: ``MAKETOOLS_USAGE`` when no executable was named.
-    """
-    if not argv:
-        raise AppError(MaketoolsErrorCode.USAGE, "venv-exec needs an executable name")
-    executable = venv_executable(project, argv[0])
-    return _test_hooks.run_inheriting(
-        [str(executable), *argv[1:]],
-        cwd=project,
-        env=_test_hooks.environ(),
-        new_session=False,
-        timeout_seconds=INSTALL_WALL_SECONDS,
-    )
-
-
-#: What the venv's interpreter is asked before an embedding command runs:
-#: its site-packages, on one line.
-EMBED_PROBE: Final[str] = "import sysconfig; print(sysconfig.get_paths()['purelib'])"
-
-
-def venv_embed(project: Path, argv: Sequence[str]) -> int:
-    """Run a command that embeds Python so it embeds the project's venv.
-
-    Two variables, each read from the venv's own interpreter rather than
-    assumed: ``PYO3_PYTHON`` is that interpreter, so pyo3 builds against the
-    Python version the venv's packages were installed for; ``PYTHONPATH`` is
-    its site-packages and nothing else, so the embedded interpreter imports
-    the venv's numpy and never the node's.
-
-    Args:
-        project: The package directory.
-        argv: The command and its arguments, e.g. ``cargo test``.
-
-    Returns:
-        Its exit status.
-
-    Raises:
-        AppError: ``MAKETOOLS_USAGE`` when no command was named, or
-            ``MAKETOOLS_ARTIFACT_MISSING`` when the venv has no interpreter
-            or it cannot report its site-packages.
-    """
-    if not argv:
-        raise AppError(MaketoolsErrorCode.USAGE, "venv-embed needs a command")
-    python = venv_executable(project, "python")
-    probe = _test_hooks.run_capturing([str(python), "-c", EMBED_PROBE], cwd=project)
-    paths = probe["stdout"].splitlines()
-    if probe["returncode"] != 0 or len(paths) != 1:
-        raise AppError(
-            MaketoolsErrorCode.ARTIFACT_MISSING,
-            f"{python} could not report its site-packages "
-            f"(exit {probe['returncode']}, printed {probe['stdout']!r}); run uv-venv-check",
-        )
-    site_packages = paths[0]
-    environment = _test_hooks.environ()
-    environment["PYO3_PYTHON"] = str(python)
-    environment["PYTHONPATH"] = site_packages
-    _test_hooks.write_line(f"venv-embed: {' '.join(argv)} against {site_packages}")
-    return _test_hooks.run_inheriting(
-        list(argv),
-        cwd=project,
-        env=environment,
-        new_session=False,
-        timeout_seconds=INSTALL_WALL_SECONDS,
-    )
-
-
-def uv_venv_check(project: Path) -> int:
-    """Create the ``uv`` venv when missing, recreate it when it cannot answer.
-
-    Args:
-        project: The package directory.
-
-    Returns:
-        ``uv``'s status when it had to run, else 0.
-    """
-    venv = project / VENV_DIRECTORY
-    if venv.is_dir():
-        probe = _test_hooks.run_capturing(
-            [str(venv_executable(project, "python")), "-m", "mypy", "--version"], cwd=project
-        )
-        if probe["returncode"] == 0:
-            _test_hooks.write_line(f"uv-venv-check: .venv answers ({probe['stdout'].strip()})")
-            return 0
-        _test_hooks.write_line(
-            f"uv-venv-check: stale venv detected (mypy --version exited "
-            f"{probe['returncode']}); removing {venv}"
-        )
-        _test_hooks.remove_tree(venv)
-    else:
-        _test_hooks.write_line("uv-venv-check: no .venv yet; creating one")
-    environment = _test_hooks.environ()
-    code = _test_hooks.run_inheriting(
-        ["uv", "venv"],
-        cwd=project,
-        env=environment,
-        new_session=False,
-        timeout_seconds=BUILD_WALL_SECONDS,
-    )
-    if code != 0:
-        return code
-    return _test_hooks.run_inheriting(
-        UV_INSTALL_ARGV,
-        cwd=project,
-        env=environment,
-        new_session=False,
-        timeout_seconds=INSTALL_WALL_SECONDS,
-    )
-
-
-def newest_wheel(crate: Path) -> Path | None:
-    """The most recently written wheel under a crate's ``target/wheels``.
-
-    Args:
-        crate: The crate directory.
-
-    Returns:
-        The wheel, or None when none has been built.
-    """
-    wheels = sorted((crate.resolve() / "target" / "wheels").glob("*.whl"), key=modified_at)
-    return wheels[-1] if wheels else None
-
-
-def modified_at(path: Path) -> float:
-    """A file's modification time, for ordering.
-
-    Args:
-        path: The file.
-
-    Returns:
-        Seconds since the epoch.
-    """
-    return path.stat().st_mtime
-
-
-def installed_dist_info(project: Path, package: str) -> Path | None:
-    """The installed package's dist-info directory, if any.
-
-    Args:
-        project: The package whose venv holds it.
-        package: The distribution name as pip spells it.
-
-    Returns:
-        The directory, or None when not installed.
-    """
-    found = sorted((project / VENV_DIRECTORY).glob(f"**/site-packages/{package}-*.dist-info"))
-    return found[0] if found else None
-
-
-def native_wheel(project: Path, *, crate: Path, package: str) -> int:
-    """Reinstall a native package from its crate's wheel when the wheel is newer.
-
-    Args:
-        project: The package whose venv is refreshed.
-        crate: The crate directory, relative to the project.
-        package: The distribution name.
-
-    Returns:
-        pip's status when it had to run, else 0.
-    """
-    wheel = newest_wheel(project / crate)
-    if wheel is None:
-        _test_hooks.write_line(
-            f"native-wheel: no {package} wheel built under {crate.as_posix()}; skipping"
-        )
-        return 0
-    info = installed_dist_info(project, package)
-    if info is not None and info.stat().st_mtime >= wheel.stat().st_mtime:
-        _test_hooks.write_line(f"native-wheel: {package} up to date")
-        return 0
-    _test_hooks.write_line(f"native-wheel: reinstalling {package} from {wheel.name}")
-    return _test_hooks.run_inheriting(
-        ["poetry", "run", "pip", "install", "--force-reinstall", "--no-deps", str(wheel)],
-        cwd=project,
-        env=_test_hooks.environ(),
-        new_session=False,
-        timeout_seconds=INSTALL_WALL_SECONDS,
-    )
-
-
-__all__ = [
-    "EMBED_PROBE",
-    "EXECUTABLE_DIRECTORY",
-    "UV_INSTALL_ARGV",
-    "installed_dist_info",
-    "modified_at",
-    "native_wheel",
-    "newest_wheel",
-    "uv_venv_check",
-    "venv_embed",
-    "venv_exec",
-    "venv_executable",
-]
+__all__ = ["EXECUTABLE_DIRECTORY", "venv_executable"]
