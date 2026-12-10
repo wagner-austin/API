@@ -91,8 +91,9 @@ RUST_CHECK_TOOLS: Final[tuple[str, ...]] = ("uv",)
 #: name because maturin builds with it; ``cxx`` is a synthetic line, since the
 #: toolchain node-gyp finds is answered by ``g++ -dumpfullversion``; so is
 #: ``docker``, whose answer is the rootless execdocker daemon's, not whatever
-#: ``docker`` on the runner's PATH would reach; and so is ``netns``, whose answer is ``rootlesskit --version``'s line, and only when
-#: the nested namespace :data:`NETNS_PROGRAM` asks for was made.
+#: ``docker`` on the runner's PATH would reach; and so is ``netns``, whose
+#: answer is ``rootlesskit --version``'s line, and only when the nested
+#: namespace :data:`NETNS_PROGRAM` asks for was made.
 PROBE_NAME: Final[dict[Capability, str]] = {
     Capability.RUST: "cargo",
     Capability.CXX: "cxx",
