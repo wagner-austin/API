@@ -99,7 +99,7 @@ REGISTRY_FILES = {
     "tools/fleet/registry/projects/tools/fleet.json": project_file(["linux"]),
     "tools/fleet/registry/projects/README.md": "not a project\n",
     "tools/fleet/registry/machines/diphtheria.json": dump_json_str(
-        machine_document(dispatch="the hub runs no dispatched work")
+        machine_document(role="hub", dispatch="the hub runs no dispatched work")
     )
     + "\n",
     "tools/fleet/registry/machines/lacrymal.json": machine_file(enabled=False),

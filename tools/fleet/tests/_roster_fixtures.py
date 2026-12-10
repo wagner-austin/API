@@ -41,7 +41,7 @@ def dispatch_document() -> JSONObject:
 
 def machine_document(
     *,
-    role: str = "hub",
+    role: str = "worker",
     enabled: bool = True,
     ledger_observer: str = "none",
     dispatch: JSONValue = None,
@@ -49,8 +49,8 @@ def machine_document(
     """One machine file of the roster, as this package reads it.
 
     Args:
-        role: Its role, a hub by default, as diphtheria is both a hub and a
-            dispatch node.
+        role: Its role, a worker by default, matching :func:`dispatch_document`
+            which takes ordinary pool checks.
         enabled: Whether it is expected to answer.
         ledger_observer: The arm that records its sessions. None observes
             it by default: a hub tick's observe pass visits only a machine

@@ -249,6 +249,24 @@ class TestMachine:
             "the stack",
         )
 
+    def test_a_hub_takes_only_pinned_checks(self) -> None:
+        """MCPs board task bab57258: a hub with capacity must declare
+        pinned_checks_only true, so it never takes ordinary pool checks."""
+        pinned = node(host="lacrymal")
+        pinned["budget"] = {**pinned["budget"], "pinned_checks_only": True}
+        decoded = decode_machine(
+            "lacrymal", _file(role="hub", dispatch={**encode_node_config(pinned), "held": None})
+        )
+        assert (decoded["role"], decoded["dispatch"]) == (MachineRole.HUB, pinned)
+
+        unpinned = node(host="lacrymal")
+        unpinned["budget"] = {**unpinned["budget"], "pinned_checks_only": False}
+        with pytest.raises(JSONTypeError, match="is a hub, which takes no ordinary checks"):
+            decode_machine(
+                "lacrymal",
+                _file(role="hub", dispatch={**encode_node_config(unpinned), "held": None}),
+            )
+
     def test_a_held_node_dispatches_nothing_and_says_why(self) -> None:
         dispatch = {**encode_node_config(node()), "held": "reinstalling as NixOS"}
 

@@ -278,13 +278,14 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
         "code": None,
         "reason": "",
     }
-    # Every other enabled node carrying the suite's tags admits it, read by
+    # Every other enabled pool node carrying the suite's tags admits it, read by
     # property rather than by each node's worker count: a netboot reimage
     # rewrites a worker's roster file with what its provision measured (MCPs
     # board task 9fa23d42), and it should fail here only if it makes that
     # node refuse. demure, the stack host, admits them too since it shares
-    # what its stack leaves (MCPs board task 843ed108). lenovold's own
-    # refusal is the first assertion, read whether or
+    # what its stack leaves (MCPs board task 843ed108), while lacrymal, the
+    # hub, checks only its pinned suites (MCPs board task bab57258). lenovold's
+    # own refusal is the first assertion, read whether or
     # not its dispatch is held: a held node decodes not enabled (MCPs board
     # task 73417df8 held it for its NixOS reinstall).
     refused = {
@@ -292,6 +293,7 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
         for name, node in workspace["nodes"].items()
         if name != "lenovold"
         and node["enabled"]
+        and not node["budget"]["pinned_checks_only"]
         and not missing_tags(node_tags(node) | found, project["required_tags"])
         for verdict in (assess(node, idle_state(node), project, node_tags(node) | found),)
         if verdict["code"] is not None
@@ -299,14 +301,35 @@ def test_lenovold_refuses_the_suite_and_no_other_node_carrying_its_tags_does(
     assert refused == {}
 
 
-def test_no_shipped_node_checks_only_its_pinned_projects() -> None:
+def test_every_hub_checks_only_its_pinned_projects() -> None:
+    """MCPs board task bab57258: a hub claims no ordinary check and keeps its pinned lanes."""
+    workspace = shipped_workspace()
+    hubs = {
+        name
+        for name, machine in workspace["machines"].items()
+        if machine["role"] is MachineRole.HUB
+    }
     declared = {
         name
-        for name, node in shipped_workspace()["nodes"].items()
+        for name, node in workspace["nodes"].items()
         if node["budget"]["pinned_checks_only"]
     }
 
-    assert declared == set()
+    assert hubs == {"lacrymal"}
+    assert declared == hubs
+    for hub_name in hubs:
+        node = workspace["nodes"][hub_name]
+        state = idle_state(node)
+        admitted_pinned: list[str] = []
+        for project_name, project in workspace["projects"].items():
+            found = frozenset(TOOL_TAG.values()) & frozenset(project["required_tags"])
+            verdict = assess(node, state, project, node_tags(node) | found)
+            if project["node"] is None:
+                assert verdict["code"] is FleetErrorCode.NODE_NOT_PINNED, project_name
+            elif project["node"] == hub_name:
+                assert verdict["code"] is None, project_name
+                admitted_pinned.append(project_name)
+        assert admitted_pinned
 
 
 def test_demure_shares_what_its_stack_leaves() -> None:
@@ -411,7 +434,7 @@ def test_any_pool_worker_whose_probe_found_nixos_test_checks_the_nixos_flake() -
 
     # Every pool worker whose toolchain probe found the tag takes it when its
     # owner leaves the cores its one worker occupies, and a node declaring
-    # pinned_checks_only (none ships one since MCPs board task 843ed108)
+    # pinned_checks_only (lacrymal, the hub, since MCPs board task bab57258)
     # refuses it unpinned.
     # Roomy is cores and memory both: demure leaves its stack 12 GB beyond
     # MemAvailable (MCPs board task 843ed108), so at the 24 GB an idle case
@@ -432,10 +455,11 @@ def test_any_pool_worker_whose_probe_found_nixos_test_checks_the_nixos_flake() -
     assert {name: code for name, code in without_tag.items() if name in pool} == dict.fromkeys(
         pool, FleetErrorCode.NODE_LACKS_TAG
     )
-    # Every node its jobs finished on keeps it (loki, lavender and lacrymal),
-    # and serendipity's 6 cores hold no worker, as its 15.4 GB already held
-    # none (test_serendipity_left_the_flake_s_placement_with_its_memory_not_its_cores).
-    assert {"lacrymal", "lavender", "loki"} <= roomy
+    # Every pool node its jobs finished on keeps it (loki and lavender),
+    # lacrymal leaves the pool as the hub (bab57258), and serendipity's 7 cores
+    # hold no worker, as its 15.4 GB already held none.
+    assert {"lavender", "loki"} <= roomy
+    assert "lacrymal" not in pool
     assert "serendipity" in pool - roomy
 
 
