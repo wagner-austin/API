@@ -124,6 +124,52 @@
         "io_read_mb_per_s": 100,
         "io_read_iops": 2500
       }
+    },
+    {
+      "name": "lacrymal",
+      "host": "lacrymal",
+      "memory_gb": 30,
+      "payload_dir": "/home/corvis/fleet/runner-payloads",
+      "gpu_required": false,
+      "systemd_timers": ["ci-clean.timer", "fleet-runner-reaper.timer"],
+      "job_timeout_minutes": 120,
+      "installs": [
+        {
+          "repo": "wagner-austin/MCPs",
+          "runner_name": "lacrymal",
+          "service": "actions.runner.wagner-austin-MCPs.lacrymal.service",
+          "workdir": "/home/gharunner/actions-runner-mcps-1/_work",
+          "labels": ["mcps-fleet-ci"]
+        }
+      ],
+      "assets": [
+        {
+          "path": "/opt/google/chrome/chrome",
+          "sha256": null,
+          "writable": false,
+          "reason": "Preserve the fleet worker's Chrome capability when provisioning the managed relay runner",
+          "manual": false
+        }
+      ],
+      "base": {
+        "nix_packages": ["git", "ffmpeg", "poppler-utils"],
+        "disk": {
+          "ceiling_gb": 450,
+          "baseline_gb": 349,
+          "baseline_measured": "2026-12-10",
+          "cache_path": "/home/gharunner/.cache",
+          "cache_ceiling_gb": 10,
+          "work_ceiling_gb": 10
+        }
+      },
+      "ci_slice": {
+        "memory_high_gb": 1,
+        "memory_max_gb": 1,
+        "swap_max_gb": 0,
+        "cpu_weight": 20,
+        "io_read_mb_per_s": 100,
+        "io_read_iops": 2500
+      }
     }
   ]
 }

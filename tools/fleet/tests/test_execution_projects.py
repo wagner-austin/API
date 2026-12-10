@@ -121,7 +121,7 @@ def test_the_runner_host_s_cases_run_on_its_node_as_the_fleet_user() -> None:
     given = f"{RUNNER_HOST_OPTION}="
     named = [word.removeprefix(given) for word in recipe.split() if word.startswith(given)]
     declared = [each["name"] for each in load_runner_spec(str(PACKAGE / "runners.json"))["hosts"]]
-    assert (named, declared) == (["lavender"], ["lavender", "sedona"])
+    assert (named, declared) == (["lavender"], ["lavender", "sedona", "lacrymal"])
     assert set(named) <= set(declared)
 
 

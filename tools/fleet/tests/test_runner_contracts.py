@@ -330,7 +330,7 @@ class TestRunnerSpec:
             "wagner-austin/API": 1,
             "wagner-austin/MCPs": 1,
         }
-        assert [host["name"] for host in spec["hosts"]] == ["lavender", "sedona"]
+        assert [host["name"] for host in spec["hosts"]] == ["lavender", "sedona", "lacrymal"]
         assert {label for install in lavender["installs"] for label in install["labels"]} == {
             "lavender",
             "mcps-fleet-ci",
@@ -340,6 +340,17 @@ class TestRunnerSpec:
                 "repo": "wagner-austin/MCPs",
                 "runner_name": "sedona",
                 "service": "actions.runner.wagner-austin-MCPs.sedona.service",
+                "workdir": "/home/gharunner/actions-runner-mcps-1/_work",
+                "labels": ["mcps-fleet-ci"],
+            }
+        ]
+        # MCPs' relay runner joins lacrymal before lavender and sedona give
+        # theirs up (MCPs board task 6bc075ac).
+        assert spec["hosts"][2]["installs"] == [
+            {
+                "repo": "wagner-austin/MCPs",
+                "runner_name": "lacrymal",
+                "service": "actions.runner.wagner-austin-MCPs.lacrymal.service",
                 "workdir": "/home/gharunner/actions-runner-mcps-1/_work",
                 "labels": ["mcps-fleet-ci"],
             }
@@ -376,6 +387,7 @@ class TestRunnerSpec:
         assert [host["name"] for host in spec["hosts"] if host["name"] in machines] == [
             "lavender",
             "sedona",
+            "lacrymal",
         ]
         for host in spec["hosts"]:
             assert set(nix_package.values()) <= set(host["base"]["nix_packages"]), host["name"]
