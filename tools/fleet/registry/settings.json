@@ -12,9 +12,7 @@
       "port": 22
     }
   },
-  "node_local_resources": [
-    "corvis-fleet-testdb"
-  ],
+  "node_local_resources": [],
   "data_paths": {
     "https://github.com/wagner-austin/API.git": [],
     "https://github.com/wagner-austin/MCPs.git": []
