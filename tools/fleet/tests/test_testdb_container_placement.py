@@ -56,9 +56,10 @@ def test_former_stack_projects_are_eligible_on_a_worker_without_a_gpu(name: str)
     """A kept CPU worker takes every one of them: none requires the gpu tag."""
     workspace = shipped_workspace()
     project = workspace["projects"][f"MCPs/{name}"]
-    node = workspace["nodes"]["lacrymal"]
+    node = workspace["nodes"]["loki"]
     state = idle_state(node, free_ram_gb=node["ram_gb"])
     carried = frozenset({NodeTag.LINUX, *_TAGS})
+    assert node["gpu"] is None
     assert NodeTag.GPU not in carried
     verdict = assess(node, state, project, carried)
     assert verdict["code"] is None
