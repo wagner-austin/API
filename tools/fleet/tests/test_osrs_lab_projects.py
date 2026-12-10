@@ -25,11 +25,6 @@ brain (board task 488e5f06) runs the planner library's own make check in the
 same image since osrs-lab 4fd53f3, with the manual-play replay corpus it
 holds: on colossus 267 tests passed at lines 1112/1112 and branches 1109/1109.
 
-live-coverage (board task 488e5f06) runs the shared check of kept JaCoCo live
-runs, which the recorder and observer gates both execute, in the same image:
-on colossus it passed with input-policy, 13 tests at lines 85/85 and branches
-60/60.
-
 manual-desktop (board task b2ee9cbe) runs the manual desktop image's
 configuration tests in the same image, starting real PulseAudio daemons, beside
 input-policy's: on colossus at osrs-lab e33ff2b it passed 9 tests, 4 of its
@@ -85,11 +80,10 @@ phone-run directories, so the registry declares neither.
 
 accounts (MCPs board task 0bd4fb82) is not a Gradle build but the Python
 registry of every character the bots or the operator play and the report of
-their play, held to the shared guards, strict mypy and 100% coverage as
-osrs-lab's evaluation package is. Its mcp-shared-py dependency is MCPs'
-checkout beside the export, so MCPs is its companion, and the guard imports
-that package's contract_hash.py, which MCPs generates and does not commit,
-so its own make install generates it before installing the venv, as
+their play, held to the shared guards, strict mypy and 100% coverage. Its
+mcp-shared-py dependency is MCPs' checkout beside the export, so MCPs is its
+companion, and the guard imports that package's contract_hash.py, which MCPs
+generates and does not commit, so its own make install generates it before installing the venv, as
 coax-drone's freecad-environment does: an install step's argv is rendered
 into the node's shell and may not open with ``../``, and no CUDA wheel in
 its lock calls for a deps phase. It runs no container, so it needs only a
@@ -114,7 +108,6 @@ DIRECTORIES: Final[tuple[str, ...]] = (
     "character-site",
     "desktop-input",
     "input-policy",
-    "live-coverage",
     "manual-desktop",
     "observer",
     "quest-reference",
@@ -202,7 +195,6 @@ GRADLE_BUILDS: Final[tuple[str, ...]] = (
     "character-site",
     "desktop-input",
     "input-policy",
-    "live-coverage",
     "manual-desktop",
     "observer",
     "quest-reference",
