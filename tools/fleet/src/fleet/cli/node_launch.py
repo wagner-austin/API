@@ -50,6 +50,7 @@ from fleet.cli.job_close import refuse
 from fleet.cli.node_prepare import Admitted, Prepared, prepare
 from fleet.cli.node_start import report_started
 from fleet.contracts.dispatch import DispatchCommand, DispatchJob
+from fleet.contracts.feed import FeedKind
 from fleet.contracts.host_claim import HostClaim
 from fleet.contracts.ledger import LedgerEntry
 from fleet.contracts.node import LiveLoad, NodeConfig
@@ -62,6 +63,7 @@ from fleet.core import (
     host_claims,
     recipe,
     run_lease,
+    venv_fill,
 )
 from fleet.core.claim_window import CLAIM_LEASE_SECONDS
 from fleet.core.queue_lost import report_lost
@@ -149,6 +151,7 @@ def launch_claimed(
     prepared: Prepared,
     stage_tree: dispatch.TreeStager,
     registry_commit: str,
+    sha: str,
 ) -> Launched:
     """Take the project's lease on this node and launch the job under it.
 
@@ -168,6 +171,12 @@ def launch_claimed(
     lease on, which the next collect pass sends once the lease is back
     (:mod:`fleet.core.retire_owed`, MCPs board task 3d9eec0d).
 
+    A SHARED VIRTUALENV IS FILLED BEFORE THE LEASE (MCPs board task
+    1123a7e6): the job's lock is installed on the node outside its check's
+    budget and while its project's exclusive resources stay free
+    (:mod:`fleet.core.venv_fill`). A fill refused is refused as the lease
+    is, and the feed's staged line for the run names what it did.
+
     Args:
         loaded: The workspace and its resolved record paths.
         job: The claimed job.
@@ -176,11 +185,21 @@ def launch_claimed(
         prepared: What :func:`fleet.cli.node_prepare.prepare` resolved for the job.
         stage_tree: Stages the job's commit once the lease is held.
         registry_commit: The rolled commit ``loaded`` was extracted from.
+        sha: The job's commit, in ``prepared``'s mirror.
 
     Returns:
         The running ledger row, or why nothing was launched.
     """
     try:
+        filled = venv_fill.fill(
+            node["host"],
+            stage_root=node["stage_root"],
+            job_id=job["job_id"],
+            plan=prepared["plan"],
+            source=prepared["source"],
+            mirror=prepared["mirror"],
+            sha=sha,
+        )
         lease = run_lease.take(
             loaded.leases,
             loaded.feed,
@@ -196,6 +215,16 @@ def launch_claimed(
         )
     except AppError as refusal:
         return _unlaunched(refusal)
+    if filled is not None:
+        run_lease.emit(
+            loaded.feed,
+            run_id=lease["run_id"],
+            node=alias,
+            project=job["project"],
+            kind=FeedKind.STAGED,
+            detail=filled,
+            now_unix=_test_hooks.now(),
+        )
     is_probe = job["command"] is DispatchCommand.PROBE
     make_target = (
         prepared["plan"]["probe_target"]
@@ -507,6 +536,7 @@ class Launcher:
                 prepared=prepared,
                 stage_tree=stage_tree,
                 registry_commit=self._registry_commit,
+                sha=sha,
             )
         finally:
             shutil.rmtree(prepared["bundles"])

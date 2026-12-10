@@ -31,8 +31,18 @@ interpreter that is gone (exit 127). Through ``VIRTUAL_ENV`` the scripts
 name the virtualenv's real path. A ``VIRTUAL_ENV`` naming no directory reads
 to poetry as a broken virtualenv, and it builds one in the project instead,
 so the build makes the virtualenv itself, without pip, which poetry does not
-need and Debian's ``python3`` cannot seed, and marks it made last
-(:data:`MADE_MARKER`): one a killed run left half made is made again.
+need and Debian's ``python3`` cannot seed.
+
+A VIRTUALENV IS WARM ONLY ONCE ITS LOCK IS IN IT (MCPs board task 1123a7e6).
+The marker (:data:`FILLED_MARKER`) is written after the ``deps`` sync
+succeeds (:data:`FILLED_LINE`), never when the virtualenv is made. Until
+then it was written beside ``python -m venv``, so a run stopped mid-sync
+left a virtualenv the next run read as warm: on loki, fleet job 63bf611a's
+MCPs/doc-extract-api check read ``shared-venv: warm`` and spent 199 s of
+its budget installing the cudnn, cublas, nccl and cusparselt wheels the
+killed run before it had not reached. A virtualenv without the marker is
+removed and made again, and the wheels the stopped sync fetched stay in the
+generation's artifact store.
 
 ONE RUN AT A TIME. Each run holds an exclusive ``flock`` on ``<key>.lock``
 beside the virtualenv from before it reads it until its build script ends,
@@ -52,24 +62,29 @@ THE INSTALL STEPS RUN WITHOUT IT, BUT THE SYNC RUNS INSIDE IT. ``VIRTUAL_ENV``
 is exported after the project's declared install steps, which run maketools
 at the tree's root, so they never see it. Its ``deps`` steps alone
 (:data:`DEPS_PHASE`) run after it, under the lock, so the sync they declare
-fills the virtualenv the recipe then reads, timed as their own phase and
-outside the check's clock (MCPs board task e486b11b). Before, a cold
-virtualenv was filled by the recipe's own install inside the clock:
-MCPs/voice-call's check on sedona ran 411 s of its 300 s budget, 400 s of it
-setting up torch 2.10.0+cu128 and the nvidia-* wheels and 10 s the suite
-(fleet job 84376b52). A ``deps`` step run before the virtualenv is exported
-would sync an in-project ``.venv`` the recipe never reads.
+fills the virtualenv the recipe then reads, timed as their own phase
+(MCPs board task e486b11b), inside the unit and so inside its budget. A
+``deps`` step run before the virtualenv is exported would sync an
+in-project ``.venv`` the recipe never reads.
+
+A NEW LOCK IS FILLED BEFORE ITS CHECK EXISTS (MCPs board task 1123a7e6). A
+cold virtualenv filled in the unit spends the budget on it:
+MCPs/voice-call's check on sedona ran 411 s of its 300 s, 400 s of it
+setting up torch 2.10.0+cu128 and the nvidia-* wheels (fleet job 84376b52),
+and MCPs/doc-extract-api's first check of a cp314 lock on loki was stopped
+in ``deps`` at 300 s still fetching them, at the 3.5 MB/s loki reads from
+PyPI (log MCPs-doc-extract-api-loki-1796872287). So the node runner fills
+the virtualenv for the job's lock before it takes the job's lease
+(:mod:`fleet.core.venv_fill`), with the
+same key and lock as the unit (:func:`fill_lines`), and the unit's ``deps``
+steps find it warm and install only the project and its path dependencies.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-from fleet.contracts.source import InstallStep
-
-#: The install phase a ``shared_venv`` project syncs its lock in, run inside
-#: the shared virtualenv rather than before it.
-DEPS_PHASE: Final = "deps"
+from fleet.contracts.source import DEPS_PHASE, InstallStep
 
 #: Where the shared virtualenvs live, inside the run's cache generation.
 VENVS_DIRECTORY: Final = "venvs"
@@ -77,8 +92,22 @@ VENVS_DIRECTORY: Final = "venvs"
 #: The directory a project at the export's root keeps its virtualenvs in.
 ROOT_PROJECT_DIRECTORY: Final = ".root"
 
-#: The file written into a virtualenv once it is made, its absence meaning cold.
-MADE_MARKER: Final = "fleet-made"
+#: The file written into a virtualenv once its lock's sync succeeded, its
+#: absence meaning cold. Not ``fleet-made``, the name of the marker written
+#: when a virtualenv was only made, so every virtualenv that marker called
+#: warm is filled again once.
+FILLED_MARKER: Final = "fleet-filled"
+
+#: The line that marks the run's virtualenv filled, run once its sync succeeded.
+FILLED_LINE: Final = f': > "$shared_venv/{FILLED_MARKER}"'
+
+#: What the fill adds to a ``deps`` step: install the lock alone, neither the
+#: project, whose source the fill does not hold, nor its path dependencies,
+#: which the unit's own ``deps`` step installs from the run's export.
+#: Measured on lacrymal on 2026-12-10: MCPs/doc-extract-api's lock, from its
+#: two files alone, filled 147 of the unit's 150 installs in 73 s, every
+#: wheel already in the store.
+FILL_FLAGS: Final = ("--no-root", "--no-directory")
 
 #: How many hex characters of the digest name a virtualenv.
 KEY_LENGTH: Final = 16
@@ -125,12 +154,48 @@ def project_directory(path: str) -> str:
     return path or ROOT_PROJECT_DIRECTORY
 
 
+def _key_lines(*, recipe: str, path: str) -> tuple[str, ...]:
+    """The lines that name a lock's virtualenv, ``$shared_venv``, and its interpreter.
+
+    The unit's lines and the fill's both open with these, so the virtualenv
+    the fill makes is the one the unit reads.
+
+    Args:
+        recipe: The directory holding the project's ``poetry.lock`` and
+            ``pyproject.toml``.
+        path: The project's directory inside the export.
+
+    Returns:
+        The POSIX ``sh`` lines, which leave ``$venv_python``, ``$venvs`` and
+        ``$shared_venv`` set.
+    """
+    return (
+        f"venv_python=$(python3 -c '{PYTHON_PROGRAM}' '{recipe}/pyproject.toml')",
+        f'venv_key=$("$venv_python" -c "{KEY_PROGRAM}" \'{recipe}/poetry.lock\' '
+        f"'{recipe}/pyproject.toml')",
+        f'venvs="$tool_cache/{VENVS_DIRECTORY}/{project_directory(path)}"',
+        'mkdir -p "$venvs"',
+        'shared_venv="$venvs/$venv_key"',
+    )
+
+
+#: The lines that take the virtualenv's lock for the rest of the script.
+_LOCK_LINES: Final = (f'exec {LOCK_FD}>"$shared_venv.lock"', f"flock {LOCK_FD}")
+
+#: The lines that make an empty virtualenv in place of whatever is there.
+_MAKE_LINES: Final = (
+    '    rm -rf "$shared_venv"',
+    '    "$venv_python" -m venv --without-pip "$shared_venv"',
+)
+
+
 def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
     """The lines that lock, make when cold, and activate a run's shared virtualenv.
 
     Run under the build script's ``set -eu`` once the tool cache's lines
     have set ``tool_cache`` and the install steps have run, and before the
-    recipe.
+    recipe. A cold virtualenv is marked filled by :data:`FILLED_LINE` once
+    the ``deps`` steps after these lines have succeeded.
 
     Args:
         recipe: The project's directory in the export, holding its
@@ -144,21 +209,13 @@ def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
         The POSIX ``sh`` lines.
     """
     return (
-        f"venv_python=$(python3 -c '{PYTHON_PROGRAM}' '{recipe}/pyproject.toml')",
-        f'venv_key=$("$venv_python" -c "{KEY_PROGRAM}" \'{recipe}/poetry.lock\' '
-        f"'{recipe}/pyproject.toml')",
-        f'venvs="$tool_cache/{VENVS_DIRECTORY}/{project_directory(path)}"',
-        'mkdir -p "$venvs"',
-        'shared_venv="$venvs/$venv_key"',
-        f'exec {LOCK_FD}>"$shared_venv.lock"',
-        f"flock {LOCK_FD}",
-        f'if [ -e "$shared_venv/{MADE_MARKER}" ]; then',
+        *_key_lines(recipe=recipe, path=path),
+        *_LOCK_LINES,
+        f'if [ -e "$shared_venv/{FILLED_MARKER}" ]; then',
         "    venv_state=warm",
         "else",
         "    venv_state=cold",
-        '    rm -rf "$shared_venv"',
-        '    "$venv_python" -m venv --without-pip "$shared_venv"',
-        f'    : > "$shared_venv/{MADE_MARKER}"',
+        *_MAKE_LINES,
         "fi",
         'for held in "$venvs/"*.lock; do',
         '    if [ "$held" = "$shared_venv.lock" ] || [ ! -d "${held%.lock}" ]; then continue; fi',
@@ -170,6 +227,64 @@ def shared_venv_lines(*, recipe: str, path: str, log: str) -> tuple[str, ...]:
         'VIRTUAL_ENV="$shared_venv"',
         "export VIRTUAL_ENV",
         f"printf 'shared-venv: %s %s\\n' \"$venv_state\" \"$shared_venv\" >> '{log}'",
+    )
+
+
+def fill_lines(
+    *, recipe: str, path: str, steps: tuple[InstallStep, ...], output: str
+) -> tuple[str, ...]:
+    """The lines that fill a lock's virtualenv before any check of it runs.
+
+    Run at the root the steps name their project from, under ``set -eu``,
+    once the tool cache's lines have set ``tool_cache`` and poetry's
+    variables are exported. A filled virtualenv is left as it is, read
+    without the lock first so a fill never waits on a check that holds it.
+    Otherwise the lock is taken, as a run takes it, and the virtualenv is
+    made and each step run inside it with :data:`FILL_FLAGS`, then marked
+    filled. A step that fails prints its output's tail to standard error and
+    exits 1, leaving the virtualenv unmarked.
+
+    Args:
+        recipe: The directory holding the project's ``poetry.lock`` and
+            ``pyproject.toml``.
+        path: The project's directory inside the export.
+        steps: The project's ``deps`` steps, each a ``poetry ... install``.
+        output: The file each step's output is written to.
+
+    Returns:
+        The POSIX ``sh`` lines, which leave ``$venv_state`` ``warm`` for a
+        virtualenv filled before, ``filled`` for one these filled, and
+        ``$shared_venv`` naming it.
+    """
+    synced: list[str] = []
+    for step in steps:
+        command = closes_lock(" ".join((*step["argv"], *FILL_FLAGS)))
+        synced.extend(
+            (
+                f"        if ! {command} > '{output}' 2>&1; then",
+                f"            printf 'shared-venv: %s failed:\\n' '{command}' >&2",
+                f"            tail -n 40 '{output}' >&2",
+                "            exit 1",
+                "        fi",
+            )
+        )
+    return (
+        *_key_lines(recipe=recipe, path=path),
+        f'if [ -e "$shared_venv/{FILLED_MARKER}" ]; then',
+        "    venv_state=warm",
+        "else",
+        *(f"    {line}" for line in _LOCK_LINES),
+        f'    if [ -e "$shared_venv/{FILLED_MARKER}" ]; then',
+        "        venv_state=warm",
+        "    else",
+        "        venv_state=filled",
+        *(f"    {line}" for line in _MAKE_LINES),
+        '        VIRTUAL_ENV="$shared_venv"',
+        "        export VIRTUAL_ENV",
+        *synced,
+        f"        {FILLED_LINE}",
+        "    fi",
+        "fi",
     )
 
 
@@ -205,15 +320,17 @@ def closes_lock(command: str) -> str:
 
 
 __all__ = [
-    "DEPS_PHASE",
+    "FILLED_LINE",
+    "FILLED_MARKER",
+    "FILL_FLAGS",
     "KEY_LENGTH",
     "KEY_PROGRAM",
     "LOCK_FD",
-    "MADE_MARKER",
     "PYTHON_PROGRAM",
     "ROOT_PROJECT_DIRECTORY",
     "VENVS_DIRECTORY",
     "closes_lock",
+    "fill_lines",
     "install_order",
     "project_directory",
     "shared_venv_lines",

@@ -71,7 +71,7 @@ from fleet.core.names import (
 from fleet.core.phase_markers import sh_phase_lines
 from fleet.core.release_artifact import sh_artifact_lines
 from fleet.core.run_summary import sh_run_summary_line
-from fleet.core.shared_venv import closes_lock, install_order, shared_venv_lines
+from fleet.core.shared_venv import FILLED_LINE, closes_lock, install_order, shared_venv_lines
 from fleet.core.slice_load import (
     CGROUP_ROOT,
     CHECK_CGROUP,
@@ -361,8 +361,8 @@ def build_script(
             ``VIRTUAL_ENV`` naming the node's virtualenv for its lock, held
             by this run alone (:mod:`fleet.core.shared_venv`). Its ``deps``
             steps run after the others, inside that virtualenv, so the
-            sync they declare fills the one the recipe reads before the
-            check's clock starts; the
+            sync they declare fills the one the recipe reads, which is
+            marked filled once they succeed; the
             declaration refuses it beside ``loopback_only`` or the docker
             tag, so a docker project's build never reads it.
         artifact: The project's declared release archive, read into the
@@ -436,6 +436,7 @@ def build_script(
         lines.extend(shared_venv_lines(recipe=recipe, path=path, log=log))
         for step in inside:
             lines.extend(_install_step_lines(step, log=log, written=written, in_venv=True))
+        lines.append(FILLED_LINE)
         command = closes_lock(command)
     lines.append(f"cd '{recipe}'")
     lines.extend(

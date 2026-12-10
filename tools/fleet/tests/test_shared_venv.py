@@ -35,13 +35,13 @@ from fleet.contracts.project import (
     decode_shared_venv,
     encode_project_config,
 )
-from fleet.contracts.source import InstallStep, decode_install
+from fleet.contracts.source import DEPS_PHASE, InstallStep, decode_install
 from fleet.contracts.workspace import decode_fleet_workspace
 from fleet.core import dialect, names, recipe
 from fleet.core.phase_markers import PHASE_MARKER
 from fleet.core.shared_venv import (
-    DEPS_PHASE,
-    MADE_MARKER,
+    FILLED_LINE,
+    FILLED_MARKER,
     ROOT_PROJECT_DIRECTORY,
     VENVS_DIRECTORY,
     closes_lock,
@@ -91,6 +91,37 @@ class TestTheDeclaration:
         with pytest.raises(JSONTypeError, match="VIRTUAL_ENV reaches neither"):
             decode_project_config(_project(shared_venv=True, **extra))
         assert decode_project_config(_project(shared_venv=False, **extra))["shared_venv"] is False
+
+    @pytest.mark.parametrize(
+        "argv",
+        [["make", "deps"], ["poetry", "-C", "embed-api", "run", "true"], ["pip", "install", "x"]],
+    )
+    def test_its_deps_steps_must_be_a_poetry_install_or_sync_the_fill_can_run(
+        self, argv: list[JSONValue]
+    ) -> None:
+        # MCPs board task 1123a7e6: the node runner fills the lock's virtualenv
+        # by running each deps step with --no-root --no-directory.
+        source: JSONObject = {
+            "remote": "https://github.com/wagner-austin/MCPs.git",
+            "path": "embed-api",
+            "install": [{"phase": "deps", "argv": argv}],
+        }
+        with pytest.raises(JSONTypeError, match="must be a poetry install or sync"):
+            decode_project_config(_project(shared_venv=True, source=source))
+        assert decode_project_config(_project(source=source))["shared_venv"] is False
+
+    @pytest.mark.parametrize("verb", ["install", "sync"])
+    def test_a_poetry_install_or_sync_is_a_deps_step_the_fill_can_run(self, verb: str) -> None:
+        source: JSONObject = {
+            "remote": "https://github.com/wagner-austin/MCPs.git",
+            "path": "embed-api",
+            "install": [
+                {"phase": "install", "argv": ["make", "-s", "-C", "scripts/fleet-prepare"]},
+                {"phase": "deps", "argv": ["poetry", "-C", "embed-api", verb, "--with", "dev"]},
+            ],
+        }
+
+        assert decode_project_config(_project(shared_venv=True, source=source))["shared_venv"]
 
     @pytest.mark.parametrize("shared", [True, False])
     def test_it_round_trips_through_the_encoder(self, shared: bool) -> None:
@@ -175,9 +206,12 @@ class TestTheBuild:
         synced = lines.index(f"poetry -C embed-api install --with dev 9>&- >> '{log}' 2>&1")
         entered = lines.index(f"cd '{project}'")
         checked = lines.index(f"make check 9>&- >> '{log}' 2>&1")
+        filled = lines.index(FILLED_LINE)
         # Declared first, the sync still runs after every other step and after the
-        # virtualenv is locked and exported, and before the recipe's clock starts.
-        assert prepared < locked < exported < synced < entered < checked
+        # virtualenv is locked and exported, and the virtualenv is marked filled
+        # only once it succeeded, before the recipe.
+        assert prepared < locked < exported < synced < filled < entered < checked
+        assert lines.count(FILLED_LINE) == 1
         started = f"printf '{PHASE_MARKER} %s started %s\\n' 'deps' "
         assert [line for line in lines[exported:synced] if line.startswith(started)] != []
         echoed = f"printf '$ %s\\n' 'poetry -C embed-api install --with dev' >> '{log}'"
@@ -224,6 +258,7 @@ class TestTheBuild:
         lines = _build(shared=False, install=())
 
         assert not [line for line in lines if "VIRTUAL_ENV" in line or "flock" in line]
+        assert FILLED_LINE not in lines
         assert f"make check >> '{names.log_path(TARGET)}' 2>&1" in lines
 
     def test_each_project_keeps_its_virtualenvs_in_a_directory_of_its_own(self) -> None:
@@ -387,12 +422,12 @@ class TestTheLinesRunForReal:
         project = _recipe(tmp_path, "lock one\n")
         venv = _venvs(tmp_path) / _key(project)
 
-        cold = _run(_script(tmp_path, project, after=":"))
+        cold = _run(_script(tmp_path, project, after=FILLED_LINE))
 
         assert cold.returncode == 0, cold.stderr
         assert cold.stdout.splitlines() == ["cold", str(venv)]
         assert (venv / "bin" / "python").exists()
-        assert (venv / MADE_MARKER).exists()
+        assert (venv / FILLED_MARKER).exists()
         assert not (venv / "bin" / "pip").exists()
         (venv / "installed").write_text("torch\n", encoding="utf-8")
 
@@ -412,12 +447,33 @@ class TestTheLinesRunForReal:
         venv.mkdir(parents=True)
         (venv / "left").write_text("by a killed run\n", encoding="utf-8")
 
-        made = _run(_script(tmp_path, project, after=":"))
+        made = _run(_script(tmp_path, project, after=FILLED_LINE))
 
         assert made.returncode == 0, made.stderr
         assert made.stdout.splitlines()[0] == "cold"
         assert not (venv / "left").exists()
-        assert (venv / MADE_MARKER).exists()
+        assert (venv / FILLED_MARKER).exists()
+
+    def test_a_run_stopped_before_its_sync_ended_leaves_one_the_next_run_makes_again(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        # MCPs board task 1123a7e6: the marker was written when the virtualenv
+        # was made, so loki's fleet job 63bf611a read the one a run stopped at
+        # its budget mid-sync had left as warm, and fetched the rest in its own.
+        project = _recipe(tmp_path, "lock one\n")
+        venv = _venvs(tmp_path) / _key(project)
+        stopped = _run(_script(tmp_path, project, after="touch \"$VIRTUAL_ENV/half\"; exit 3"))
+        assert stopped.returncode == 3
+        assert (venv / "half").exists()
+        assert not (venv / FILLED_MARKER).exists()
+
+        again = _run(_script(tmp_path, project, after=FILLED_LINE))
+
+        assert again.returncode == 0, again.stderr
+        assert again.stdout.splitlines() == ["cold", str(venv)]
+        assert not (venv / "half").exists()
+        assert (venv / FILLED_MARKER).exists()
+        assert _run(_script(tmp_path, project, after=":")).stdout.splitlines()[0] == "warm"
 
     def test_a_new_lock_gets_its_own_and_the_old_one_goes_unless_a_run_holds_it(
         self, tmp_path: pathlib.Path
@@ -482,7 +538,7 @@ class TestTheLinesRunForReal:
         pid_file = tmp_path / "orphan.pid"
         orphan = f"sh -c 'sleep 60 >/dev/null 2>&1 & echo $! > {pid_file}'"
         try:
-            left = _run(_script(tmp_path, project, after=closes_lock(orphan)))
+            left = _run(_script(tmp_path, project, after=f"{FILLED_LINE}\n{closes_lock(orphan)}"))
             assert left.returncode == 0, left.stderr
 
             again = _run(_script(tmp_path, project, after=":"), seconds=BLOCKED_SECONDS)
@@ -549,14 +605,14 @@ class TestTheLinesRunForReal:
                 tmp_path,
                 project,
                 before=(f'PATH="{bin_dir}:$PATH"', "export PATH"),
-                after=":",
+                after=FILLED_LINE,
             )
         )
 
         assert made.returncode == 0, made.stderr
         assert made.stdout.splitlines() == ["cold", str(venv)]
         assert called.read_text(encoding="utf-8").splitlines() == ["-c", "-m"]
-        assert (venv / MADE_MARKER).exists()
+        assert (venv / FILLED_MARKER).exists()
 
     def test_a_project_declaring_python_314_fails_by_name_when_python314_is_absent(
         self, tmp_path: pathlib.Path

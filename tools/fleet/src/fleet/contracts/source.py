@@ -100,6 +100,10 @@ INSTALL_TOKEN: Final[re.Pattern[str]] = re.compile(r"\A[A-Za-z0-9-][A-Za-z0-9._/
 #: dialect, so it carries nothing sh reads.
 PHASE_PATTERN: Final[re.Pattern[str]] = re.compile(r"\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z")
 
+#: The install phase a ``shared_venv`` project syncs its lock in, run inside
+#: the shared virtualenv rather than before it (:mod:`fleet.core.shared_venv`).
+DEPS_PHASE: Final = "deps"
+
 #: The ref a companion's tip is exported from: a branch name, or its full
 #: ``refs/heads/`` spelling. Slash-joined segments that each begin
 #: alphanumeric, which admits neither ``..`` nor a leading dash nor anything
@@ -423,6 +427,34 @@ def decode_companions(value: JSONValue, *, field: str) -> tuple[ProjectCompanion
     return tuple(companions)
 
 
+#: The poetry commands a ``shared_venv`` project's ``deps`` step may run:
+#: each takes the ``--no-root --no-directory`` the node runner's fill adds
+#: (:mod:`fleet.core.venv_fill`, MCPs board task 1123a7e6).
+FILLABLE_COMMANDS: Final = frozenset({"install", "sync"})
+
+
+def require_fillable_deps(source: ProjectSource | None) -> None:
+    """Refuse a ``shared_venv`` project whose ``deps`` step the fill could not run.
+
+    Args:
+        source: The project's source, or None for one with no remote.
+
+    Raises:
+        JSONTypeError: When a ``deps`` step is not ``poetry ... install`` or
+            ``poetry ... sync``, naming it.
+    """
+    for step in () if source is None else source["install"]:
+        argv = step["argv"]
+        if step["phase"] == DEPS_PHASE and (
+            argv[0] != "poetry" or FILLABLE_COMMANDS.isdisjoint(argv[1:])
+        ):
+            raise JSONTypeError(
+                f"project.shared_venv's deps step {' '.join(argv)!r} must be a poetry install "
+                "or sync: the node runner fills the lock's virtualenv before the check by "
+                "running it with --no-root --no-directory"
+            )
+
+
 def decode_project_source(value: JSONValue, *, field: str) -> ProjectSource | None:
     """Decode a project's ``source``, which is required and may be null.
 
@@ -496,6 +528,8 @@ def encode_project_source(source: ProjectSource | None) -> JSONValue:
 __all__ = [
     "COMPANION_DIRECTORY_PATTERN",
     "COMPANION_REF_PATTERN",
+    "DEPS_PHASE",
+    "FILLABLE_COMMANDS",
     "INSTALL_TOKEN",
     "PATH_PATTERN",
     "PHASE_PATTERN",
@@ -514,4 +548,5 @@ __all__ = [
     "decode_project_source",
     "decode_remote",
     "encode_project_source",
+    "require_fillable_deps",
 ]

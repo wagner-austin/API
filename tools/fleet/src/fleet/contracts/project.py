@@ -46,7 +46,12 @@ from fleet.contracts.release_artifact import (
     encode_release_artifact,
 )
 from fleet.contracts.resources import decode_names, encode_names
-from fleet.contracts.source import ProjectSource, decode_project_source, encode_project_source
+from fleet.contracts.source import (
+    ProjectSource,
+    decode_project_source,
+    encode_project_source,
+    require_fillable_deps,
+)
 from fleet.contracts.tags import NodeTag, decode_required_tags, encode_tags
 
 #: The recipe every dispatch runs. One string, in one place, so a dispatch and
@@ -516,6 +521,9 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
             "loopback-only recipe runs through fleet-check-unit and a docker project's as "
             "execdocker, and the shared virtualenv's VIRTUAL_ENV reaches neither"
         )
+    source = decode_project_source(value["source"], field="project.source")
+    if shared_venv:
+        require_fillable_deps(source)
     return ProjectConfig(
         worker_ram_gb=worker_ram_gb,
         minimum_workers=minimum_workers,
@@ -525,7 +533,7 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
         ),
         external_paths=decode_names(value.get("external_paths"), field="project.external_paths"),
         required_tags=required_tags,
-        source=decode_project_source(value["source"], field="project.source"),
+        source=source,
         node=decode_pinned_node(value.get("node")),
         loopback_only=loopback_only,
         shared_venv=shared_venv,

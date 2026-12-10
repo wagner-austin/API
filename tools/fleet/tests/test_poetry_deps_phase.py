@@ -46,9 +46,8 @@ from typing import Final
 
 import pytest
 
-from fleet.contracts.source import InstallStep
+from fleet.contracts.source import DEPS_PHASE, InstallStep
 from fleet.contracts.workspace import decode_fleet_workspace
-from fleet.core.shared_venv import DEPS_PHASE
 from tests._registry import CUDA_PROJECTS, shipped_document
 
 API: Final[str] = "https://github.com/wagner-austin/API.git"
