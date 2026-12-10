@@ -8,8 +8,7 @@
   ],
   "required_tags": [
     "testdb",
-    "cxx",
-    "stack"
+    "cxx"
   ],
   "node": null,
   "source": {

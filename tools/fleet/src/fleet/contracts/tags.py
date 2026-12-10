@@ -54,20 +54,14 @@ because MCPs/execution-deploy runs the real make deploy and, on the
 operator's ruling of 2026-09-27, may only do so on a rootless daemon under a
 user outside the docker group, never the stack's (MCPs board task
 6c4516af): the tag means the node declares that daemon's version, which its
-probe reads only when the daemon says it is rootless. ``stack`` because
-three MCPs suites start the corvis compose stack's own images on its network
-inside their ``make check``, and on 2026-09-29 lavender-wsl, the second
-testdb node, failed them where ``docker run`` found neither (MCPs board task
-554bffc1): the tag means the node declares the version of the daemon its own
-account reaches, which its probe reads only while that daemon holds the
-network and the images. ``netns`` because a Vitest browser run's chromium
+probe reads only when the daemon says it is rootless. ``netns`` because a Vitest browser run's chromium
 fails its queued requests with ERR_NETWORK_CHANGED when an address in its
 network namespace changes, as a container start's veth address did on
 colossus on 2026-11-05, stranding fiesta's and mcp-proxy's testers (MCPs
 board task 61983278): the five MCPs packages with browser suites run them
 in a namespace of their own nested in rootlesskit's, and the tag means the
 node declares the rootlesskit version its probe reads only when a check's
-unit made both. All five are :mod:`fleet.contracts.capability`.
+unit made both. All four are :mod:`fleet.contracts.capability`.
 ``ffmpeg`` because MCPs ``media-review-mcp``'s check measures real clips with
 ffmpeg and ffprobe. It used to be a tool every build required, so a node
 without it claimed nothing at all: pendragon logged ``NODE_TOOL_MISSING`` for
@@ -136,9 +130,12 @@ class NodeTag(StrEnum):
 
     The dispatch queue's vocabulary CHECK (MCPs migrations 532, 563, 569,
     570, 571, 615, 622, 639, 648, 668, 707 and 722, narrowed by 873,
-    widened by 902 and 918 and narrowed by 1080) admits exactly these
-    thirteen words. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
+    widened by 902 and 918 and narrowed by 1080) admits these twelve words
+    and ``stack``. ``go`` left with 1080 (MCPs board tasks 50e078d7 and
     e4187d58): its one user, the fleet's only Go module, was retired.
+    ``stack`` left this set when its last suite stopped needing the compose
+    stack's deployed images (MCPs board task c95335d2), and MCPs board task
+    a4ffb0c4 narrows the CHECK to match.
     """
 
     LINUX = "linux"
@@ -147,7 +144,6 @@ class NodeTag(StrEnum):
     RUST = "rust"
     CXX = "cxx"
     DOCKER = "docker"
-    STACK = "stack"
     FFMPEG = "ffmpeg"
     HOOKS = "hooks"
     CHROME = "chrome"
@@ -162,7 +158,6 @@ CAPABILITY_TAG: Final[dict[Capability, NodeTag]] = {
     Capability.RUST: NodeTag.RUST,
     Capability.CXX: NodeTag.CXX,
     Capability.DOCKER: NodeTag.DOCKER,
-    Capability.STACK: NodeTag.STACK,
     Capability.NETNS: NodeTag.NETNS,
 }
 
@@ -191,7 +186,7 @@ def node_tags(node: NodeConfig) -> frozenset[NodeTag]:
     Returns:
         ``linux``, plus ``gpu`` when the node declares a CUDA device,
         ``testdb`` when it declares the fleet test database, and ``rust``,
-        ``cxx``, ``docker``, ``stack`` or ``netns`` for each capability it
+        ``cxx``, ``docker`` or ``netns`` for each capability it
         declares a version of.
     """
     tags: set[NodeTag] = {NodeTag.LINUX}
@@ -247,7 +242,7 @@ def decode_node_tag(value: JSONValue, *, field: str) -> NodeTag:
         f"{field} must be one of {', '.join(NodeTag)}, got {value!r}; a tag names a fact "
         "the node contract carries (linux, a CUDA device nvidia-smi reports, the fleet test "
         "database, a Rust or C++ toolchain, the execution suite's rootless Docker daemon, "
-        "the corvis compose stack, a rootlesskit namespace a check can nest its own in, "
+        "a rootlesskit namespace a check can nest its own in, "
         "or a tool, the hooks check's environment, Google "
         "Chrome or NixOS VM-test support its probe found), and one it does not carry "
         "could never be satisfied: no node runs windows or an elevated runner since board "

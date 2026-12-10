@@ -74,7 +74,6 @@ def _node(host: str) -> NodeConfig:
         rust=None,
         cxx=None,
         docker=None,
-        stack=None,
         netns=None,
         budget=NodeBudget(
             reserved_cores=2,

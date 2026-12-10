@@ -29,16 +29,6 @@ the whole tree and before any test runs:
   the daemon the node's own account uses. The version is that daemon's own
   ``ServerVersion``, reported only when the daemon also says it is rootless
   and that user has the compose and buildx CLI plugins the lane runs.
-- ``stack`` (MCPs board task 554bffc1). doc-extract-api, transcriber-api
-  and pg-backup-sidecar each run, inside their own ``make check``, a test
-  that starts one of the corvis compose stack's images on its network
-  (the distributor's verified image inventory). They passed only while
-  diphtheria, which builds and runs that stack, was the one testdb node; on
-  2026-09-29 lavender-wsl became the second, ran doc-extract-api at MCPs
-  b55aa8ce8 and failed two such tests where ``docker run`` exited 125 for
-  want of the image and the network. The version is the ServerVersion of
-  the daemon the node's own account reaches, reported only when that daemon
-  has the network and every one of the images.
 - ``netns`` (MCPs board task 61983278). A Vitest browser run's chromium
   fails every request queued in its socket pool with ERR_NETWORK_CHANGED
   when any address in its network namespace changes, and a container start
@@ -86,7 +76,6 @@ class Capability(StrEnum):
     RUST = "rust"
     CXX = "cxx"
     DOCKER = "docker"
-    STACK = "stack"
     NETNS = "netns"
 
 
@@ -102,15 +91,12 @@ RUST_CHECK_TOOLS: Final[tuple[str, ...]] = ("uv",)
 #: name because maturin builds with it; ``cxx`` is a synthetic line, since the
 #: toolchain node-gyp finds is answered by ``g++ -dumpfullversion``; so is
 #: ``docker``, whose answer is the rootless execdocker daemon's, not whatever
-#: ``docker`` on the runner's PATH would reach; and so is ``stack``, whose
-#: answer is that PATH daemon's, and only when it holds the stack; and so is
-#: ``netns``, whose answer is ``rootlesskit --version``'s line, and only when
+#: ``docker`` on the runner's PATH would reach; and so is ``netns``, whose answer is ``rootlesskit --version``'s line, and only when
 #: the nested namespace :data:`NETNS_PROGRAM` asks for was made.
 PROBE_NAME: Final[dict[Capability, str]] = {
     Capability.RUST: "cargo",
     Capability.CXX: "cxx",
     Capability.DOCKER: "docker",
-    Capability.STACK: "stack",
     Capability.NETNS: "netns",
 }
 
@@ -130,10 +116,6 @@ _SOURCE: Final[dict[Capability, str]] = {
     Capability.CXX: "g++ -dumpfullversion prints, e.g. '13.3.0'",
     Capability.DOCKER: (
         "the execdocker user's rootless daemon reports as its ServerVersion, e.g. '29.8.1'"
-    ),
-    Capability.STACK: (
-        "the check account's docker daemon reports as its ServerVersion while it holds "
-        "the network and exact image IDs in the distributor inventory, e.g. '29.8.1'"
     ),
     Capability.NETNS: (
         "rootlesskit --version prints, read only when a check's unit made a rootlesskit "
@@ -157,7 +139,7 @@ def _version_in(capability: Capability, answer: str) -> str | None:
         The version, or None when the answer is not of the expected shape.
         cargo's is its SECOND word, because the last is its build date;
         rootlesskit's is the third of exactly ``rootlesskit version <v>``;
-        the ``cxx``, ``docker`` and ``stack`` lines carry the bare version.
+        the ``cxx`` and ``docker`` lines carry the bare version.
     """
     words = answer.split()
     if capability is Capability.RUST:

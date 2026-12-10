@@ -91,7 +91,6 @@ SEDONA_2026_12_08 = (
     "cargo=yes=cargo 1.98.1 (797e8a9bc 2026-08-05)\n"
     "cxx=yes=15.3.0\n"
     "docker=yes=29.9.1\n"
-    "stack=no=\n"
     "gpu=yes=NVIDIA GeForce RTX 3070 Ti Laptop GPU, 8.6\n"
     "testdb=yes=pgvector/pgvector:pg16-bookworm\n"
     "hooks=yes=Python 3.11.18\n"
@@ -248,7 +247,6 @@ def node(
     rust: str | None = None,
     cxx: str | None = None,
     docker: str | None = None,
-    stack: str | None = None,
     netns: str | None = None,
 ) -> NodeConfig:
     """Build a node declaration.
@@ -258,7 +256,6 @@ def node(
         rust: The cargo version it declares, or None.
         cxx: The C++ toolchain version it declares, or None.
         docker: The rootless execdocker daemon version it declares, or None.
-        stack: The stack daemon version it declares, or None.
         netns: The rootlesskit version its nested-namespace probe reads, or None.
 
     Returns:
@@ -275,7 +272,6 @@ def node(
         rust=rust,
         cxx=cxx,
         docker=docker,
-        stack=stack,
         netns=netns,
         budget=NodeBudget(
             reserved_cores=2,

@@ -52,7 +52,6 @@ def _node(docker: str | None) -> NodeConfig:
         rust=None,
         cxx=None,
         docker=docker,
-        stack=None,
         netns=None,
         budget={
             "reserved_cores": 8,

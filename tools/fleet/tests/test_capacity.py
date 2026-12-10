@@ -75,7 +75,6 @@ def _node(
         rust=None,
         cxx=None,
         docker=None,
-        stack=None,
         netns=None,
         budget=NodeBudget(
             reserved_cores=reserved_cores,

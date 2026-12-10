@@ -22,7 +22,6 @@ from fleet.contracts.tagged_tools import (
     HOOKS_CHECK_PROGRAM,
     NIXOS_TEST_PROGRAM,
 )
-from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 
 #: The toolchain probe's body, verbatim.
 #:
@@ -52,12 +51,6 @@ from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 #: of a password ended the whole probe with exit 1 (measured as execdocker on
 #: diphtheria, 2026-09-29, MCPs board task a8ee9b21), not the ``no`` line.
 #:
-#: THE ``stack`` LINE ASKS THE PATH's DAEMON, the one the stack suites'
-#: ``docker run`` reaches, and answers its ServerVersion only when that
-#: daemon holds the network and exact image IDs in the distributor's
-#: inventory, verified by :mod:`fleet.core.linux_stack_probe`. An absent or
-#: invalid inventory, missing network or changed image answers ``stack=no=``.
-#:
 #: THE ``gpu`` AND ``testdb`` LINES are what the runner claims those tags
 #: with (MCPs board task 939ec5c7, :mod:`fleet.contracts.detection`). ``gpu``
 #: is nvidia-smi's first device as ``<name>, <compute capability>``, and
@@ -83,9 +76,6 @@ from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 #: GPU vendor from CDI'; on 2026-10-27 lavender's, sedona's and diphtheria's
 #: rootless daemons listed ``nvidia.com/gpu=all`` once each carried the toolkit.
 #: A node with no docker lane answers by nvidia-smi alone.
-#: When a verified stack inventory declares GPU images, those exact image IDs
-#: must also start through the check daemon with a CUDA device request and
-#: expose the NVIDIA control device. CPU images add no GPU requirement.
 #:
 #: THE ``hooks`` LINE is the MCPs claude-hooks check's environment (MCPs
 #: board task ec895824): one ``python3 -c`` of
@@ -107,7 +97,7 @@ from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 #: PATH Chrome is not on; its answer is the binary's own ``--version``,
 #: ``Google Chrome 155.0.8059.39`` on diphtheria after its 2026-10-09 install.
 #:
-#: THE ``stack`` AND ``testdb`` LINES ASK FROM INSIDE A CHECK'S UNIT (``unit``,
+#: THE ``testdb`` LINE ASKS FROM INSIDE A CHECK'S UNIT (``unit``,
 #: the helper's ``run``, :mod:`fleet.contracts.check_unit`), the place every
 #: build runs (:mod:`fleet.core.dialect`), never from the probe's own
 #: ssh process. A unit's supplementary groups are read when it starts and an
@@ -118,8 +108,10 @@ from fleet.core.linux_stack_probe import STACK_PROBE_BODY
 #: corvis-fleet-testdb`` with permission denied (MCPs board task 28c43011,
 #: fleet jobs 1f0c3d62, 3afd25c9, a29925d0, 3eab5dab and c63aac8f on
 #: 2026-10-09). A unit that cannot start, on a node without the helper among
-#: them, or whose docker is refused, answers ``no`` on both lines, as a build
-#: there would fail.
+#: them, or whose docker is refused, answers ``no``, as a build there would
+#: fail. A testdb check's own containers reach the same daemon, so the line
+#: is also what MCPs/pg-backup-sidecar's container smokes need (MCPs board
+#: task c95335d2).
 #:
 #: THE ``nixos-test`` LINE IS ASKED FROM INSIDE A CHECK'S UNIT too, for the
 #: same reason: ``/dev/kvm``'s permissions are read against the account and
@@ -198,18 +190,15 @@ TOOLCHAIN_PROBE_BODY = (
     "fi\n"
     "unit() {\n"
     f'  {CHECK_UNIT} run "$@"\n'
-    "}\n" + STACK_PROBE_BODY + "if command -v nvidia-smi > /dev/null 2>&1 &&"
+    "}\n"
+    "if command -v nvidia-smi > /dev/null 2>&1 &&"
     ' g="$(nvidia-smi --query-gpu=name,compute_cap --format=csv,noheader 2>/dev/null)" &&'
     ' g="$(printf \'%s\\n\' "$g" | head -n 1)" && [ -n "$g" ] &&'
     ' { [ -z "$lane" ] ||'
     ' sudo -n -u execdocker docker -H "unix:///run/user/$(id -u execdocker)/docker.sock"'
     " info --format '{{json .DiscoveredDevices}}' 2>/dev/null"
     f" | grep -qF '\"{GPU_CDI_DEVICE}\"'; }}; then\n"
-    "  if stack_gpu_ready; then\n"
-    "    printf 'gpu=yes=%s\\n' \"$g\"\n"
-    "  else\n"
-    "    printf 'gpu=no=\\n'\n"
-    "  fi\n"
+    "  printf 'gpu=yes=%s\\n' \"$g\"\n"
     "else\n"
     "  printf 'gpu=no=\\n'\n"
     "fi\n"

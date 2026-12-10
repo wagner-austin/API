@@ -18,13 +18,13 @@ from fleet.contracts.tags import NodeTag, node_tags
 from fleet.core import toolchain
 from tests._toolchain_fixtures import node
 
-#: diphtheria's capability lines, 2026-10-02, verbatim.
+#: diphtheria's capability lines, 2026-10-02, verbatim but for the ``stack``
+#: line the probe no longer prints (MCPs board task c95335d2).
 DIPHTHERIA_2026_10_02 = (
     "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
     "cargo=yes=cargo 1.98.1 (797e8a9bc 2026-08-05)\n"
     "cxx=yes=13.3.0\n"
     "docker=yes=29.8.1\n"
-    "stack=yes=29.8.1\n"
     "gpu=yes=NVIDIA RTX A2000 12GB, 8.6\n"
     "testdb=yes=pgvector/pgvector:pg16-bookworm\n"
 )
@@ -49,7 +49,7 @@ def _diphtheria() -> NodeConfig:
     Returns:
         The node.
     """
-    declared = node("diphtheria", rust="1.98.1", cxx="13.3.0", docker="29.8.1", stack="29.8.1")
+    declared = node("diphtheria", rust="1.98.1", cxx="13.3.0", docker="29.8.1")
     declared["gpu"] = A2000
     declared["test_database"] = True
     return declared

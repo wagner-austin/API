@@ -46,7 +46,6 @@ SHIM_ERROR = "error: no default toolchain is configured"
 RUST = Capability.RUST
 CXX = Capability.CXX
 DOCKER = Capability.DOCKER
-STACK = Capability.STACK
 NETNS = Capability.NETNS
 
 #: The netns line's answer inside colossus's check unit, 2026-11-05 (MCPs
@@ -77,14 +76,12 @@ class TestTheCapabilityTables:
             "rust",
             "cxx",
             "docker",
-            "stack",
             "netns",
         ]
         assert PROBE_NAME == {
             RUST: "cargo",
             CXX: "cxx",
             DOCKER: "docker",
-            STACK: "stack",
             NETNS: "netns",
         }
 
@@ -110,12 +107,6 @@ class TestMeasured:
         and only when the daemon says it is rootless."""
         assert measured(DOCKER, _answered("docker", True, "29.8.1")) == "29.8.1"
         assert measured(DOCKER, _answered("docker", False, "")) is None
-
-    def test_the_stack_line_carries_the_stack_daemon_s_bare_server_version(self) -> None:
-        """MCPs board task 554bffc1: diphtheria's answer of 2026-09-29, and
-        lavender-wsl's, whose daemon has no mcp-network."""
-        assert measured(STACK, _answered("stack", True, "29.8.1")) == "29.8.1"
-        assert measured(STACK, _answered("stack", False, "")) is None
 
     def test_the_netns_line_reads_rootlesskit_s_third_word(self) -> None:
         """MCPs board task 61983278: colossus's answer of 2026-11-05, and a
@@ -177,9 +168,9 @@ class TestVersionDrift:
             "declares rust '1.98.1' but its probe reports no cargo, so it claims without the "
             "rust tag; set rust to null in its registry/machines file"
         )
-        assert version_drift(STACK, "29.8.1", _answered("stack", False, "")) == (
-            "declares stack '29.8.1' but its probe reports no stack, so it claims without the "
-            "stack tag; set stack to null in its registry/machines file"
+        assert version_drift(DOCKER, "29.8.1", _answered("docker", False, "")) == (
+            "declares docker '29.8.1' but its probe reports no docker, so it claims without the "
+            "docker tag; set docker to null in its registry/machines file"
         )
 
     def test_another_version_keeps_the_tag_and_names_the_one_that_would_match(self) -> None:
@@ -232,14 +223,13 @@ class TestDecodeCapability:
         ):
             decode_capability(NETNS, COLOSSUS_2026_11_05_NETNS)
 
-    def test_the_stack_refusal_names_the_network_and_every_image(self) -> None:
+    def test_the_docker_refusal_names_the_rootless_daemon_it_reads(self) -> None:
         with pytest.raises(
             JSONTypeError,
-            match=r"^stack must be null or the version the check account's docker daemon reports "
-            r"as its ServerVersion while it holds the network and exact image IDs in the "
-            r"distributor inventory, e\.g\. '29\.8\.1', got True",
+            match=r"^docker must be null or the version the execdocker user's rootless daemon "
+            r"reports as its ServerVersion, e\.g\. '29\.8\.1', got True",
         ):
-            decode_capability(STACK, True)
+            decode_capability(DOCKER, True)
 
 
 class TestTheNodeContractCarriesBoth:
@@ -249,21 +239,19 @@ class TestTheNodeContractCarriesBoth:
             rust="1.98.1",
             cxx="13.3.0",
             docker="29.8.1",
-            stack="29.8.2",
             netns="2.3.6",
         )
         assert decode_like(encode_node_config(declared), declared) == declared
         assert declared_capability(declared, RUST) == "1.98.1"
         assert declared_capability(declared, CXX) == "13.3.0"
         assert declared_capability(declared, DOCKER) == "29.8.1"
-        assert declared_capability(declared, STACK) == "29.8.2"
         assert declared_capability(declared, NETNS) == "2.3.6"
         assert encode_node_config(node())["cxx"] is None
         assert encode_node_config(node())["docker"] is None
-        assert encode_node_config(node())["stack"] is None
+        assert "stack" not in encode_node_config(node())
         assert encode_node_config(node())["netns"] is None
 
-    @pytest.mark.parametrize("key", ["rust", "cxx", "docker", "stack", "netns"])
+    @pytest.mark.parametrize("key", ["rust", "cxx", "docker", "netns"])
     def test_an_absent_key_is_refused(self, key: str) -> None:
         encoded = encode_node_config(node())
         del encoded[key]

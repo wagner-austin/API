@@ -26,7 +26,6 @@ def dispatch_document() -> JSONObject:
         "rust": None,
         "cxx": None,
         "docker": None,
-        "stack": None,
         "netns": None,
         "budget": {
             "reserved_cores": 2,

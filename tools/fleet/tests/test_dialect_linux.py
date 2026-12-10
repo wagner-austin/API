@@ -393,7 +393,6 @@ class TestForRealUnderSh:
             "cargo",
             "cxx",
             "docker",
-            "stack",
             "gpu",
             "testdb",
             "hooks",

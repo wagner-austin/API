@@ -91,7 +91,6 @@ def node(
         rust=None,
         cxx=None,
         docker=None,
-        stack=None,
         netns=None,
         budget=BUDGET,
         models=models,

@@ -132,12 +132,6 @@ class NodeConfig(TypedDict):
             None. Gives the ``docker`` tag the MCPs deploy suite requires,
             so it runs on a daemon that cannot reach the stack's; required
             and re-measured like ``rust`` (MCPs board task 6c4516af).
-        stack: The ServerVersion of the daemon the node's own account
-            reaches, read only while that daemon holds the corvis stack's
-            network and images (:data:`fleet.contracts.capability.STACK_IMAGES`),
-            or None. Gives the ``stack`` tag the suites that start those
-            images require; required and re-measured like ``rust`` (MCPs
-            board task 554bffc1).
         netns: The version ``rootlesskit --version`` printed inside a
             check's unit, read only when that unit made a rootlesskit
             slirp4netns namespace with a network namespace nested inside it
@@ -163,7 +157,6 @@ class NodeConfig(TypedDict):
     rust: str | None
     cxx: str | None
     docker: str | None
-    stack: str | None
     netns: str | None
     budget: NodeBudget
     models: NodeModels | None
@@ -359,7 +352,6 @@ def encode_node_config(node: NodeConfig) -> JSONObject:
         "rust": node["rust"],
         "cxx": node["cxx"],
         "docker": node["docker"],
-        "stack": node["stack"],
         "netns": node["netns"],
         "budget": encode_node_budget(node["budget"]),
         "models": encode_node_models(node["models"]),
@@ -433,7 +425,6 @@ def decode_node_config(value: JSONValue, *, host: str, enabled: bool) -> NodeCon
         rust=decode_capability(Capability.RUST, value["rust"]),
         cxx=decode_capability(Capability.CXX, value["cxx"]),
         docker=decode_capability(Capability.DOCKER, value["docker"]),
-        stack=decode_capability(Capability.STACK, value["stack"]),
         netns=decode_capability(Capability.NETNS, value["netns"]),
         budget=decode_node_budget(require_dict(value, "budget")),
         models=decode_node_models(value["models"]),
@@ -459,8 +450,6 @@ def declared_capability(node: NodeConfig, capability: Capability) -> str | None:
         return node["cxx"]
     if capability is Capability.DOCKER:
         return node["docker"]
-    if capability is Capability.STACK:
-        return node["stack"]
     return node["netns"]
 
 

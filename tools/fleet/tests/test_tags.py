@@ -40,10 +40,9 @@ def _node(
     rust: str | None = None,
     cxx: str | None = None,
     docker: str | None = None,
-    stack: str | None = None,
     netns: str | None = None,
 ) -> NodeConfig:
-    """Build a node declaration with the seven fields tags derive from.
+    """Build a node declaration with the six fields tags derive from.
 
     Args:
         gpu: Its CUDA device, or None for a CPU-only node.
@@ -51,7 +50,6 @@ def _node(
         rust: The cargo version it declares, or None.
         cxx: The C++ toolchain version it declares, or None.
         docker: The rootless execdocker daemon version it declares, or None.
-        stack: The stack daemon version it declares, or None.
         netns: The rootlesskit version its nested-namespace probe reads, or None.
 
     Returns:
@@ -68,7 +66,6 @@ def _node(
         rust=rust,
         cxx=cxx,
         docker=docker,
-        stack=stack,
         netns=netns,
         budget=NodeBudget(
             reserved_cores=4,
@@ -116,21 +113,15 @@ class TestNodeTags:
         assert node_tags(_node(docker="29.8.1")) == frozenset({NodeTag.LINUX, NodeTag.DOCKER})
         assert NodeTag.DOCKER not in node_tags(_node())
 
-    def test_a_node_declaring_the_stack_carries_stack(self) -> None:
-        """diphtheria, whose own daemon holds mcp-network and the stack's
-        images, carries it; lavender-wsl, the second testdb node, declares
-        none and carries no stack (MCPs board task 554bffc1)."""
-        diphtheria = _node(test_database=True, cxx="13.3.0", docker="29.8.1", stack="29.8.1")
+    def test_a_node_holding_no_stack_images_takes_the_former_stack_checks(self) -> None:
+        """lavender-wsl, the second testdb node, held none of the compose
+        stack's images (MCPs board task 554bffc1); since MCPs board task
+        c95335d2 no check needs them, so its test database and compiler are
+        all doc-extract-api, transcriber-api and pg-backup-sidecar ask."""
         lavender_wsl = _node(test_database=True, cxx="13.3.0", docker="29.1.3")
-        assert node_tags(diphtheria) == frozenset(
-            {NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX, NodeTag.DOCKER, NodeTag.STACK}
-        )
         assert node_tags(lavender_wsl) == frozenset(
             {NodeTag.LINUX, NodeTag.TESTDB, NodeTag.CXX, NodeTag.DOCKER}
         )
-        required = (NodeTag.TESTDB, NodeTag.CXX, NodeTag.STACK)
-        assert missing_tags(node_tags(lavender_wsl), required) == (NodeTag.STACK,)
-        assert missing_tags(node_tags(diphtheria), required) == ()
         assert missing_tags(node_tags(lavender_wsl), (NodeTag.TESTDB, NodeTag.CXX)) == ()
 
     def test_a_node_declaring_rootlesskit_s_nested_namespace_carries_netns(self) -> None:
@@ -147,13 +138,14 @@ class TestNodeTags:
         assert missing_tags(node_tags(demure), required) == (NodeTag.NETNS,)
         assert missing_tags(node_tags(colossus), required) == ()
 
-    def test_the_vocabulary_is_linux_and_twelve_capabilities(self) -> None:
+    def test_the_vocabulary_is_linux_and_eleven_capabilities(self) -> None:
         """The dispatch queue's CHECK (MCPs migrations 532, 563, 569, 570, 571,
         615, 622, 639, 648, 668, 707 and 722, narrowed by 873, widened by 902
-        and 918 and narrowed by 1080) admits these thirteen words, so the
-        members' values are pinned in order, and none of ``windows``,
-        ``elevated`` (board task e705f08c) or ``go`` (MCPs board tasks
-        e4187d58 and 50e078d7) is one of them."""
+        and 918 and narrowed by 1080) admits these twelve words and ``stack``,
+        which MCPs board task a4ffb0c4 narrows out, so the members' values
+        are pinned in order, and none of ``windows``, ``elevated`` (board
+        task e705f08c), ``go`` (MCPs board tasks e4187d58 and 50e078d7) or
+        ``stack`` (MCPs board task c95335d2) is one of them."""
         assert [tag.value for tag in NodeTag] == [
             "linux",
             "gpu",
@@ -161,7 +153,6 @@ class TestNodeTags:
             "rust",
             "cxx",
             "docker",
-            "stack",
             "ffmpeg",
             "hooks",
             "chrome",
@@ -180,7 +171,6 @@ class TestNodeTags:
             rust="1.98.1",
             cxx="13.3.0",
             docker="29.8.1",
-            stack="29.8.1",
         )
         assert NodeTag.FFMPEG not in node_tags(loaded)
         assert NodeTag.HOOKS not in node_tags(loaded)
@@ -307,9 +297,9 @@ class TestDecodeNodeTag:
     def test_a_word_outside_the_set_is_refused_with_the_set(self) -> None:
         with pytest.raises(
             JSONTypeError,
-            match=r"^t must be one of linux, gpu, testdb, rust, cxx, docker, stack, ffmpeg, "
+            match=r"^t must be one of linux, gpu, testdb, rust, cxx, docker, ffmpeg, "
             r"hooks, chrome, pdftotext, nixos-test, netns, got 'podman'; .* a Rust or C\+\+ "
-            r"toolchain, the execution suite's rootless Docker daemon, the corvis compose stack, "
+            r"toolchain, the execution suite's rootless Docker daemon, "
             r"a rootlesskit namespace a check can nest its own in, "
             r"or a tool, the hooks check's environment, Google Chrome or NixOS VM-test support "
             r"its probe found\), and one it "
@@ -318,10 +308,11 @@ class TestDecodeNodeTag:
         ):
             decode_node_tag("podman", field="t")
 
-    @pytest.mark.parametrize("word", ["windows", "elevated"])
+    @pytest.mark.parametrize("word", ["windows", "elevated", "stack"])
     def test_the_retired_words_are_refused_like_any_other(self, word: str) -> None:
-        """A project row still naming either would wait forever, so it fails
-        at decode instead (board task e705f08c)."""
+        """A project row still naming one would wait forever, so it fails at
+        decode instead (board task e705f08c; ``stack`` since MCPs board task
+        c95335d2, when no node derives it any more)."""
         with pytest.raises(JSONTypeError, match=rf"got '{word}'; .* since board task e705f08c$"):
             decode_node_tag(word, field="t")
 
