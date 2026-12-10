@@ -23,7 +23,6 @@ def dispatch_document() -> JSONObject:
         "ram_gb": 32.0,
         "gpu": None,
         "test_database": False,
-        "rust": None,
         "cxx": None,
         "docker": None,
         "netns": None,

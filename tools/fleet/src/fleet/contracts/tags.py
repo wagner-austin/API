@@ -4,7 +4,7 @@ A project says what it needs (``required_tags``); a node never declares tags
 at all. Its tags are DERIVED from the fields the node contract already
 carries: whether ``gpu`` is a device rather than None,
 whether it runs the fleet test database (``test_database``), and which
-toolchains it names by version (``rust``, ``cxx``). That is the
+toolchains it names by version (``cxx``, ``docker``, ``netns``). That is the
 whole reason this module exists beside :mod:`node`: a declared ``tags``
 column on the node would be a second copy of those facts, and the copy is
 the one that drifts (a box whose card was pulled would keep its ``gpu`` tag
@@ -41,14 +41,10 @@ their suites from ``packages/db``'s global test setup, which needs a migrated
 cannot reach one (MCPs board task 6bbfd171, measured 2026-09-26): the tag
 means the node runs ``corvis-fleet-testdb``, the loopback container MCPs
 ``scripts/testdb-setup.sh`` restarts empty and migrates before each run, so
-such a package lands only where its global setup can succeed. ``rust``
-because API ``services/covenant-radar-api`` builds the maturin crate
-``libs/cleargbm_rs`` from source in ``poetry sync``, and on 2026-09-26 no
-node carried cargo (MCPs board task 1e2da299): the tag means the node
-declares the version its cargo prints, which the runner's probe re-measures
-every tick. ``cxx`` because every MCPs TypeScript project's root ``npm ci``
-rebuilds ``hnswlib-node`` under node-gyp, and on 2026-09-27 most nodes had
-no compiler it could use (MCPs board task 3f19c136): the tag means the node
+such a package lands only where its global setup can succeed. ``cxx``
+because every MCPs TypeScript project's root ``npm ci`` rebuilds
+``hnswlib-node`` under node-gyp, and on 2026-09-27 most nodes had no
+compiler it could use (MCPs board task 3f19c136): the tag means the node
 declares the version of the C++ toolchain its probe finds. ``docker``
 because MCPs/execution-deploy runs the real make deploy and, on the
 operator's ruling of 2026-09-27, may only do so on a rootless daemon under a
@@ -148,6 +144,10 @@ class NodeTag(StrEnum):
     LINUX = "linux"
     GPU = "gpu"
     TESTDB = "testdb"
+    #: No node carries it: the rust capability left with MCPs board task
+    #: 25ebaa4b, since no repository the fleet checks builds a crate. The word
+    #: stays only while migration 1135's CHECK admits it (see above), and goes
+    #: with the migration that narrows the CHECK (MCPs board task a4ffb0c4).
     RUST = "rust"
     CXX = "cxx"
     DOCKER = "docker"
@@ -162,7 +162,6 @@ class NodeTag(StrEnum):
 #: The tag each declared toolchain carries. A table rather than a lookup by
 #: word, so the two vocabularies stay separate types.
 CAPABILITY_TAG: Final[dict[Capability, NodeTag]] = {
-    Capability.RUST: NodeTag.RUST,
     Capability.CXX: NodeTag.CXX,
     Capability.DOCKER: NodeTag.DOCKER,
     Capability.NETNS: NodeTag.NETNS,
@@ -192,8 +191,8 @@ def node_tags(node: NodeConfig) -> frozenset[NodeTag]:
 
     Returns:
         ``linux``, plus ``gpu`` when the node declares a CUDA device,
-        ``testdb`` when it declares the fleet test database, and ``rust``,
-        ``cxx``, ``docker`` or ``netns`` for each capability it
+        ``testdb`` when it declares the fleet test database, and ``cxx``,
+        ``docker`` or ``netns`` for each capability it
         declares a version of.
     """
     tags: set[NodeTag] = {NodeTag.LINUX}
@@ -248,7 +247,7 @@ def decode_node_tag(value: JSONValue, *, field: str) -> NodeTag:
     raise JSONTypeError(
         f"{field} must be one of {', '.join(NodeTag)}, got {value!r}; a tag names a fact "
         "the node contract carries (linux, a CUDA device nvidia-smi reports, the fleet test "
-        "database, a Rust or C++ toolchain, the execution suite's rootless Docker daemon, "
+        "database, a C++ toolchain, the execution suite's rootless Docker daemon, "
         "a rootlesskit namespace a check can nest its own in, "
         "or a tool, the hooks check's environment, Google "
         "Chrome or NixOS VM-test support its probe found), and one it does not carry "

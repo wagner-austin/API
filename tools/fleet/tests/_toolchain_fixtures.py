@@ -244,7 +244,6 @@ NIXOS_TEST_NO_INSTALL = (
 def node(
     host: str = "lavender",
     *,
-    rust: str | None = None,
     cxx: str | None = None,
     docker: str | None = None,
     netns: str | None = None,
@@ -253,7 +252,6 @@ def node(
 
     Args:
         host: SSH alias.
-        rust: The cargo version it declares, or None.
         cxx: The C++ toolchain version it declares, or None.
         docker: The rootless execdocker daemon version it declares, or None.
         netns: The rootlesskit version its nested-namespace probe reads, or None.
@@ -269,7 +267,6 @@ def node(
         gpu=None,
         enabled=True,
         test_database=False,
-        rust=rust,
         cxx=cxx,
         docker=docker,
         netns=netns,

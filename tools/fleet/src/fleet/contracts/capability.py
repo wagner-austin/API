@@ -4,18 +4,6 @@ WHY A NODE DECLARES THEM AT ALL. Some projects build native code during
 their install, and a node without the compiler fails there, after staging
 the whole tree and before any test runs:
 
-- ``rust`` (MCPs board task 1e2da299). API ``services/covenant-radar-api``
-  depends on the maturin crate ``libs/cleargbm_rs`` as a path dependency
-  without ``develop = true``, so ``poetry sync`` builds it through ``cargo``.
-  On 2026-09-26 no fleet node had cargo. The crate's OWN check needs more
-  than the compiler (MCPs board task b1089284): ``cargo fmt``, ``cargo
-  clippy`` and ``cargo llvm-cov``, and ``uv`` for the venv its Python half
-  runs in. diphtheria and serendipity carried the tag with a minimal rustup
-  profile and none of them, and libs/cleargbm_rs's first fleet check (job
-  c1f2611b on serendipity, 2026-10-11) died at "'cargo-fmt.exe' is not
-  installed". So the ``cargo`` line answers only when every one of
-  :data:`RUST_CHECK_SUBCOMMANDS` and :data:`RUST_CHECK_TOOLS` answers too,
-  and a node with the compiler alone carries no ``rust`` tag.
 - ``cxx`` (MCPs board task 3f19c136). Every MCPs TypeScript project installs
   with a root ``npm ci``, which rebuilds ``hnswlib-node`` under node-gyp, and
   node-gyp needs a C++ toolchain, ``g++``. Measured 2026-09-27, dispatch
@@ -45,6 +33,12 @@ A project that needs one requires the tag of the same name
 (:mod:`fleet.contracts.tags`), and a node carries it when its declaration
 names a version.
 
+``rust`` was one until MCPs board task 25ebaa4b (MCPs board task 1e2da299
+added it for API's maturin crate ``libs/cleargbm_rs``): the crate left with
+the 2026-12-08 ML archive, and on 2026-12-10 none of the ten repositories
+the fleet registry sources tracked a ``Cargo.toml``, a ``Cargo.lock`` or a
+``.rs`` file, so no node declares or probes a Rust toolchain.
+
 THE RUNNER CLAIMS WITH WHAT ITS PROBE FOUND, NOT WITH THE DECLARATION (MCPs
 board task 939ec5c7). The runner's toolchain probe asks every tick, and a
 toolchain that answers with a version gives the node its tag on that tick
@@ -73,29 +67,18 @@ from fleet.contracts.toolchain import ToolReport
 class Capability(StrEnum):
     """A toolchain a node declares by version. Each value is also its tag."""
 
-    RUST = "rust"
     CXX = "cxx"
     DOCKER = "docker"
     NETNS = "netns"
 
 
-#: The cargo subcommands the ``cargo`` line asks ``--version`` of before it
-#: answers: libs/cleargbm_rs's Makefile gate, ``rust-lint`` and ``rust-cov``.
-RUST_CHECK_SUBCOMMANDS: Final[tuple[str, ...]] = ("fmt", "clippy", "llvm-cov")
-
-#: The executables beside cargo the ``cargo`` line requires on the PATH:
-#: libs/cleargbm_rs's ``uv-venv-check`` creates its venv with ``uv``.
-RUST_CHECK_TOOLS: Final[tuple[str, ...]] = ("uv",)
-
-#: The probe line each capability is read from. ``cargo`` is the tool's own
-#: name because maturin builds with it; ``cxx`` is a synthetic line, since the
-#: toolchain node-gyp finds is answered by ``g++ -dumpfullversion``; so is
+#: The probe line each capability is read from. ``cxx`` is a synthetic line,
+#: since the toolchain node-gyp finds is answered by ``g++ -dumpfullversion``; so is
 #: ``docker``, whose answer is the rootless execdocker daemon's, not whatever
 #: ``docker`` on the runner's PATH would reach; and so is ``netns``, whose
 #: answer is ``rootlesskit --version``'s line, and only when the nested
 #: namespace :data:`NETNS_PROGRAM` asks for was made.
 PROBE_NAME: Final[dict[Capability, str]] = {
-    Capability.RUST: "cargo",
     Capability.CXX: "cxx",
     Capability.DOCKER: "docker",
     Capability.NETNS: "netns",
@@ -113,7 +96,6 @@ NETNS_PROGRAM: Final = (
 
 #: Where a declared version is read, for the decode refusal.
 _SOURCE: Final[dict[Capability, str]] = {
-    Capability.RUST: "cargo --version prints, e.g. '1.98.1'",
     Capability.CXX: "g++ -dumpfullversion prints, e.g. '13.3.0'",
     Capability.DOCKER: (
         "the execdocker user's rootless daemon reports as its ServerVersion, e.g. '29.8.1'"
@@ -124,8 +106,8 @@ _SOURCE: Final[dict[Capability, str]] = {
     ),
 }
 
-#: A declared version: two or three dotted numbers, the shapes cargo (1.98.1),
-#: g++ (13.3.0), docker (29.9.1) and rootlesskit (2.3.6) print.
+#: A declared version: two or three dotted numbers, the shapes g++ (13.3.0),
+#: docker (29.9.1) and rootlesskit (2.3.6) print.
 VERSION: Final = re.compile(r"[0-9]+(?:\.[0-9]+){1,2}")
 
 
@@ -138,14 +120,11 @@ def _version_in(capability: Capability, answer: str) -> str | None:
 
     Returns:
         The version, or None when the answer is not of the expected shape.
-        cargo's is its SECOND word, because the last is its build date;
         rootlesskit's is the third of exactly ``rootlesskit version <v>``;
         the ``cxx`` and ``docker`` lines carry the bare version.
     """
     words = answer.split()
-    if capability is Capability.RUST:
-        candidate = words[1] if len(words) >= 2 and words[0] == "cargo" else ""
-    elif capability is Capability.NETNS:
+    if capability is Capability.NETNS:
         candidate = words[2] if words[:2] == ["rootlesskit", "version"] and len(words) == 3 else ""
     else:
         candidate = answer.strip()

@@ -1,13 +1,14 @@
 """Toolchains a node declares by version and its probe re-measures every tick.
 
-MCPs board tasks 1e2da299 (``rust``) and 3f19c136 (``cxx``). The runner
-claims a toolchain's tag when its probe answers a version (MCPs board task
-939ec5c7) and compares the node's declaration with that answer every tick,
-so these cases pin the halves together: the contract that reads the
-declaration, the reader that pulls the version out of a probe line, what
-counts as detected, and the drift line a disagreement logs instead of the
-refusal it used to be. The answers are diphtheria's, measured the evenings
-rustup was installed and the ``cxx`` line was added.
+MCPs board task 3f19c136 (``cxx``) and its siblings. The runner claims a
+toolchain's tag when its probe answers a version (MCPs board task 939ec5c7)
+and compares the node's declaration with that answer every tick, so these
+cases pin the halves together: the contract that reads the declaration, the
+reader that pulls the version out of a probe line, what counts as detected,
+and the drift line a disagreement logs instead of the refusal it used to be.
+The answers are diphtheria's, measured the evening the ``cxx`` line was
+added; they still carry the ``cargo`` line the probe asked until the rust
+capability left (MCPs board task 25ebaa4b), which no reader takes now.
 """
 
 from __future__ import annotations
@@ -31,7 +32,6 @@ from fleet.contracts.toolchain import ToolReport
 from fleet.core import toolchain
 from tests._contract_fixtures import decode_like
 from tests._toolchain_fixtures import (
-    DIPHTHERIA_2026_09_23,
     DIPHTHERIA_2026_09_27,
     DIPHTHERIA_2026_09_27_CXX,
     UBUNTU_READY,
@@ -43,7 +43,6 @@ from tests._toolchain_fixtures import (
 #: a shim prints when it has no toolchain to run.
 SHIM_ERROR = "error: no default toolchain is configured"
 
-RUST = Capability.RUST
 CXX = Capability.CXX
 DOCKER = Capability.DOCKER
 NETNS = Capability.NETNS
@@ -73,13 +72,11 @@ def _answered(name: str, present: bool, version: str) -> tuple[ToolReport, ...]:
 class TestTheCapabilityTables:
     def test_each_capability_has_its_probe_line(self) -> None:
         assert [capability.value for capability in Capability] == [
-            "rust",
             "cxx",
             "docker",
             "netns",
         ]
         assert PROBE_NAME == {
-            RUST: "cargo",
             CXX: "cxx",
             DOCKER: "docker",
             NETNS: "netns",
@@ -95,12 +92,9 @@ class TestTheCapabilityTables:
 
 
 class TestMeasured:
-    def test_diphtheria_s_answers_read_as_their_versions(self) -> None:
-        """cargo's version is its SECOND word, its last being a build date;
-        the cxx line carries g++'s bare -dumpfullversion."""
-        reports = toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)
-        assert measured(RUST, reports) == "1.98.1"
-        assert measured(CXX, reports) == "13.3.0"
+    def test_diphtheria_s_answer_reads_as_its_version(self) -> None:
+        """The cxx line carries g++'s bare -dumpfullversion."""
+        assert measured(CXX, toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)) == "13.3.0"
 
     def test_the_docker_line_carries_the_rootless_daemon_s_bare_server_version(self) -> None:
         """MCPs board task 6c4516af: the probe prints only the ServerVersion,
@@ -123,50 +117,42 @@ class TestMeasured:
         assert not detected(NETNS, _answered("netns", True, answer))
 
     def test_an_absent_or_missing_line_measures_none(self) -> None:
-        older = toolchain.read_reports(DIPHTHERIA_2026_09_23)
-        assert measured(RUST, older) is None
         assert measured(CXX, toolchain.read_reports(DIPHTHERIA_2026_09_27)) is None
-        assert measured(RUST, _answered("cargo", False, "")) is None
         assert measured(CXX, _answered("cxx", False, "")) is None
 
     def test_an_answer_of_another_shape_comes_back_verbatim(self) -> None:
-        assert measured(RUST, _answered("cargo", True, SHIM_ERROR)) == SHIM_ERROR
-        assert measured(RUST, _answered("cargo", True, "cargo")) == "cargo"
-        assert measured(RUST, _answered("cargo", True, "cargo nightly")) == "cargo nightly"
         assert measured(CXX, _answered("cxx", True, SHIM_ERROR)) == SHIM_ERROR
+        assert measured(CXX, _answered("cxx", True, "13.3.0 (Ubuntu)")) == "13.3.0 (Ubuntu)"
 
 
 class TestDetected:
     def test_a_version_is_a_detected_toolchain(self) -> None:
-        reports = toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)
-        assert detected(RUST, reports)
-        assert detected(CXX, reports)
+        assert detected(CXX, toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX))
 
     def test_an_absent_line_or_a_shim_s_error_is_not(self) -> None:
-        assert not detected(RUST, toolchain.read_reports(DIPHTHERIA_2026_09_23))
+        assert not detected(CXX, toolchain.read_reports(DIPHTHERIA_2026_09_27))
         assert not detected(DOCKER, _answered("docker", False, ""))
-        assert not detected(RUST, _answered("cargo", True, SHIM_ERROR))
+        assert not detected(CXX, _answered("cxx", True, SHIM_ERROR))
 
 
 class TestVersionDrift:
     def test_a_matching_declaration_or_none_on_both_sides_is_no_drift(self) -> None:
         reports = toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)
-        assert version_drift(RUST, "1.98.1", reports) is None
         assert version_drift(CXX, "13.3.0", reports) is None
         assert version_drift(DOCKER, None, reports) is None
 
     def test_an_undeclared_toolchain_is_claimed_and_named(self) -> None:
         """Installing one makes the node eligible with no file edited."""
         reports = toolchain.read_reports(DIPHTHERIA_2026_09_27_CXX)
-        assert version_drift(RUST, None, reports) == (
-            "declares rust none but its probe reports cargo '1.98.1', so it claims with the "
-            "rust tag; set rust to '1.98.1' in its registry/machines file"
+        assert version_drift(CXX, None, reports) == (
+            "declares cxx none but its probe reports cxx '13.3.0', so it claims with the "
+            "cxx tag; set cxx to '13.3.0' in its registry/machines file"
         )
 
     def test_a_declared_toolchain_the_probe_does_not_find_is_claimed_without(self) -> None:
-        assert version_drift(RUST, "1.98.1", toolchain.read_reports(DIPHTHERIA_2026_09_23)) == (
-            "declares rust '1.98.1' but its probe reports no cargo, so it claims without the "
-            "rust tag; set rust to null in its registry/machines file"
+        assert version_drift(CXX, "13.3.0", toolchain.read_reports(DIPHTHERIA_2026_09_27)) == (
+            "declares cxx '13.3.0' but its probe reports no cxx, so it claims without the "
+            "cxx tag; set cxx to null in its registry/machines file"
         )
         assert version_drift(DOCKER, "29.8.1", _answered("docker", False, "")) == (
             "declares docker '29.8.1' but its probe reports no docker, so it claims without the "
@@ -181,38 +167,29 @@ class TestVersionDrift:
         )
 
     def test_an_unreadable_answer_is_quoted_and_claims_without(self) -> None:
-        assert version_drift(RUST, "1.98.1", _answered("cargo", True, SHIM_ERROR)) == (
-            f"declares rust '1.98.1' but its probe reports cargo {SHIM_ERROR!r}, so it claims "
-            "without the rust tag; set rust to null in its registry/machines file"
+        assert version_drift(CXX, "13.3.0", _answered("cxx", True, SHIM_ERROR)) == (
+            f"declares cxx '13.3.0' but its probe reports cxx {SHIM_ERROR!r}, so it claims "
+            "without the cxx tag; set cxx to null in its registry/machines file"
         )
 
 
 class TestDecodeCapability:
-    def test_null_and_versions_of_two_to_four_parts_decode(self) -> None:
-        assert decode_capability(RUST, None) is None
-        assert decode_capability(RUST, "1.98.1") == "1.98.1"
+    def test_null_and_versions_of_two_or_three_parts_decode(self) -> None:
+        assert decode_capability(CXX, None) is None
+        assert decode_capability(CXX, "13.3.0") == "13.3.0"
         assert decode_capability(CXX, "13.3") == "13.3"
 
-    @pytest.mark.parametrize(
-        "value", ["1", "cargo 1.98.1", "1.98.1-nightly", "1.2.3.4", 1.98, True]
-    )
-    def test_anything_else_is_refused_naming_where_the_version_comes_from(
+    @pytest.mark.parametrize("value", ["1", "g++ 13.3.0", "13.3.0-ubuntu", "1.2.3.4", 13.3, True])
+    def test_anything_else_is_refused_naming_the_compiler_it_reads(
         self, value: str | float | bool
     ) -> None:
         with pytest.raises(
             JSONTypeError,
-            match=rf"^rust must be null or the version cargo --version prints, e\.g\. '1\.98\.1', "
-            rf"got {re.escape(repr(value))}; it is compared with the node's probe every tick$",
-        ):
-            decode_capability(RUST, value)
-
-    def test_the_cxx_refusal_names_the_compiler_it_reads(self) -> None:
-        with pytest.raises(
-            JSONTypeError,
             match=r"^cxx must be null or the version g\+\+ -dumpfullversion prints, "
-            r"e\.g\. '13\.3\.0', got 'msvc'",
+            rf"e\.g\. '13\.3\.0', got {re.escape(repr(value))}; it is compared with the node's "
+            r"probe every tick$",
         ):
-            decode_capability(CXX, "msvc")
+            decode_capability(CXX, value)
 
     def test_the_netns_refusal_names_the_nested_namespace_it_reads(self) -> None:
         with pytest.raises(
@@ -234,24 +211,26 @@ class TestDecodeCapability:
 
 class TestTheNodeContractCarriesBoth:
     def test_declared_toolchains_survive_encoding_and_read_back_by_capability(self) -> None:
-        declared = node(
-            "diphtheria",
-            rust="1.98.1",
-            cxx="13.3.0",
-            docker="29.8.1",
-            netns="2.3.6",
-        )
+        declared = node("diphtheria", cxx="13.3.0", docker="29.8.1", netns="2.3.6")
         assert decode_like(encode_node_config(declared), declared) == declared
-        assert declared_capability(declared, RUST) == "1.98.1"
         assert declared_capability(declared, CXX) == "13.3.0"
         assert declared_capability(declared, DOCKER) == "29.8.1"
         assert declared_capability(declared, NETNS) == "2.3.6"
         assert encode_node_config(node())["cxx"] is None
         assert encode_node_config(node())["docker"] is None
         assert "stack" not in encode_node_config(node())
+        assert "rust" not in encode_node_config(node())
         assert encode_node_config(node())["netns"] is None
 
-    @pytest.mark.parametrize("key", ["rust", "cxx", "docker", "netns"])
+    def test_a_retired_rust_key_left_in_a_file_is_read_past(self) -> None:
+        """MCPs board task 25ebaa4b: a node file a reimage wrote before
+        fleet-tools stopped writing ``rust`` still decodes, the key unread."""
+        declared = node("diphtheria", cxx="13.3.0")
+        assert decode_like({**encode_node_config(declared), "rust": "1.98.1"}, declared) == (
+            declared
+        )
+
+    @pytest.mark.parametrize("key", ["cxx", "docker", "netns"])
     def test_an_absent_key_is_refused(self, key: str) -> None:
         encoded = encode_node_config(node())
         del encoded[key]
@@ -272,11 +251,11 @@ class TestTheReadinessGate:
 
     def test_a_node_whose_declarations_match_is_ready_and_says_both(self) -> None:
         reports = toolchain.read_reports(carrying_python314(DIPHTHERIA_2026_09_27_CXX))
-        declared = node("diphtheria", rust="1.98.1", cxx="13.3.0")
+        declared = node("diphtheria", cxx="13.3.0")
         assert toolchain.readiness_gap("diphtheria", declared, reports) is None
         assert toolchain.ready_summary(reports) == (
             "python 3.14.10; node v24.21.0; poetry, git, make, tar present; "
-            "cargo 1.98.1; cxx 13.3.0; ffmpeg absent; hooks absent; chrome absent; "
+            "cxx 13.3.0; ffmpeg absent; hooks absent; chrome absent; "
             "pdftotext absent; nixos-test absent"
         )
 
@@ -290,10 +269,7 @@ class TestTheReadinessGate:
         """It used to refuse the node for every job (MCPs board task 939ec5c7)."""
         reports = toolchain.read_reports(carrying_python314(DIPHTHERIA_2026_09_27_CXX))
         assert (
-            toolchain.readiness_gap(
-                "diphtheria", node("diphtheria", rust="1.97.0", cxx="13.3.0"), reports
-            )
-            is None
+            toolchain.readiness_gap("diphtheria", node("diphtheria", cxx="13.2.0"), reports) is None
         )
         assert (
             toolchain.readiness_gap(

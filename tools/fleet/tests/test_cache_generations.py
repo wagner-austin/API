@@ -49,7 +49,6 @@ def _node(docker: str | None) -> NodeConfig:
         gpu=None,
         enabled=True,
         test_database=True,
-        rust=None,
         cxx=None,
         docker=docker,
         netns=None,

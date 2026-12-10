@@ -13,6 +13,7 @@ from platform_core.json_utils import JSONTypeError
 from fleet.contracts.budget import NodeBudget
 from fleet.contracts.node import NodeConfig, NodeGpu
 from fleet.contracts.tags import (
+    CAPABILITY_TAG,
     TOOL_TAG,
     NodeTag,
     decode_node_tag,
@@ -37,17 +38,15 @@ def _node(
     *,
     gpu: NodeGpu | None = None,
     test_database: bool = False,
-    rust: str | None = None,
     cxx: str | None = None,
     docker: str | None = None,
     netns: str | None = None,
 ) -> NodeConfig:
-    """Build a node declaration with the six fields tags derive from.
+    """Build a node declaration with the five fields tags derive from.
 
     Args:
         gpu: Its CUDA device, or None for a CPU-only node.
         test_database: Whether it runs the fleet test database.
-        rust: The cargo version it declares, or None.
         cxx: The C++ toolchain version it declares, or None.
         docker: The rootless execdocker daemon version it declares, or None.
         netns: The rootlesskit version its nested-namespace probe reads, or None.
@@ -63,7 +62,6 @@ def _node(
         gpu=gpu,
         enabled=True,
         test_database=test_database,
-        rust=rust,
         cxx=cxx,
         docker=docker,
         netns=netns,
@@ -92,20 +90,20 @@ class TestNodeTags:
             frozenset({NodeTag.LINUX, NodeTag.GPU, NodeTag.TESTDB})
         )
 
-    def test_a_node_declaring_a_rust_toolchain_carries_rust(self) -> None:
-        """diphtheria's shape once rustup was installed (MCPs board task 1e2da299)."""
-        assert node_tags(_node(test_database=True, rust="1.98.1")) == (
-            frozenset({NodeTag.LINUX, NodeTag.TESTDB, NodeTag.RUST})
-        )
-        assert NodeTag.RUST not in node_tags(_node())
-
     def test_a_node_declaring_a_cxx_toolchain_carries_cxx(self) -> None:
         """diphtheria's g++ 13.3.0, the one node node-gyp could build on
         (MCPs board task 3f19c136); a node declaring none carries no cxx."""
-        assert node_tags(_node(rust="1.98.1", cxx="13.3.0")) == (
-            frozenset({NodeTag.LINUX, NodeTag.RUST, NodeTag.CXX})
-        )
+        assert node_tags(_node(cxx="13.3.0")) == frozenset({NodeTag.LINUX, NodeTag.CXX})
         assert NodeTag.CXX not in node_tags(_node())
+
+    def test_no_declaration_carries_rust(self) -> None:
+        """MCPs board task 25ebaa4b: the word stays for the queue's CHECK, and
+        no capability derives it, so a node declaring everything lacks it."""
+        loaded = _node(
+            gpu=RTX_3070_TI, test_database=True, cxx="13.3.0", docker="29.8.1", netns="2.3.6"
+        )
+        assert NodeTag.RUST not in node_tags(loaded)
+        assert NodeTag.RUST not in CAPABILITY_TAG.values()
 
     def test_a_node_declaring_the_rootless_exec_daemon_carries_docker(self) -> None:
         """diphtheria once provisioned with execdocker's rootless daemon (MCPs
@@ -168,7 +166,6 @@ class TestNodeTags:
         loaded = _node(
             gpu=RTX_3070_TI,
             test_database=True,
-            rust="1.98.1",
             cxx="13.3.0",
             docker="29.8.1",
         )
@@ -271,12 +268,6 @@ class TestMissingTags:
         assert missing_tags(plain, (NodeTag.TESTDB,)) == (NodeTag.TESTDB,)
         assert missing_tags(with_database, (NodeTag.TESTDB,)) == ()
 
-    def test_a_crate_build_is_missing_rust_on_a_node_without_cargo(self) -> None:
-        with_cargo = node_tags(_node(rust="1.98.1"))
-        plain = node_tags(_node())
-        assert missing_tags(plain, (NodeTag.RUST,)) == (NodeTag.RUST,)
-        assert missing_tags(with_cargo, (NodeTag.RUST,)) == ()
-
     def test_an_audio_suite_is_missing_ffmpeg_until_the_probe_finds_it(self) -> None:
         """TankpitBot-execution's requirement against a node before and after
         its probe found ffmpeg (MCPs board task 939ec5c7)."""
@@ -298,7 +289,7 @@ class TestDecodeNodeTag:
         with pytest.raises(
             JSONTypeError,
             match=r"^t must be one of linux, gpu, testdb, rust, cxx, docker, ffmpeg, "
-            r"hooks, chrome, pdftotext, nixos-test, netns, got 'podman'; .* a Rust or C\+\+ "
+            r"hooks, chrome, pdftotext, nixos-test, netns, got 'podman'; .* a C\+\+ "
             r"toolchain, the execution suite's rootless Docker daemon, "
             r"a rootlesskit namespace a check can nest its own in, "
             r"or a tool, the hooks check's environment, Google Chrome or NixOS VM-test support "

@@ -68,7 +68,6 @@ def _workspace_document() -> JSONObject:
             "driver_version": "591.86",
         },
         "test_database": False,
-        "rust": None,
         "cxx": None,
         "docker": None,
         "netns": None,

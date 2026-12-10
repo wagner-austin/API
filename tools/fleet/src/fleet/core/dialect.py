@@ -102,12 +102,11 @@ SH_INVOCATION = ("/bin/sh",)
 #: staged, and stage roots and run ids carry none by construction.
 WRITE_COMMAND = "mkdir -p \"$(dirname '{path}')\" && cat > '{path}'"
 
-#: The first lines of every script: fail fast, and find the user's tools.
-#: ``~/.cargo/bin`` is where rustup puts cargo at user scope, and it is added
-#: for the same reason as ``~/.local/bin``: the probe that measures a node's
-#: ``rust`` declaration and the build that compiles a crate must find the
-#: one cargo the operator installed (MCPs board task 1e2da299).
-PROLOGUE = 'set -eu\nPATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"\nexport PATH\n'
+#: The first lines of every script: fail fast, and find the user's tools in
+#: ``~/.local/bin``, where pipx and Poetry's installer put them. rustup's
+#: ``~/.cargo/bin`` left with the fleet's rust capability (MCPs board task
+#: 25ebaa4b).
+PROLOGUE = 'set -eu\nPATH="$HOME/.local/bin:$PATH"\nexport PATH\n'
 
 #: The capacity probe, verbatim. Nothing is substituted into it. It prints
 #: ``key=value`` lines, one per field.

@@ -68,7 +68,7 @@ def test_every_script_begins_with_the_fail_fast_prologue_and_the_user_path() -> 
         dialect.OBSERVE_SESSIONS_SCRIPT,
     ]
     assert PROLOGUE.startswith("set -eu\n")
-    assert 'PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"' in PROLOGUE
+    assert 'PATH="$HOME/.local/bin:$PATH"' in PROLOGUE
     for script in scripts:
         assert script.startswith(PROLOGUE)
 
@@ -332,7 +332,8 @@ class TestTransportShape:
         assert "report python python3\n" in body
         # go left with the fleet's one Go module (MCPs board task e4187d58).
         assert "report go " not in body
-        # cargo is asked with the Rust check's toolchain (test_dialect_linux_rust).
+        # cargo left with the fleet's rust capability (MCPs board task 25ebaa4b).
+        assert "cargo" not in body
         asked = ("poetry", "git", "make", "node", "ffmpeg", "tar", "apt-get", "pipx")
         for tool in asked:
             assert f"report {tool} {tool}\n" in body
@@ -390,7 +391,6 @@ class TestForRealUnderSh:
             "node",
             "ffmpeg",
             "tar",
-            "cargo",
             "cxx",
             "docker",
             "gpu",

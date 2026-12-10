@@ -628,8 +628,8 @@ collect pass retires the run.
 
 **A node claims only what its tags admit.** The claim sends the node's
 derived tags (`fleet.contracts.tags.node_tags`: its platform, plus `gpu` for
-a CUDA device, `testdb` for a node whose `test_database` is true, and `rust`
-or `cxx` for each toolchain the node declares a version of) and the
+a CUDA device, `testdb` for a node whose `test_database` is true, and `cxx`,
+`docker` or `netns` for each toolchain the node declares a version of) and the
 queue's `required_tags <@ tags` containment returns
 only jobs the node satisfies. A job's `required_tags` should be the
 project's from its registry file, but what a job NEEDS is its project's
@@ -730,27 +730,17 @@ the sudo the isolated build uses, and holds docker.io, because Ubuntu's
 unattended upgrades would otherwise move it away from the declaration. Its
 `docker` was `29.1.3`, the ServerVersion that daemon reported as rootless.
 
-**`rust` is declared as a version and re-measured every tick** (MCPs board
-task 1e2da299). `services/covenant-radar-api` builds the maturin crate
-`libs/cleargbm_rs` from source in `poetry sync`, and on 2026-09-26 no node
-had cargo, so the project requires `rust`. A node's `rust` is the version
-`cargo --version` printed there (`1.98.1` on diphtheria, installed by rustup
-at user scope, reversible by removing `~/.rustup` and `~/.cargo`), or null.
-The toolchain probe asks cargo on every runner tick, and the runner claims the
-`rust` tag exactly when cargo answers a version, whatever the declaration says
-(see *Tags are detected every tick* below), so the tag cannot outlive the
-toolchain. The Linux dialect puts `~/.cargo/bin` on every script's PATH beside
-`~/.local/bin`, so the probe and the build find the same cargo.
+**`rust` was declared and probed the same way until MCPs board task
+25ebaa4b.** MCPs board task 1e2da299 added it for the maturin crate
+`libs/cleargbm_rs`, which `services/covenant-radar-api` and `libs/covenant_ml`
+built from source. Those left with the 2026-12-08 ML archive, and on
+2026-12-10 none of the ten repositories the registry sources tracked a Cargo
+file or a `.rs` file. So no node declares `rust`, the probe asks no cargo,
+the dialect's PATH dropped `~/.cargo/bin`, and the Rust pins left
+`rendered/toolchain-pins.json`. The word stays in `NodeTag` only while the
+queue's CHECK admits it (MCPs board task a4ffb0c4).
 
-`libs/covenant_ml` builds the same crate and requires `rust` alone. From
-2026-10-03 (board task eaf80425) it also required `windows`, because its
-`benchmarking/power.py` tests called the Win32 power-throttling boundary
-through `ctypes.WinDLL`. Once serendipity was reimaged to Linux on 2026-10-20,
-no runner carried `windows`, so no node would take the check. The module was
-removed for MCPs board task 2e880b79, under the operator's 2026-10-20 ruling
-that Windows code is converted to Linux.
-
-**`cxx` is the same contract for node-gyp's C++ toolchain** (MCPs board task
+**`cxx` is declared as a version for node-gyp's C++ toolchain** (MCPs board task
 3f19c136). Every MCPs TypeScript project installs with a root `npm ci`, which
 rebuilds `hnswlib-node` under node-gyp, so every project in the registry
 whose install runs a plain `npm ci` requires `cxx` (`MCPs/execution`, which
@@ -763,7 +753,7 @@ for diphtheria instead of failing in `npm ci` on a Windows node.
 board task 939ec5c7). A runner claims with what its node's toolchain probe
 answers this tick (`fleet.contracts.detection`): its platform, `gpu` when
 nvidia-smi lists a device, `testdb` when the `corvis-fleet-testdb` container
-exists, `rust`, `cxx`, `docker` and `stack` when each answers a version, and
+exists, `cxx`, `docker` and `netns` when each answers a version, and
 `ffmpeg` when the executable is found, and `hooks` when the build account's
 system interpreter imports every pinned tool of the check in one `-c` (MCPs
 board task ec895824), answering that interpreter's version. `hooks` routes

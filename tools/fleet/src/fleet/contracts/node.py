@@ -116,29 +116,25 @@ class NodeConfig(TypedDict):
             to one fails its global setup; a default of false would hide a provisioned node
             from those packages and a default of true would send them to
             nodes with no database, so the workspace says which.
-        rust: The version ``cargo --version`` printed on this node, e.g.
-            ``1.98.1``, or None for a node with no Rust toolchain. Non-null
-            gives the node the ``rust`` tag a crate-building project
-            requires, and the runner's probe re-measures it every tick
-            (:mod:`fleet.contracts.capability`, MCPs board task 1e2da299).
-            REQUIRED like ``gpu``, null spelled out, for the same reason.
         cxx: The version of the C++ toolchain node-gyp would build with,
             as the probe reads it (``g++ -dumpfullversion``), or None. Gives
             the ``cxx`` tag every project whose ``npm ci`` rebuilds a native
-            module requires; required and re-measured like ``rust`` (MCPs
-            board task 3f19c136).
+            module requires, and the runner's probe re-measures it every
+            tick (:mod:`fleet.contracts.capability`, MCPs board task
+            3f19c136). REQUIRED like ``gpu``, null spelled out, for the same
+            reason.
         docker: The ServerVersion the execdocker user's ROOTLESS daemon
             reports, read only when that daemon also says it is rootless, or
             None. Gives the ``docker`` tag the MCPs deploy suite requires,
             so it runs on a daemon that cannot reach the stack's; required
-            and re-measured like ``rust`` (MCPs board task 6c4516af).
+            and re-measured like ``cxx`` (MCPs board task 6c4516af).
         netns: The version ``rootlesskit --version`` printed inside a
             check's unit, read only when that unit made a rootlesskit
             slirp4netns namespace with a network namespace nested inside it
             (:data:`fleet.contracts.capability.NETNS_PROGRAM`), or None.
             Gives the ``netns`` tag the browser suites that run in a
             namespace of their own require; required and re-measured like
-            ``rust`` (MCPs board task 61983278).
+            ``cxx`` (MCPs board task 61983278).
         budget: What share of this machine a dispatch may take.
         models: How the node serves catalog models
             (:mod:`fleet.contracts.model_host`, MCPs board task b9235198),
@@ -154,7 +150,6 @@ class NodeConfig(TypedDict):
     gpu: NodeGpu | None
     enabled: bool
     test_database: bool
-    rust: str | None
     cxx: str | None
     docker: str | None
     netns: str | None
@@ -349,7 +344,6 @@ def encode_node_config(node: NodeConfig) -> JSONObject:
         "ram_gb": node["ram_gb"],
         "gpu": None if gpu is None else encode_node_gpu(gpu),
         "test_database": node["test_database"],
-        "rust": node["rust"],
         "cxx": node["cxx"],
         "docker": node["docker"],
         "netns": node["netns"],
@@ -422,7 +416,6 @@ def decode_node_config(value: JSONValue, *, host: str, enabled: bool) -> NodeCon
         gpu=None if gpu_value is None else decode_node_gpu(gpu_value),
         enabled=enabled,
         test_database=require_bool(value, "test_database"),
-        rust=decode_capability(Capability.RUST, value["rust"]),
         cxx=decode_capability(Capability.CXX, value["cxx"]),
         docker=decode_capability(Capability.DOCKER, value["docker"]),
         netns=decode_capability(Capability.NETNS, value["netns"]),
@@ -444,8 +437,6 @@ def declared_capability(node: NodeConfig, capability: Capability) -> str | None:
     Returns:
         The declared version, or None.
     """
-    if capability is Capability.RUST:
-        return node["rust"]
     if capability is Capability.CXX:
         return node["cxx"]
     if capability is Capability.DOCKER:

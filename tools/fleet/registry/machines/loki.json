@@ -40,7 +40,6 @@
       "pinned_checks_only": false
     },
     "test_database": true,
-    "rust": null,
     "cxx": "15.3.0",
     "docker": "29.9.1",
     "netns": "2.3.6",

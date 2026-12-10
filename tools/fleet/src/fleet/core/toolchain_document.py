@@ -10,16 +10,11 @@ contract by ``tests/test_toolchain_document.py``, as the hooks check pins
 are (:mod:`fleet.core.hooks_check_document`): ``make render-documents``
 rewrites both after a pin moves.
 
-The Rust toolchain a linux fleet worker is given
-(:mod:`fleet.contracts.rust_toolchain`, MCPs board task 91bb5cda) is
-rendered here beside it, for MCPs ``scripts/host/lib/rust-toolchain.sh``,
-which every worker's provision runs.
-
 THE SHAPE: one object per tool, keyed by the tool's own name, so a reader
-asks ``.poetry.version`` or ``.["cargo-llvm-cov"].version`` and a later pin
-is a new key, not a new document. ``rust`` carries the rustup components
-beside its version, and ``rustup`` the one target its installer is fetched
-for and that installer's SHA-256.
+asks ``.poetry.version`` and a later pin is a new key, not a new document.
+The Rust toolchain's keys (``rust``, ``rustup``, ``cargo-llvm-cov`` and
+``uv``) left with the fleet's rust capability (MCPs board task 25ebaa4b),
+after MCPs' provision and NixOS roster stopped reading them.
 
 Each interpreter of :data:`fleet.contracts.toolchain.REQUIRED_PYTHONS` is a
 key of its own too, its executable's name holding the ``minor`` a node's
@@ -34,15 +29,6 @@ from typing import Final
 
 from platform_core.json_utils import dump_json_str
 
-from fleet.contracts.rust_toolchain import (
-    PINNED_CARGO_LLVM_COV,
-    PINNED_RUST,
-    PINNED_RUSTUP,
-    PINNED_UV,
-    RUST_COMPONENTS,
-    RUSTUP_INIT_SHA256,
-    RUSTUP_TARGET,
-)
 from fleet.contracts.toolchain import PINNED_POETRY, REQUIRED_PYTHONS
 
 #: The committed copy's file name under ``rendered/``.
@@ -57,14 +43,6 @@ def render_toolchain_document() -> str:
     """
     document = {
         "poetry": {"version": PINNED_POETRY},
-        "rust": {"version": PINNED_RUST, "components": list(RUST_COMPONENTS)},
-        "rustup": {
-            "version": PINNED_RUSTUP,
-            "target": RUSTUP_TARGET,
-            "sha256": RUSTUP_INIT_SHA256,
-        },
-        "cargo-llvm-cov": {"version": PINNED_CARGO_LLVM_COV},
-        "uv": {"version": PINNED_UV},
         **{required["name"]: {"minor": required["minor"]} for required in REQUIRED_PYTHONS},
     }
     return dump_json_str(document, indent=2) + "\n"

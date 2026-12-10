@@ -19,7 +19,9 @@ from fleet.core import toolchain
 from tests._toolchain_fixtures import node
 
 #: diphtheria's capability lines, 2026-10-02, verbatim but for the ``stack``
-#: line the probe no longer prints (MCPs board task c95335d2).
+#: line the probe no longer prints (MCPs board task c95335d2). Its ``cargo``
+#: line is kept and read past: no capability reads it since MCPs board task
+#: 25ebaa4b, so it gives diphtheria no ``rust`` tag.
 DIPHTHERIA_2026_10_02 = (
     "ffmpeg=yes=ffmpeg version 6.1.1-3ubuntu5\n"
     "cargo=yes=cargo 1.98.1 (797e8a9bc 2026-08-05)\n"
@@ -49,7 +51,7 @@ def _diphtheria() -> NodeConfig:
     Returns:
         The node.
     """
-    declared = node("diphtheria", rust="1.98.1", cxx="13.3.0", docker="29.8.1")
+    declared = node("diphtheria", cxx="13.3.0", docker="29.8.1")
     declared["gpu"] = A2000
     declared["test_database"] = True
     return declared

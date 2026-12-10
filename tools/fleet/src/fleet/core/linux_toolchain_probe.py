@@ -9,11 +9,7 @@ probe's body without the dialect's prologue, which
 
 from __future__ import annotations
 
-from fleet.contracts.capability import (
-    NETNS_PROGRAM,
-    RUST_CHECK_SUBCOMMANDS,
-    RUST_CHECK_TOOLS,
-)
+from fleet.contracts.capability import NETNS_PROGRAM
 from fleet.contracts.check_unit import CHECK_UNIT
 from fleet.contracts.detection import GPU_CDI_DEVICE, TESTDB_CONTAINER
 from fleet.contracts.tagged_tools import (
@@ -132,12 +128,6 @@ from fleet.contracts.tagged_tools import (
 #: colossus, diphtheria, lacrymal, lavender, lenovold, loki, pendragon,
 #: sedona and serendipity answer ``rootlesskit version 2.3.6``; demure and
 #: emerald, with no rootlesskit, answer ``netns=no=``.
-#:
-#: THE ``cargo`` LINE answers cargo's version only when the Rust check's
-#: whole toolchain answers too (MCPs board task b1089284,
-#: :data:`fleet.contracts.capability.RUST_CHECK_SUBCOMMANDS` and
-#: ``RUST_CHECK_TOOLS``), one ``if`` condition for the ``set -e`` reason
-#: above, so a node with the compiler alone carries no ``rust`` tag.
 TOOLCHAIN_PROBE_BODY = (
     "report() {\n"
     '  if command -v "$2" > /dev/null 2>&1; then\n'
@@ -154,17 +144,6 @@ TOOLCHAIN_PROBE_BODY = (
     "report node node\n"
     "report ffmpeg ffmpeg\n"
     "report tar tar\n"
-    "if command -v cargo > /dev/null 2>&1"
-    + "".join(
-        f" && cargo {subcommand} --version > /dev/null 2>&1"
-        for subcommand in RUST_CHECK_SUBCOMMANDS
-    )
-    + "".join(f" && command -v {tool} > /dev/null 2>&1" for tool in RUST_CHECK_TOOLS)
-    + "; then\n"
-    "  printf 'cargo=yes=%s\\n' \"$(cargo --version 2>&1 | head -n 1 | tr -d '\\r')\"\n"
-    "else\n"
-    "  printf 'cargo=no=\\n'\n"
-    "fi\n"
     "if command -v g++ > /dev/null 2>&1; then\n"
     "  printf 'cxx=yes=%s\\n' \"$(g++ -dumpfullversion)\"\n"
     "else\n"

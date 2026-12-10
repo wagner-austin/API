@@ -60,7 +60,6 @@ def _node() -> NodeConfig:
         gpu=None,
         enabled=True,
         test_database=False,
-        rust=None,
         cxx=None,
         docker=None,
         netns=None,

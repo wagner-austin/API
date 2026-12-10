@@ -40,7 +40,6 @@
       "pinned_checks_only": false
     },
     "test_database": false,
-    "rust": null,
     "cxx": null,
     "docker": null,
     "netns": null,

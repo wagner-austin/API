@@ -88,7 +88,6 @@ def node(
         gpu=gpu,
         enabled=True,
         test_database=False,
-        rust=None,
         cxx=None,
         docker=None,
         netns=None,

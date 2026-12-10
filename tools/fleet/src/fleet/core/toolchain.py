@@ -49,7 +49,7 @@ def read_reports(output: str) -> tuple[ToolReport, ...]:
     Returns:
         One report per line naming a required tool, a tagged tool
         (``ffmpeg``), a package manager, a toolchain's probe line
-        (``cargo``, ``cxx``, ``docker``, ``stack``, ``netns``), the CUDA device or test
+        (``cxx``, ``docker``, ``netns``), the CUDA device or test
         database line (``gpu``, ``testdb``, :mod:`fleet.contracts.detection`),
         in the order the node emitted them. Empty when no line did.
     """
@@ -254,8 +254,8 @@ def ready_summary(reports: tuple[ToolReport, ...]) -> str:
         ``<python> <number>; node <number>; <tool>, <tool> present``, each
         of :data:`REQUIRED_PYTHONS` by its name, then the other required
         tools in the contract's order, e.g. ``python 3.11.18; python3.14
-        3.14.10; node v24.22.1; poetry, git, make, tar present``, followed by ``; cargo
-        <answer>`` and ``; cxx <answer>`` for each declared toolchain the
+        3.14.10; node v24.22.1; poetry, git, make, tar present``, followed by
+        ``; cxx <answer>`` for each declared toolchain the
         probe found, so a node that has one and declares none is visible on
         every tick, and ``; ffmpeg present`` or ``; ffmpeg absent`` for each
         tagged tool, so the tag a runner claims with is visible beside it.

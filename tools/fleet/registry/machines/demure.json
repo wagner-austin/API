@@ -67,7 +67,6 @@
       "pinned_checks_only": false
     },
     "test_database": false,
-    "rust": null,
     "cxx": "15.3.0",
     "docker": null,
     "netns": null,
