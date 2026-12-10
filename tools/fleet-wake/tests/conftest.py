@@ -174,6 +174,7 @@ def write_fleet_workspace(tmp_path: pathlib.Path, *, project: str) -> pathlib.Pa
             host_target=None,
             reads_host=False,
             probe_target=None,
+            docker_stages=(),
         )
     )
     # Laid out as fleet's registry is (fleet.core.workspace_files, MCPs board
