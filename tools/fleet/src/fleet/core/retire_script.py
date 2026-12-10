@@ -41,7 +41,13 @@ from typing_extensions import TypedDict
 from fleet.core import names
 from fleet.core.check_results import retained_results_path, sh_retire_lines
 from fleet.core.dialect import PROLOGUE
-from fleet.core.linux_isolated_build import EXEC_HOME_LINE, exec_root
+from fleet.core.lane_containers import sh_remove_run_containers_lines
+from fleet.core.linux_isolated_build import (
+    EXEC_HOME_LINE,
+    EXEC_SESSION,
+    EXEC_UID_LINE,
+    exec_root,
+)
 
 #: The answer's word when a process uses the run's directory: then
 #: ``in-use <link> <target>``, the ``/proc`` link and the path it names.
@@ -120,7 +126,9 @@ def retire_script(
         isolated: Whether the node runs docker projects' builds as
             execdocker; the run's copy in that user's home then goes too, as
             root, which such a build removes itself only when it runs to its
-            end (:mod:`fleet.core.linux_isolated_build`).
+            end (:mod:`fleet.core.linux_isolated_build`), and first every
+            container on that user's daemon mounting the copy, which no
+            ending of the build's unit stops (:mod:`fleet.core.lane_containers`).
 
     Returns:
         The script's text, which first keeps the run whole when a process
@@ -167,7 +175,13 @@ def retire_script(
     ]
     if isolated:
         copy = exec_root(run_id)
-        lines += [EXEC_HOME_LINE, f'sudo -n rm -rf "{copy}" "{names.staging_directory(copy)}"']
+        staging = names.staging_directory(copy)
+        lines += [
+            EXEC_UID_LINE,
+            EXEC_HOME_LINE,
+            *sh_remove_run_containers_lines((copy, staging), docker=f"{EXEC_SESSION} docker"),
+            f'sudo -n rm -rf "{copy}" "{staging}"',
+        ]
     lines.append(f'echo "{FREED_WORD} $freed"')
     return PROLOGUE + "".join(f"{line}\n" for line in lines)
 

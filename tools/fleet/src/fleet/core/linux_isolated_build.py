@@ -49,10 +49,10 @@ an image removed in that gap fails a check with every test green. A check
 waits only while a prune runs, since Linux flock lets a new shared holder in
 while an exclusive one waits.
 
-What this does not stop: containers the suite leaves running belong to
-execdocker's daemon, not to the build's unit, so stopping the unit does not
-stop them. A suite that starts containers removes them itself, as the deploy
-suite's ``compose down -v`` does.
+Containers the suite leaves running belong to execdocker's daemon, not to
+the build's unit, so stopping the unit does not stop them. The run's retire
+removes each one that mounts the run's copy (:mod:`fleet.core.lane_containers`,
+MCPs board task 5418dfd3), whatever ended the run.
 """
 
 from __future__ import annotations
@@ -101,6 +101,19 @@ EXEC_USER = "execdocker"
 
 #: The sh line that sets ``$exec_home`` to that user's home.
 EXEC_HOME_LINE = f'exec_home="$(getent passwd {EXEC_USER} | cut -d : -f 6)"'
+
+#: The sh line that sets ``$exec_uid`` to that user's id.
+EXEC_UID_LINE = f'exec_uid="$(id -u {EXEC_USER})"'
+
+#: The command prefix that runs one program as that user, over ``$exec_home``
+#: and ``$exec_uid``: a cleared environment carrying its home, the system's
+#: tools and its rootless daemon's socket, nothing of the caller's.
+EXEC_SESSION = (
+    f"sudo -n -u {EXEC_USER} env -i "
+    f'HOME="$exec_home" USER={EXEC_USER} LOGNAME={EXEC_USER} PATH={EXEC_PATH} '
+    'XDG_RUNTIME_DIR="/run/user/$exec_uid" '
+    'DOCKER_HOST="unix:///run/user/$exec_uid/docker.sock"'
+)
 
 #: Where that user's copies of the staged trees live, over ``$exec_home``.
 EXEC_STAGE = "$exec_home/fleet/stage"
@@ -196,7 +209,7 @@ def isolated_build_lines(
     result = f"{target}/{names.RESULT_NAME}"
     run = target.rstrip("/").rsplit("/", 1)[-1]
     lines = [
-        f'exec_uid="$(id -u {EXEC_USER})"',
+        EXEC_UID_LINE,
         EXEC_HOME_LINE,
         f'exec_root="{exec_root(run)}"',
         f'exec_registry="{names.registry_directory(exec_root(run))}"',
@@ -213,11 +226,8 @@ def isolated_build_lines(
         ),
         f'sudo -n chown -R {EXEC_USER}:{EXEC_USER} "$exec_root" "$exec_registry" "$exec_cache"',
         "as_exec() {",
-        f"  sudo -n -u {EXEC_USER} env -i "
-        f'HOME="$exec_home" USER={EXEC_USER} LOGNAME={EXEC_USER} PATH={EXEC_PATH} '
+        f"  {EXEC_SESSION} "
         f"{EXEC_LIBRARY_PATH} "
-        'XDG_RUNTIME_DIR="/run/user/$exec_uid" '
-        'DOCKER_HOST="unix:///run/user/$exec_uid/docker.sock" '
         'npm_config_cache="$tool_cache/npm" '
         f'POETRY_CACHE_DIR="$tool_cache/{POETRY_CACHE_DIRECTORY}" '
         f"{POETRY_IN_PROJECT[0]}='{POETRY_IN_PROJECT[1]}' "
@@ -292,7 +302,9 @@ __all__ = [
     "EXEC_LANE_CGROUP",
     "EXEC_LANE_LOCK",
     "EXEC_LIBRARY_PATH",
+    "EXEC_SESSION",
     "EXEC_STAGE",
+    "EXEC_UID_LINE",
     "EXEC_USER",
     "exec_root",
     "isolated_build_lines",

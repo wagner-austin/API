@@ -45,16 +45,20 @@ from __future__ import annotations
 from typing import Final
 
 from platform_core.errors import FleetErrorCode
+from platform_core.logging import get_logger
 from typing_extensions import TypedDict
 
 from fleet.contracts.node import NodeConfig
 from fleet.core import dialect, names, remote
+from fleet.core.lane_containers import removed_containers
 from fleet.core.retire_script import (
     RetireAnswer,
     answer_missing,
     parse_retire_answer,
     retire_script,
 )
+
+_log = get_logger(__name__)
 
 
 def runs_isolated(node: NodeConfig) -> bool:
@@ -127,6 +131,16 @@ def attempt_retire_on_node(node: NodeConfig, *, run_id: str) -> RetireAttempt:
     failure = outcome["failure"]
     if failure is not None:
         return RetireAttempt(answer=UNANSWERED, failure=failure)
+    removed = removed_containers(outcome["output"])
+    if removed:
+        _log.info(
+            "retire of %s on %s removed %d container(s) mounting its copy from execdocker's "
+            "daemon: %s",
+            run_id,
+            node["host"],
+            len(removed),
+            " ".join(removed),
+        )
     answer = parse_retire_answer(outcome["output"])
     if answer is None:
         missing = answer_missing(node["host"], outcome["output"])

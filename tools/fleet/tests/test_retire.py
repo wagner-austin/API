@@ -18,14 +18,15 @@ from platform_core.errors import FleetErrorCode
 from fleet.contracts.node import NodeConfig
 from fleet.core import _test_hooks, dialect, names, retire
 from fleet.core.dialect import PROLOGUE
-from fleet.core.linux_isolated_build import EXEC_HOME_LINE
+from fleet.core.lane_containers import REMOVED_WORD, sh_remove_run_containers_lines
+from fleet.core.linux_isolated_build import EXEC_HOME_LINE, EXEC_SESSION, EXEC_UID_LINE
 from fleet.core.retire_script import (
     SCAN_BLIND,
     RetireAnswer,
     parse_retire_answer,
     retire_script,
 )
-from tests._retire_answers import RETIRED_BYTES
+from tests._retire_answers import RETIRED_BYTES, RETIRED_OUTPUT
 from tests.conftest import DEMO_RUN_ID, FakeRun, failed, ok, retire_replies
 
 #: The stage root, as the roster declares it.
@@ -129,11 +130,52 @@ def test_a_node_running_isolated_builds_retires_the_run_s_execdocker_copy_too() 
     assert not retire.runs_isolated(_node())
     sent = _retire_script(isolated=True)
     assert runner.stdin[0] == sent.encode("utf-8")
-    assert sent.endswith(
-        f'{EXEC_HOME_LINE}\nsudo -n rm -rf "$exec_home/fleet/stage/{DEMO_RUN_ID}" '
-        f'"$exec_home/fleet/stage/{DEMO_RUN_ID}.stage"\n'
-        'echo "freed $freed"\n'
+    copy = f"$exec_home/fleet/stage/{DEMO_RUN_ID}"
+    # Every container on execdocker's daemon mounting the copy goes first,
+    # through that user's own session, since no ending of the build's unit
+    # stops one (MCPs board task 5418dfd3).
+    removal = sh_remove_run_containers_lines(
+        (copy, f"{copy}.stage"), docker=f"{EXEC_SESSION} docker"
     )
+    assert sent.endswith(
+        "".join(
+            f"{line}\n"
+            for line in (
+                EXEC_UID_LINE,
+                EXEC_HOME_LINE,
+                *removal,
+                f'sudo -n rm -rf "{copy}" "{copy}.stage"',
+                'echo "freed $freed"',
+            )
+        )
+    )
+
+
+def test_a_retire_that_removed_lane_containers_logs_each_one(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    first, second = "a" * 64, "b" * 64
+    node = _node()
+    node["docker"] = "29.8.1"
+    _test_hooks.run = FakeRun(
+        [ok(""), ok(f"{REMOVED_WORD} {first}\n{REMOVED_WORD} {second}\n{RETIRED_OUTPUT}")]
+    )
+
+    with caplog.at_level("INFO"):
+        attempt = retire.attempt_retire_on_node(node, run_id=DEMO_RUN_ID)
+
+    assert attempt == retire.RetireAttempt(
+        answer=RetireAnswer(holder=None, freed_bytes=RETIRED_BYTES), failure=None
+    )
+    logged = [
+        record.getMessage()
+        for record in caplog.records
+        if record.getMessage().startswith("retire of ")
+    ]
+    assert logged == [
+        f"retire of {DEMO_RUN_ID} on node-1 removed 2 container(s) mounting its copy "
+        f"from execdocker's daemon: {first} {second}"
+    ]
 
 
 @pytest.mark.parametrize(
