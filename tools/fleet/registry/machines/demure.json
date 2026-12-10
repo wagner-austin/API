@@ -43,13 +43,6 @@
         "port": 8040,
         "purpose": "phone-mcp's listener on the compose bridge gateway, which mcp-forward-phone-mcp dials for the proxy",
         "remedy": "the hub runner's phone-mcp row runs it: read that job's record in the runner's state directory, then make phone-up on demure"
-      },
-      {
-        "kind": "listener",
-        "address": "172.18.0.1",
-        "port": 8042,
-        "purpose": "print-mcp's listener on the compose bridge gateway, which mcp-forward-print-mcp dials for the proxy",
-        "remedy": "the hub runner's print-mcp row runs it: read that job's record in the runner's state directory"
       }
     ]
   },
