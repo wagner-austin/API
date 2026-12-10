@@ -36,16 +36,8 @@ input-policy's: on colossus at osrs-lab e33ff2b it passed 9 tests, 4 of its
 own and 5 of input-policy's, in 30 s, at lines 37/37 and branches 26/26, all
 input-policy's, since the directory holds no main source.
 
-mutation-history (MCPs board task 0546e41a) runs the check of osrs-lab's own
-PIT history plugin in the same image: open-source PIT has shipped no history
-since 1.23.0, and desktop-input/mutation.gradle puts these classes on PIT's
-classpath in every build that mutates, so a check reuses an earlier check's
-verdict on a mutant whose class and tests are unchanged. Every consumer's
-build runs its tests and coverage before its own mutation step, but only
-this directory's own check mutates the plugin itself. Inside brain's check
-at osrs-lab 2965f4a7 (fleet job 0fe8dabb on colossus) its 19 tests passed,
-real PIT runs over compiled fixtures among them, at lines 117/117 and
-branches 47/47.
+mutation-history (originally MCPs board task 0546e41a) was retired in board
+task 65c66ceb along with PITest mutation testing in osrs-lab.
 
 test-selection (MCPs board task 632d8e8c) runs the check of osrs-lab's own
 test selection in the same image: a JUnit Platform listener that records each
@@ -124,7 +116,6 @@ DIRECTORIES: Final[tuple[str, ...]] = (
     "input-policy",
     "live-coverage",
     "manual-desktop",
-    "mutation-history",
     "observer",
     "quest-reference",
     "quick-run",
@@ -213,7 +204,6 @@ GRADLE_BUILDS: Final[tuple[str, ...]] = (
     "input-policy",
     "live-coverage",
     "manual-desktop",
-    "mutation-history",
     "observer",
     "quest-reference",
     "recorder",
