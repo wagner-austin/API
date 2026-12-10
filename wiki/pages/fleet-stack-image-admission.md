@@ -18,9 +18,9 @@ source_paths:
   - tools/fleet/registry/projects/MCPs/packages/tenant.json
 source_git_blobs:
   tools/fleet/src/fleet/core/linux_toolchain_probe.py: b2082bb19d9a2d008eda6be670418b3437777f11
-  tools/fleet/src/fleet/contracts/tags.py: 8880aecb9f63c1353167b4f9cdc3d478c60d4c94
+  tools/fleet/src/fleet/contracts/tags.py: c11e80848b8076e7d2334404da7095dd6fcbabd4
   tools/fleet/tests/test_testdb_container_placement.py: 2a9a6253aaefec3aadf078544da253a9a060014f
-  tools/fleet/tests/test_tags.py: b793227d09a9f1d54288f5a91dd0d03003282ec9
+  tools/fleet/tests/test_tags.py: 5fee950c42e293a2565b13d82c9043ea08327a95
   tools/fleet/tests/test_resources.py: 3b74db0c79de4ebf91457283c5c7b1c306c0be33
   tools/fleet/src/fleet/core/run_lease.py: 7960b3df05f6303c4a03b01897f668f45ffc1237
 fact_checked: "2026-12-10"
@@ -55,6 +55,6 @@ together, and that a second `packages/db` run there is refused for project
 contention (fleet job `031a5f3d`, 3,894 tests passed, 100%
 coverage).[^shared-resource]
 
-[^retired]: `tools/fleet/src/fleet/contracts/tags.py:123-158` — `NodeTag` without `stack`, which MCPs migration 1135 (board task `ed5c4531`) then took off the queue CHECK and its rows, and the rule that a word leaves `NodeTag` only after the CHECK drops it, which `tools/fleet/tests/test_tag_vocabulary.py` enforces against the newest MCPs migration (MCPs board task `9f320b7e`); `tools/fleet/tests/test_tags.py` § `test_the_retired_words_are_refused_like_any_other` — `stack` refused at decode.
+[^retired]: `tools/fleet/src/fleet/contracts/tags.py:125-157` — `NodeTag` without `stack`, which MCPs migration 1135 (board task `ed5c4531`) then took off the queue CHECK and its rows (and since MCPs migration 1137, board task `a4ffb0c4`, without `rust` too), and the rule that a word leaves `NodeTag` only after the CHECK drops it, which `tools/fleet/tests/test_tag_vocabulary.py` enforces against the newest MCPs migration (MCPs board task `9f320b7e`); `tools/fleet/tests/test_tags.py` § `test_the_retired_words_are_refused_like_any_other` — `stack` refused at decode.
 [^placement]: `tools/fleet/registry/projects/MCPs/doc-extract-api.json:6-10`, `tools/fleet/registry/projects/MCPs/transcriber-api.json:6-10`, `tools/fleet/registry/projects/MCPs/pg-backup-sidecar.json:5-9` — required tags and null node, with no exclusive_resources key; `tools/fleet/src/fleet/core/linux_toolchain_probe.py:96-110` — the `testdb` line asked inside the check unit; `tools/fleet/tests/test_testdb_container_placement.py` § `test_former_stack_projects_admit_testdb_workers_and_reject_missing_prerequisites` — real registry and capacity admission, including each missing prerequisite.
 [^shared-resource]: `tools/fleet/tests/test_resources.py` § test_shipped_database_suites_share_a_node; `tools/fleet/src/fleet/core/run_lease.py` § open_lease and § held_on_node; the shared, database and tenant registry files in source_paths, § exclusive_resources (absent for all three since MCPs board task `f50e40ea`). Passing check: fleet job `031a5f3d-8aa0-4c39-82fc-07f41eb98ec3`, API `8e1d8aadccab41b2ebb920ec6d52d78631231eb1`, transcript `sedona:/home/corvis/fleet/stage/logs/tools-fleet-sedona-1796892993.log`. Negative probe of the earlier shape `ff94a8f1-443f-4a0d-9e20-3b8564faf734`, API `5b18d244e3db7bb786759269035766f62a29153f`, retained transcript `sedona:/home/corvis/fleet/stage/logs/tools-fleet-sedona-1796326067.log`, § short test summary info.
