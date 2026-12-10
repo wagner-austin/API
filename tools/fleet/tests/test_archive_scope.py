@@ -419,7 +419,7 @@ class TestTheStagedTreeItself:
         manifests = list(REPO_ROOT.glob("*/*/pyproject.toml"))
         shims = list(REPO_ROOT.glob("*/*/scripts/guard.py"))
 
-        assert len(manifests) > 0
+        assert (REPO_ROOT / "tools" / "fleet" / "pyproject.toml") in manifests
         assert len(shims) == len(manifests)
 
     def test_the_tree_holds_the_workflows_that_package_parses(self) -> None:
@@ -479,7 +479,7 @@ class TestTheArchiveItKeeps:
         manifests = [n for n in names if n.endswith("/pyproject.toml")]
         shims = [n for n in names if n.endswith("/scripts/guard.py")]
 
-        assert len(manifests) > 0
+        assert "tools/fleet/pyproject.toml" in manifests
         assert len(shims) == len(manifests)
 
     def test_it_keeps_the_workflows_that_package_parses(self, names: frozenset[str]) -> None:

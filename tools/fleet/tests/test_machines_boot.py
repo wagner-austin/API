@@ -217,7 +217,6 @@ def test_every_machine_declares_its_architecture() -> None:
     # (MCPs board task 347413f4).
     machines = {name: narrow_json_to_dict(entry) for name, entry in _machines().items()}
     arm = {"lapis-lazuli", "pixelate", "moonstone"}
-    assert len(machines) > 0
     assert arm <= set(machines)
     assert {name: m.get("architecture") for name, m in machines.items()} == {
         name: "aarch64" if name in arm else "x86_64" for name in machines
@@ -287,7 +286,6 @@ def test_demure_declares_docker_and_the_device_listeners() -> None:
     assert "systemd:docker.service" in keys
     assert all(unit["kind"] in {"systemd", "listener"} for unit in units)
     listeners = [unit for unit in units if unit["kind"] == "listener"]
-    assert len(listeners) > 0
     assert "listener:127.0.0.1:5037" in keys
     assert any(unit["address"] == "172.18.0.1" for unit in listeners)
 

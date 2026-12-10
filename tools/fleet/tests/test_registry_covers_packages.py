@@ -95,7 +95,7 @@ def test_every_package_with_a_check_is_declared() -> None:
     assert undeclared == []
     # Not a pass over nothing: a walk that found no checkable packages would
     # read as clean.
-    assert len(checkable) > 0
+    assert "tools/fleet" in checkable
 
 
 def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None:
@@ -115,4 +115,4 @@ def test_every_declared_path_is_a_directory_whose_makefile_has_a_check() -> None
     assert missing == []
     # Not a pass over nothing: a walk that found no declared paths would read
     # as clean.
-    assert len(declared) > 0
+    assert "tools/fleet" in declared
