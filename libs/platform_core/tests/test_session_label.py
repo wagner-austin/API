@@ -40,10 +40,13 @@ from platform_core.session_label import (
     resolved_label,
     stack_credentials,
 )
-from platform_core.stack_endpoints import STACK_ENDPOINTS_PATH
+from platform_core.stack_endpoints import TASKBOARD_SERVICE, service_manifest_path
+
+#: The manifest path the taskboard's url is derived from.
+TASKBOARD_MANIFEST = service_manifest_path(TASKBOARD_SERVICE)
 
 #: The files a url is formed from, in the order the resolution reads them.
-STACK_FILES = stack_endpoint_files()
+STACK_FILES = stack_endpoint_files((TASKBOARD_SERVICE,))
 
 SESSION = "4f8a2c1e-9b3d-4e7f-8a6b-1c2d3e4f5a6b"
 BOUND = "opus-rebuild-deadlock-0910"
@@ -55,7 +58,7 @@ ENV_TEXT = (
     "\n"
     f"{TENANT_ID_NAME}=2e137b5f-0000-4000-8000-000000000000\n"
 )
-ENDPOINTS_TEXT = STACK_FILES[STACK_ENDPOINTS_PATH]
+ENDPOINTS_TEXT = STACK_FILES[TASKBOARD_MANIFEST]
 
 #: ``task_whereis`` for a session the board has written under a label, as
 #: taskboard-mcp renders it (the em dash and the double-space column).
@@ -88,12 +91,12 @@ def reply(text: str) -> McpHttpResponse:
 def env_reader(
     text: str = ENV_TEXT, endpoints: str = ENDPOINTS_TEXT
 ) -> tuple[list[pathlib.Path], Callable[[pathlib.Path], str]]:
-    """A file seam answering the stack's ``.env`` with ``text``, its
-    endpoint declaration with ``endpoints`` and the placement and roster
-    file a url is formed from, recording what was asked for. Any other path
-    is a ``KeyError``: the resolution reads nothing else."""
+    """A file seam answering the stack's ``.env`` with ``text``, the taskboard
+    service manifest with ``endpoints`` and the roster file a url is formed
+    from, recording what was asked for. Any other path is a ``KeyError``:
+    the resolution reads nothing else."""
     asked: list[pathlib.Path] = []
-    files = {**STACK_FILES, STACK_ENV_PATH: text, STACK_ENDPOINTS_PATH: endpoints}
+    files = {**STACK_FILES, STACK_ENV_PATH: text, TASKBOARD_MANIFEST: endpoints}
 
     def read_text(path: pathlib.Path) -> str:
         asked.append(path)
@@ -214,12 +217,12 @@ def test_a_session_the_board_never_saw_reads_as_unbound() -> None:
 
 
 def test_an_undeclared_taskboard_is_refused_before_anything_is_posted() -> None:
-    asked, read_text = env_reader(endpoints=dump_json_str({"services": {}}))
+    asked, read_text = env_reader(endpoints=dump_json_str({"units": {}}))
     post = FakeHttpPost([])
     with pytest.raises(AppError) as caught:
         read_identity(session_id=SESSION, exported=None, read_text=read_text, post=post)
     assert caught.value.code is StackEndpointErrorCode.UNDECLARED
-    assert asked == [STACK_ENDPOINTS_PATH]
+    assert asked == [TASKBOARD_MANIFEST]
     assert post.urls == []
 
 

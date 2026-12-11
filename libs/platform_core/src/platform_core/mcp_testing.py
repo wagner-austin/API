@@ -37,9 +37,8 @@ from platform_core.mcp_client import EVENT_STREAM_MEDIA_TYPE, McpHttpResponse
 from platform_core.stack_endpoints import (
     FLEET_SERVICE,
     ROSTER_MACHINES_PATH,
-    STACK_ENDPOINTS_PATH,
-    STACK_PLACEMENT_PATH,
     TASKBOARD_SERVICE,
+    service_manifest_path,
 )
 
 
@@ -219,32 +218,49 @@ DECLARED_TASKBOARD_URL = f"http://{DECLARED_STACK_ADDRESS}:{DECLARED_TASKBOARD_P
 DECLARED_FLEET_URL = f"http://{DECLARED_STACK_ADDRESS}:{DECLARED_FLEET_PORT}/mcp"
 
 
-def stack_endpoint_files() -> dict[pathlib.Path, str]:
+#: Published ports :func:`stack_endpoint_files` writes for each default service.
+_DECLARED_PORTS: dict[str, int] = {
+    TASKBOARD_SERVICE: DECLARED_TASKBOARD_PORT,
+    FLEET_SERVICE: DECLARED_FLEET_PORT,
+}
+
+
+def stack_endpoint_files(
+    services: Sequence[str] = (TASKBOARD_SERVICE, FLEET_SERVICE),
+) -> dict[pathlib.Path, str]:
     """The files a service's url is formed from, each path to its text.
 
     Shared rather than written into each suite because several packages
     (``platform_core``, ``ci-wake``, ``hpc3``, ``board-watch``, ``fleet``)
-    form the same urls, and the files' shapes are the MCPs repository's
-    ``scripts/fleet/stack-endpoints.json`` and ``placement.json`` and this
+    form the same urls, and the files' shapes are each MCPs service's
+    ``service.json`` manifest (MCPs board task 6f2ba460) and this
     repository's roster, one place to follow them when they change.
 
+    Args:
+        services: Services whose ``service.json`` manifests to include.
+            Defaults to both :data:`TASKBOARD_SERVICE` and :data:`FLEET_SERVICE`.
+
     Returns:
-        The declaration giving the taskboard :data:`DECLARED_TASKBOARD_PORT`
-        and fleet-mcp :data:`DECLARED_FLEET_PORT`, the placement putting both
-        on :data:`DECLARED_STACK_HOST`, and that machine's roster file giving
-        it :data:`DECLARED_STACK_ADDRESS`.
+        Each named service's ``service.json`` placing its unit on
+        :data:`DECLARED_STACK_HOST` at its declared port, plus that machine's
+        roster file giving it :data:`DECLARED_STACK_ADDRESS`.
     """
-    services = {TASKBOARD_SERVICE: DECLARED_TASKBOARD_PORT, FLEET_SERVICE: DECLARED_FLEET_PORT}
-    declaration: JSONObject = {
-        "services": {service: {"port": port} for service, port in services.items()}
+    files: dict[pathlib.Path, str] = {
+        service_manifest_path(service): dump_json_str(
+            {
+                "units": {
+                    service: {
+                        "hosts": [DECLARED_STACK_HOST],
+                        "publish": {"port": _DECLARED_PORTS[service]},
+                    }
+                }
+            }
+        )
+        for service in services
     }
-    placement: JSONObject = {"services": {service: [DECLARED_STACK_HOST] for service in services}}
     machine: JSONObject = {"tailnetIp": DECLARED_STACK_ADDRESS}
-    return {
-        STACK_ENDPOINTS_PATH: dump_json_str(declaration),
-        STACK_PLACEMENT_PATH: dump_json_str(placement),
-        ROSTER_MACHINES_PATH / f"{DECLARED_STACK_HOST}.json": dump_json_str(machine),
-    }
+    files[ROSTER_MACHINES_PATH / f"{DECLARED_STACK_HOST}.json"] = dump_json_str(machine)
+    return files
 
 
 __all__ = [

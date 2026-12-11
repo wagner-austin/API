@@ -402,8 +402,8 @@ class StackEndpointErrorCode(ErrorCodeBase):
 
     Shared by every tool here that calls the stack -- the session-label
     resolution and the board pollers -- through
-    :mod:`platform_core.stack_endpoints`, the one reader of the MCPs
-    repository's ``scripts/fleet/stack-endpoints.json``.
+    :mod:`platform_core.stack_endpoints`, the one reader of each MCPs
+    service's ``service.json`` manifest.
     """
 
     # The declaration carries no non-empty url for the service asked about,

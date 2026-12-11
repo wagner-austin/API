@@ -17,8 +17,8 @@ into every shell it spawns as ``CLAUDE_CODE_SESSION_ID`` (measured
 2026-09-16, MCPs board task d207df8a). The board binds one label to one
 session id on that session's first write and never releases it
 (``assertSessionLabel``, mig 415), and ``task_whereis(session=<id>)`` on
-the taskboard answers with that binding. The taskboard is found where the
-MCPs repository declares it (``scripts/fleet/stack-endpoints.json``), not
+the taskboard answers with that binding. The taskboard is found where its
+MCPs service manifest declares it (``taskboard-mcp/service.json``), not
 at a loopback port: the hub stopped forwarding those on 2026-09-24 (MCPs
 board task c6fc4882), and every push failed enrolment until this read the
 declaration. It is called
