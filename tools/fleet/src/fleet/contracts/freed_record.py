@@ -6,7 +6,7 @@ answered and did: its run, its node and the bytes its enclosure held when the
 retire removed it (:mod:`fleet.core.retire_script`). A retire a process kept
 whole, a node did not answer or a node refused frees nothing and writes
 nothing here. It is the program's own measurement of the space retires give
-back on each node, which ``python -m fleet.cli.freed_report`` totals.
+back on each node.
 """
 
 from __future__ import annotations
