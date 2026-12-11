@@ -19,9 +19,9 @@ source_paths:
   - libs/monorepo_guards
   - README.md
 source_git_blobs:
-  "tools/fleet/src/fleet/core/lane_budget.py": 39dd12bb4f3a85e3a9758235115b6cf495c0d8aa
+  "tools/fleet/src/fleet/core/lane_budget.py": bc88a55b4f59d33b0853fa35ddb1a664656f6a5c
   "tools/fleet/src/fleet/core/run_summary.py": 06f90da5b4d3c93acaa582fbb32ee98c37f74c13
-  "tools/fleet/src/fleet/core/linux_unit_end.py": 47006d9649f73293a7f24aabfcf671def3fd6caa
+  "tools/fleet/src/fleet/core/linux_unit_end.py": 7f2f3ba48bbc9ac09949d0a52cb8bda85f62b21a
   "tools/fleet/src/fleet/core/run_registry.py": ba1a678a98c5d734c734bc31f6c48df76a307321
   "tools/fleet/src/fleet/core/check_figures.py": 126f8659ffbbf5ef140b968d2e14e04cf53496ef
   "tools/fleet/tests/test_lane_budget.py": 4abcc65d20380044751a1265d484c498e5220199
@@ -29,10 +29,11 @@ source_git_blobs:
   "tools/maketools/src/maketools/budget_run.py": df8a39d0cf3fc9a4ad9ec0a296f89a0ea055d44d
   "tools/maketools/src/maketools/lift.py": 5c1e7d251fd8a8d9f6c8732c3789888e3d9ab863
   "tools/maketools/tests/test_lift_selection.py": 5fc42ef71d31b13ad73eac3484376b5e7c259c32
-  "tools/maketools/tests/test_budget_deadline_real.py": fa185dd5171804b432bcb2c5d212ba8f75fb0e90
+  "tools/maketools/tests/test_budget_deadline_real.py": 321f3917922b6e6fa3ce9efce472c90256747653
   "monorepo-guards.toml": 496d1d68863cdea918fb7a0f94153179d711805e
   "README.md": 9710d8f4f053a1ffc73c13d7d3f86e29fe6a8dbe
 provenance:
+  - "2026-12-11, MCPs board task 47f957cd: repinned lane_budget.py, linux_unit_end.py, and test_budget_deadline_real.py after refreshing tools/maketools/lift-lock.json against MCPs main moved check_budget to corvis_stdlib.check_budget and process-stop modules to process_stop; re-read each file and confirmed only import paths moved with no behavioral or claim change."
   - "2026-12-08, MCPs board task 067cc19d: API's ML research was archived at the tag archive/2026-12-08-ml-research, taking every package out of services/ and all but platform_core and monorepo_guards out of libs/. The strictness sweeps in footnotes 2, 3 and 5 were re-run over the two libraries left (2 of 2), their representative file moved from libs/covenant_ml to libs/platform_core, and the coverage example moved from covenant-radar-api to tools/hpc3. The related link to the archived platform-workers page was replaced. README.md was rewritten for the tree that remains, which moved the two quoted lines from 135-136 to 81-82 unchanged; footnote 1 is re-read verbatim there and the blob repinned. The Rust-guards bullet and the 'Python + Rust checks' phrase were dropped: monorepo_guards carries no Rust rule module, and no crate remains."
   - "2026-12-04, MCPs board task e990a28b: README.md repinned after API's second wave removed four service rows, their make targets and the client and library lines above the quoted lines, which moved them from 156-157 to 135-136 unchanged; footnote 1 is re-read verbatim at the new lines. The strict-mypy and coverage sweep was re-run the same day over every pyproject.toml at depth 2 under libs/ and services/: 12 of 12 on each, the eleven retired libraries and services being the difference, and the per-package coverage example now names covenant-radar-api in place of the archived transcript-api."
   - "2026-12-03, MCPs board task 6eca3783: README.md repinned after the game bots' archive removed the TankpitBot and RustedWarfareBot client rows above the quoted lines, which moved them from 158-159 to 156-157 unchanged; footnote 1 is re-read verbatim at the new lines."
