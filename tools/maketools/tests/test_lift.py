@@ -160,7 +160,6 @@ def test_this_package_s_own_lifts_hold_their_pins() -> None:
         "src/process_stop/process_tree_stop.py",
         "src/process_stop/process_table_linux.py",
         "scripts/reaped.py",
-        "tests/test_child_reaper.py",
         "tests/test_process_lineage.py",
         "tests/test_process_tree_stop.py",
         "tests/_subreaper.py",
@@ -175,7 +174,7 @@ def test_lift_check_passes_this_package_and_says_how_many_it_read(
     assert dispatch(["lift-check"]) == 0
     (line,) = world.lines
     assert line == (
-        "lift-check: 22 of 22 lifted file(s) hold their pinned bytes from MCPs (1 source revisions)"
+        "lift-check: 21 of 21 lifted file(s) hold their pinned bytes from MCPs (1 source revisions)"
     )
 
 
