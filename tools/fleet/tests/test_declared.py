@@ -15,7 +15,14 @@ import pathlib
 from typing import Final
 
 import pytest
-from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue, dump_json_str
+from platform_core.json_utils import (
+    JSONObject,
+    JSONTypeError,
+    JSONValue,
+    dump_json_str,
+    load_json_str,
+    narrow_json_to_dict,
+)
 
 from fleet.cli import agent
 from fleet.contracts.tags import NodeTag
@@ -178,7 +185,7 @@ class TestReadDeclared:
         }
         repo = tmp_path / "pins"
         committed_repository(repo, files, rolled.ROLLED_REF)
-        read = declared.read_declared(repo)
+        read = declared.read_declared(repo, rendered={})
         assert not isinstance(read, str)
         assert read["projects"] == (
             declared.DeclaredProject(
@@ -188,6 +195,7 @@ class TestReadDeclared:
                 dispatch_nodes=("sedona", "serendipity"),
                 reads_host=False,
                 probe_target=None,
+                rendered=False,
             ),
             declared.DeclaredProject(
                 source=None,
@@ -201,6 +209,7 @@ class TestReadDeclared:
                 dispatch_nodes=("sedona", "serendipity"),
                 reads_host=False,
                 probe_target=None,
+                rendered=False,
             ),
             declared.DeclaredProject(
                 source=None,
@@ -209,6 +218,7 @@ class TestReadDeclared:
                 dispatch_nodes=("sedona", "serendipity"),
                 reads_host=False,
                 probe_target=None,
+                rendered=False,
             ),
         )
 
@@ -218,7 +228,7 @@ class TestReadDeclared:
         repo, commit = rolled_repo
         pin_clock(NOW)
 
-        assert declared.read_declared(repo) == declared.RegistryRead(
+        assert declared.read_declared(repo, rendered={}) == declared.RegistryRead(
             commit=commit,
             projects=(
                 declared.DeclaredProject(
@@ -228,6 +238,7 @@ class TestReadDeclared:
                     dispatch_nodes=("sedona", "serendipity"),
                     reads_host=False,
                     probe_target=None,
+                    rendered=False,
                 ),
                 declared.DeclaredProject(
                     source=None,
@@ -236,6 +247,7 @@ class TestReadDeclared:
                     dispatch_nodes=("sedona", "serendipity"),
                     reads_host=False,
                     probe_target=None,
+                    rendered=False,
                 ),
                 declared.DeclaredProject(
                     source=None,
@@ -244,12 +256,61 @@ class TestReadDeclared:
                     dispatch_nodes=("sedona", "serendipity"),
                     reads_host=False,
                     probe_target=None,
+                    rendered=False,
                 ),
             ),
             runners=RUNNERS,
             machines=MACHINES,
             checked_at="2026-10-14T23:00:00+00:00",
         )
+
+    def test_publishes_each_rendered_row_after_the_files_marked_rendered(
+        self, rolled_repo: tuple[pathlib.Path, str]
+    ) -> None:
+        repo, _ = rolled_repo
+        row = narrow_json_to_dict(load_json_str(project_file(["gpu"])))
+
+        read = declared.read_declared(repo, rendered={"games/desk": row})
+
+        assert not isinstance(read, str)
+        assert [project["project"] for project in read["projects"]] == [
+            "MCPs",
+            "MCPs/packages/wiki-check",
+            "tools/fleet",
+            "games/desk",
+        ]
+        assert [project["rendered"] for project in read["projects"]] == [False] * 3 + [True]
+        assert read["projects"][3] == declared.DeclaredProject(
+            source=None,
+            project="games/desk",
+            required_tags=(NodeTag.GPU,),
+            dispatch_nodes=("sedona", "serendipity"),
+            reads_host=False,
+            probe_target=None,
+            rendered=True,
+        )
+
+    def test_a_rendered_key_a_registry_file_declares_too_sends_nothing(
+        self, rolled_repo: tuple[pathlib.Path, str]
+    ) -> None:
+        repo, commit = rolled_repo
+        row = narrow_json_to_dict(load_json_str(project_file([])))
+
+        assert declared.read_declared(repo, rendered={"tools/fleet": row}) == (
+            f"FLEET_REGISTRY_RENDERED_DUPLICATE: tools/fleet is declared by "
+            f"tools/fleet/registry/projects at {commit} and rendered by its own repository; "
+            "nothing was published"
+        )
+
+    def test_a_rendered_row_the_project_contract_refuses_raises(
+        self, rolled_repo: tuple[pathlib.Path, str]
+    ) -> None:
+        repo, _ = rolled_repo
+        row = narrow_json_to_dict(load_json_str(project_file([])))
+        del row["worker_ram_gb"]
+
+        with pytest.raises(JSONTypeError, match="worker_ram_gb"):
+            declared.read_declared(repo, rendered={"games/desk": row})
 
     def test_a_roster_declaring_no_node_runner_sends_nothing(self, tmp_path: pathlib.Path) -> None:
         repo = tmp_path / "api"
@@ -262,7 +323,7 @@ class TestReadDeclared:
             rolled.ROLLED_REF,
         )
 
-        assert declared.read_declared(repo) == (
+        assert declared.read_declared(repo, rendered={}) == (
             f"{declared.NO_RUNNER_CODE}: {declared.MACHINES_PATH} at {commit} declares no node "
             "runner; nothing was published, since the queue would retire every runner"
         )
@@ -271,7 +332,7 @@ class TestReadDeclared:
         run = FakeRun([UNROLLED])
         _test_hooks.run = run
 
-        assert declared.read_declared(tmp_path) == (
+        assert declared.read_declared(tmp_path, rendered={}) == (
             f"{rolled.REF_UNRESOLVED_CODE}: {rolled.ROLLED_REF} in {tmp_path} did not resolve "
             "to a commit (exit 128, stdout '', stderr 'fatal: Needed a single revision'); "
             "nothing ran"
@@ -281,7 +342,7 @@ class TestReadDeclared:
     def test_a_listing_that_fails_is_named_with_its_exit(self, tmp_path: pathlib.Path) -> None:
         _test_hooks.run = FakeRun([ok(COMMIT), failed(128, "fatal: not a tree object")])
 
-        assert declared.read_declared(tmp_path) == (
+        assert declared.read_declared(tmp_path, rendered={}) == (
             f"{declared.LIST_FAILED_CODE}: git ls-tree {COMMIT} exited 128: "
             "fatal: not a tree object"
         )
@@ -292,7 +353,7 @@ class TestReadDeclared:
             repo, {"tools/fleet/registry/settings.json": "{}\n"}, rolled.ROLLED_REF
         )
 
-        assert declared.read_declared(repo) == (
+        assert declared.read_declared(repo, rendered={}) == (
             f"{declared.EMPTY_CODE}: {declared.PROJECTS_PATH} at {commit} declares no project; "
             "nothing was published"
         )
@@ -302,7 +363,7 @@ class TestReadDeclared:
         _test_hooks.run = run
         pin_clock(NOW)
 
-        assert declared.read_declared(tmp_path) == declared.RegistryRead(
+        assert declared.read_declared(tmp_path, rendered={}) == declared.RegistryRead(
             commit=COMMIT,
             projects=(
                 declared.DeclaredProject(
@@ -312,6 +373,7 @@ class TestReadDeclared:
                     dispatch_nodes=("sedona",),
                     reads_host=False,
                     probe_target=None,
+                    rendered=False,
                 ),
             ),
             runners=("fleet-node-sedona",),
@@ -334,7 +396,7 @@ class TestReadDeclared:
     def test_a_batch_that_fails_is_named_with_its_exit(self, tmp_path: pathlib.Path) -> None:
         _test_hooks.run = scripted(failed(128, "fatal: bad object"))
 
-        assert declared.read_declared(tmp_path) == (
+        assert declared.read_declared(tmp_path, rendered={}) == (
             f"{declared.READ_FAILED_CODE}: git cat-file --batch {COMMIT} exited 128: "
             "fatal: bad object"
         )
@@ -354,7 +416,7 @@ class TestReadDeclared:
     ) -> None:
         _test_hooks.run = scripted(ok(answer))
 
-        assert declared.read_declared(tmp_path) == (
+        assert declared.read_declared(tmp_path, rendered={}) == (
             f"{declared.BATCH_UNREADABLE_CODE}: git cat-file --batch answered {header!r} for "
             "tools/fleet/registry/projects/MCPs.json, not a blob header"
         )
@@ -366,7 +428,7 @@ class TestReadDeclared:
         )
 
         with pytest.raises(JSONTypeError, match="project must declare 'source'"):
-            declared.read_declared(repo)
+            declared.read_declared(repo, rendered={})
 
     def test_a_machine_file_that_does_not_decode_is_raised(self, tmp_path: pathlib.Path) -> None:
         repo = tmp_path / "api"
@@ -380,7 +442,7 @@ class TestReadDeclared:
         )
 
         with pytest.raises(JSONTypeError, match="machine 'sedona' must be a JSON object, got list"):
-            declared.read_declared(repo)
+            declared.read_declared(repo, rendered={})
 
 
 class TestPublishRegistry:
@@ -394,6 +456,7 @@ class TestPublishRegistry:
                 dispatch_nodes=("lavender", "sedona"),
                 reads_host=False,
                 probe_target=None,
+                rendered=False,
             ),
             declared.DeclaredProject(
                 source=None,
@@ -402,6 +465,7 @@ class TestPublishRegistry:
                 dispatch_nodes=("sedona",),
                 reads_host=True,
                 probe_target="probe",
+                rendered=True,
             ),
         ),
         runners=("fleet-node-lavender", "fleet-node-sedona"),
@@ -446,6 +510,7 @@ class TestPublishRegistry:
                     "source": None,
                     "readsHost": False,
                     "probeTarget": None,
+                    "rendered": False,
                 },
                 {
                     "project": "tools/fleet",
@@ -454,6 +519,7 @@ class TestPublishRegistry:
                     "source": None,
                     "readsHost": True,
                     "probeTarget": "probe",
+                    "rendered": True,
                 },
             ],
             "runners": ["fleet-node-lavender", "fleet-node-sedona"],
@@ -515,6 +581,7 @@ class TestTheHubTickPublishes:
                 "source": None,
                 "readsHost": False,
                 "probeTarget": None,
+                "rendered": False,
             },
             {
                 "project": "MCPs/packages/wiki-check",
@@ -523,6 +590,7 @@ class TestTheHubTickPublishes:
                 "source": None,
                 "readsHost": False,
                 "probeTarget": None,
+                "rendered": False,
             },
             {
                 "project": "tools/fleet",
@@ -531,6 +599,7 @@ class TestTheHubTickPublishes:
                 "source": None,
                 "readsHost": False,
                 "probeTarget": None,
+                "rendered": False,
             },
         ]
         assert endpoint.arguments[2]["runners"] == list(RUNNERS)

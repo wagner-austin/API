@@ -36,6 +36,14 @@ The queue deletes the tick of every runner the publication does not name
 (MCPs mig 824): until then fleet-node-lavender-wsl stayed on
 ``fleet_status`` a day after lavender's reimage took its machine.
 
+AND EVERY ROW A RENDERING REPOSITORY RENDERS (MCPs board task 304d16c4).
+MCPs' services and osrs-lab's modules have no registry file: each
+repository renders them into its own ``scripts/fleet/fleet-projects.json``
+(:mod:`fleet.core.rendered`). Their rows are published beside the files',
+marked ``rendered``, so the queue's catalog names them for the task board's
+scope check, red spells, claim fairness and the served-lane gate, and the
+queue admits only a job of one that carries its spec.
+
 AND EVERY MACHINE (MCPs board task dcf8b536). The publication names each
 roster machine with whether it is a client and whether it is enabled
 (:func:`declared_machines`); the queue keeps them (MCPs mig 989) and its one
@@ -46,12 +54,13 @@ from __future__ import annotations
 
 import datetime
 import pathlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Final, TypedDict
 
 from platform_core.json_utils import (
     JSONObject,
     JSONTypeError,
+    JSONValue,
     load_json_str,
     require_int,
     require_str_list,
@@ -99,6 +108,9 @@ READ_FAILED_CODE: Final = "FLEET_REGISTRY_READ_FAILED"
 #: Detail prefix when ``git cat-file --batch`` answered something not a blob.
 BATCH_UNREADABLE_CODE: Final = "FLEET_REGISTRY_BATCH_UNREADABLE"
 
+#: Detail prefix when a rendered key is a registry file's too.
+DUPLICATE_CODE: Final = "FLEET_REGISTRY_RENDERED_DUPLICATE"
+
 
 class DeclaredSource(TypedDict):
     """Source coordinates from a rolled project declaration, independent of its key.
@@ -127,6 +139,9 @@ class DeclaredProject(TypedDict):
         reads_host: Whether check reuse requires matching node host environment
             identity (MCPs mig 1127).
         probe_target: Declared make target for diagnostic ``probe`` jobs, or None.
+        rendered: Whether its own repository's commit renders it
+            (:mod:`fleet.core.rendered`) rather than a registry file: the
+            queue then admits only a job carrying its spec (MCPs mig 1143).
     """
 
     project: str
@@ -135,6 +150,7 @@ class DeclaredProject(TypedDict):
     source: DeclaredSource | None
     reads_host: bool
     probe_target: str | None
+    rendered: bool
 
 
 class DeclaredMachine(TypedDict):
@@ -330,25 +346,58 @@ def split_batch(output: bytes, paths: Sequence[str]) -> tuple[str, ...] | str:
     return tuple(blobs)
 
 
-def read_declared(checkout: pathlib.Path) -> RegistryRead | str:
+def _declared(
+    key: str, document: JSONValue, nodes: tuple[str, ...], *, rendered: bool
+) -> DeclaredProject:
+    """One project's declaration, decoded by the project contract.
+
+    Raises:
+        JSONTypeError: When ``document`` does not decode as a project.
+    """
+    project = decode_project_config(document)
+    source = project["source"]
+    return DeclaredProject(
+        project=key,
+        required_tags=project["required_tags"],
+        dispatch_nodes=nodes,
+        source=None
+        if source is None
+        else DeclaredSource(
+            repository=repository_name(source["remote"]),
+            directory=source["path"],
+            remote=source["remote"],
+        ),
+        reads_host=project["reads_host"],
+        probe_target=project["probe_target"],
+        rendered=rendered,
+    )
+
+
+def read_declared(
+    checkout: pathlib.Path, *, rendered: Mapping[str, JSONObject]
+) -> RegistryRead | str:
     """Read every project and node runner the rolled registry declares, now.
 
     Args:
         checkout: A directory inside the API checkout whose object store
             holds the ref: the agent's records directory.
+        rendered: Every row the rendering repositories render, by key
+            (:func:`fleet.core.rendered.read_rendered`), published beside the
+            registry's files, marked ``rendered`` (MCPs board task 304d16c4).
 
     Returns:
         The read, or a ``CODE: message`` refusal when the ref names no
-        commit, the listing or the read failed, or it declared no project
-        or no node runner; nothing is sent to the queue then.
+        commit, the listing or the read failed, it declared no project or
+        no node runner, or a rendered key is a registry file's too; nothing
+        is sent to the queue then.
 
     Raises:
         InvalidJsonError: When a project or machine file at the commit is
             not JSON.
-        JSONTypeError: When one does not decode as a project or a machine:
-            the rolled registry is then broken, which every runner's
-            extraction meets too, so it is raised rather than published
-            around.
+        JSONTypeError: When one, or a rendered row, does not decode as a
+            project or a machine: the rolled registry or a render is then
+            broken, which every runner's extraction or spec decode meets too,
+            so it is raised rather than published around.
     """
     checked_at = datetime.datetime.fromtimestamp(_test_hooks.now(), tz=datetime.UTC).isoformat()
     resolved = commit_tree.resolve_commit(checkout, rolled.ROLLED_REF, rolled.REF_UNRESOLVED_CODE)
@@ -395,26 +444,18 @@ def read_declared(checkout: pathlib.Path) -> RegistryRead | str:
         decode_machine(name, load_json_str(blob))
         for (name, _), blob in zip(machine_paths, blobs[len(files) :], strict=True)
     )
-    projects: list[DeclaredProject] = []
-    for index, (key, _) in enumerate(files):
-        project = decode_project_config(load_json_str(blobs[index]))
-        source = project["source"]
-        projects.append(
-            DeclaredProject(
-                project=key,
-                required_tags=project["required_tags"],
-                dispatch_nodes=dispatch_nodes(machines),
-                source=None
-                if source is None
-                else DeclaredSource(
-                    repository=repository_name(source["remote"]),
-                    directory=source["path"],
-                    remote=source["remote"],
-                ),
-                reads_host=project["reads_host"],
-                probe_target=project["probe_target"],
+    nodes = dispatch_nodes(machines)
+    projects = [
+        _declared(key, load_json_str(blobs[index]), nodes, rendered=False)
+        for index, (key, _) in enumerate(files)
+    ]
+    for key, row in rendered.items():
+        if any(project["project"] == key for project in projects):
+            return (
+                f"{DUPLICATE_CODE}: {key} is declared by {PROJECTS_PATH} at {commit} and "
+                "rendered by its own repository; nothing was published"
             )
-        )
+        projects.append(_declared(key, row, nodes, rendered=True))
     runners = declared_runners(machines)
     if not runners:
         return (
@@ -466,6 +507,7 @@ def publish_registry(
                 },
                 "readsHost": project["reads_host"],
                 "probeTarget": project["probe_target"],
+                "rendered": project["rendered"],
             }
             for project in read["projects"]
         ],
@@ -491,6 +533,7 @@ def publish_registry(
 
 __all__ = [
     "BATCH_UNREADABLE_CODE",
+    "DUPLICATE_CODE",
     "EMPTY_CODE",
     "LIST_FAILED_CODE",
     "MACHINES_PATH",

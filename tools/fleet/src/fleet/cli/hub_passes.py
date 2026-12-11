@@ -18,9 +18,35 @@ from platform_core.mcp_client import McpCredentials
 
 from fleet.cli import _config
 from fleet.contracts.machine import Machine
-from fleet.core import declared, main_history, observe, runner_reap_dropped
+from fleet.core import declared, main_history, observe, rendered, runner_reap_dropped
 
 _log = get_logger(__name__)
+
+
+def read_registry(
+    checkout: pathlib.Path, loaded: _config.LoadedWorkspace
+) -> declared.RegistryRead | str:
+    """This tick's read of every project the fleet declares, for the publish and main passes.
+
+    The rolled registry's files, and the rows each repository the workspace's
+    ``rendered_remotes`` names renders at its default branch (MCPs board task
+    304d16c4): MCPs' services and osrs-lab's modules are declared in their
+    own trees, and the queue's one catalog names them too.
+
+    Args:
+        checkout: A directory inside the API checkout whose object store
+            holds ``refs/fleet/rolled``.
+        loaded: The rolled workspace: its mirrors and its ``rendered_remotes``.
+
+    Returns:
+        The read, or why nothing was read: a render that could not be
+        fetched or read leaves the last publication standing, since one
+        without its rows would retire them.
+    """
+    rows = rendered.read_rendered(loaded.mirrors, loaded.workspace["rendered_remotes"])
+    if isinstance(rows, str):
+        return rows
+    return declared.read_declared(checkout, rendered=rows)
 
 
 def publish_pass(
@@ -66,7 +92,7 @@ def main_pass(
     identity: JSONObject,
     read: declared.RegistryRead | str,
     *,
-    loaded: _config.LoadedWorkspace,
+    mirrors_root: pathlib.Path,
 ) -> None:
     """Publish the default-branch history of every repository the registry sources from.
 
@@ -87,9 +113,7 @@ def main_pass(
         identity: This runner's identity arguments; the publication is its.
         read: This tick's read of the rolled registry, or why it read
             nothing, in which case no main is read either.
-        loaded: The rolled workspace: its mirrors directory, and its
-            ``rendered_remotes``, the repositories with no registry file
-            that are read beside those the registry sources from.
+        mirrors_root: The hub's mirrors directory.
 
     Raises:
         AppError: From a queue call, its refusal of a malformed publication
@@ -98,12 +122,10 @@ def main_pass(
     if isinstance(read, str):
         _log.warning("read no main history: the rolled registry was not read")
         return
-    remotes, disagreeing = main_history.source_remotes(
-        read["projects"], loaded.workspace["rendered_remotes"]
-    )
+    remotes, disagreeing = main_history.source_remotes(read["projects"])
     for line in disagreeing:
         _log.warning("%s", line)
-    reads, unread = main_history.read_mains(loaded.mirrors, remotes)
+    reads, unread = main_history.read_mains(mirrors_root, remotes)
     for line in unread:
         _log.warning("read no main history for %s", line)
     if not reads:
@@ -189,4 +211,4 @@ def reap_pass(repo_root: pathlib.Path) -> None:
         _log.info("%s", line)
 
 
-__all__ = ["main_pass", "observe_pass", "publish_pass", "reap_pass"]
+__all__ = ["main_pass", "observe_pass", "publish_pass", "read_registry", "reap_pass"]

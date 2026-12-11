@@ -59,8 +59,9 @@ and address (MCPs board task 49d366ac, :mod:`fleet.core.netboot_adopt`):
        lane and run it to its close, reported started as this tick's run.
     2. PUBLISH. Read every project the registry declares at the commit
        ``refs/fleet/rolled`` names now, with the tags each requires, and
-       hand them to the queue (MCPs board tasks 1915b042 and 0be88a36,
-       :mod:`fleet.core.declared`). The queue keeps them, so a submitter
+       each rendering repository's rows, and hand them to the queue (MCPs
+       board tasks 1915b042, 0be88a36 and 304d16c4,
+       :func:`fleet.cli.hub_passes.read_registry`). The queue keeps them, so a submitter
        with no API checkout can have it supply a project's tags, and in the
        same transaction refuses each queued make-target job queued before
        the read whose project is not among them: no node runner would ever
@@ -131,7 +132,6 @@ from fleet.contracts.dispatch import (
 )
 from fleet.core import (
     _test_hooks,
-    declared,
     fleet_inspect,
     netboot_adopt,
     netboot_arm,
@@ -546,9 +546,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             _log.info("%s", line)
     if lane is not DispatchLane.HUB:
         return 0
-    registry = declared.read_declared(project_root)
+    registry = hub_passes.read_registry(project_root, loaded)
     hub_passes.publish_pass(credentials, identity, registry)
-    hub_passes.main_pass(credentials, identity, registry, loaded=loaded)
+    hub_passes.main_pass(credentials, identity, registry, mirrors_root=loaded.mirrors)
     hub_passes.observe_pass(
         loaded.workspace["machines"], identity, loaded.workspace["native_evidence_seconds"]
     )

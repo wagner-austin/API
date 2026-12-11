@@ -41,6 +41,7 @@ from fleet.core import (
     leases,
     names,
     records,
+    rendered,
     retire_owed,
     run_lease,
     spec_plans,
@@ -145,7 +146,7 @@ def _registry(
     }
     if host_target_entry is not None:
         project["host_target"] = host_target_entry
-    render = repo / spec_plans.RENDERED_PROJECTS
+    render = repo / rendered.RENDERED_PROJECTS
     render.parent.mkdir(parents=True)
     render.write_text(dump_json_str({"projects": {PROJECT: project}}), encoding="utf-8")
     (repo / "desk" / "version.txt").write_text("version two\n", encoding="utf-8")
@@ -532,14 +533,14 @@ class TestARefusalBeforeAnythingRuns:
 
         assert refused.code is FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN
         assert refused.message == (
-            f"{spec_plans.RENDERED_PROJECTS} at {head[:12]} renders no project 'games/chair'"
+            f"{rendered.RENDERED_PROJECTS} at {head[:12]} renders no project 'games/chair'"
         )
 
     def test_a_render_holding_no_object_of_projects_is_refused_naming_the_commit(
         self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
         registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
-        (hub / spec_plans.RENDERED_PROJECTS).write_text('{"projects": []}', encoding="utf-8")
+        (hub / rendered.RENDERED_PROJECTS).write_text('{"projects": []}', encoding="utf-8")
         git(hub, "commit", "--quiet", "--all", "-m", "three")
         head = git(hub, "rev-parse", "HEAD")
 
@@ -547,7 +548,7 @@ class TestARefusalBeforeAnythingRuns:
 
         assert refused.code is FleetErrorCode.PROJECT_SPEC_INVALID
         assert refused.message.startswith(
-            f"{spec_plans.RENDERED_PROJECTS} at {head[:12]} is not an object of projects "
+            f"{rendered.RENDERED_PROJECTS} at {head[:12]} is not an object of projects "
             "under 'projects': "
         )
 

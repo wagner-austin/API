@@ -76,7 +76,6 @@ from platform_core.json_utils import (
 from platform_core.mcp_client import McpCredentials, call_mcp_tool
 
 from fleet.core import _test_hooks, export, mirror_fetch
-from fleet.core.checkout import repository_name
 from fleet.core.declared import DeclaredProject
 
 #: The queue's tool a publication calls.
@@ -206,27 +205,21 @@ class MainHistoryPublication(TypedDict):
     refused: tuple[MainHistoryRefused, ...]
 
 
-def source_remotes(
-    projects: Sequence[DeclaredProject], rendered: Sequence[str]
-) -> tuple[dict[str, str], tuple[str, ...]]:
+def source_remotes(projects: Sequence[DeclaredProject]) -> tuple[dict[str, str], tuple[str, ...]]:
     """Each source repository and the remote its projects declare.
 
     Args:
         projects: The projects one read of the rolled registry found
-            (:func:`fleet.core.declared.read_declared`).
-        rendered: The workspace's ``rendered_remotes``: each repository that
-            declares its projects in its own folders, which may have no
-            registry file at all (osrs-lab, MCPs board task bdb69009).
+            (:func:`fleet.core.declared.read_declared`), the rows each
+            rendering repository renders among them (:mod:`fleet.core.rendered`).
 
     Returns:
-        The remote of every repository its projects and ``rendered`` agree
-        on, keyed by repository; and a :data:`REMOTES_DISAGREE_CODE` line for
-        each repository named with more than one remote, which is left out,
-        sorted.
+        The remote of every repository its projects agree on, keyed by
+        repository; and a :data:`REMOTES_DISAGREE_CODE` line for each
+        repository whose projects name more than one remote, which is left
+        out, sorted.
     """
     named: dict[str, set[str]] = {}
-    for remote in rendered:
-        named.setdefault(repository_name(remote), set()).add(remote)
     for project in projects:
         source = project["source"]
         if source is not None:

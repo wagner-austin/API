@@ -55,6 +55,7 @@ def test_publishes_source_coordinates_from_the_commit_instead_of_keys_or_working
                 "source": source,
                 "readsHost": False,
                 "probeTarget": None,
+                "rendered": False,
             }
         )
     repo = tmp_path / "registry"
@@ -62,7 +63,7 @@ def test_publishes_source_coordinates_from_the_commit_instead_of_keys_or_working
     for relative in files:
         if "/projects/" in relative:
             (repo / relative).write_text(project_file([]), encoding="utf-8")
-    read = declared.read_declared(repo)
+    read = declared.read_declared(repo, rendered={})
     assert not isinstance(read, str)
     endpoint = FakeQueue(
         [dump_json_str({"published": 4, "removed": 0, "refused": 0, "retired": []})]

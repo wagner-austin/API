@@ -27,7 +27,6 @@ from __future__ import annotations
 import pathlib
 import shutil
 from collections.abc import Sequence
-from typing import Final
 
 from platform_core.error_codes_fleet import FleetErrorCode
 from platform_core.errors import AppError
@@ -37,7 +36,6 @@ from platform_core.json_utils import (
     dump_json_str,
     load_json_str,
     narrow_json_to_dict,
-    require_dict,
 )
 from platform_core.logging import get_logger
 from typing_extensions import TypedDict
@@ -51,16 +49,12 @@ from fleet.contracts.workspace import (
     encode_fleet_workspace,
     require_project,
 )
-from fleet.core import _test_hooks, mirror_fetch, names, served_gate
+from fleet.core import _test_hooks, names, rendered, served_gate
 from fleet.core.checkout import repository_name
 from fleet.core.queue_specs import QueuedSpec
 from fleet.core.workspace_files import JSON_SUFFIX, PROJECTS_DIRECTORY
 
 _log = get_logger(__name__)
-
-#: Where a repository renders the projects its folders declare, as MCPs'
-#: service-manifests and osrs-lab's ``scripts/fleet_projects.py`` write it.
-RENDERED_PROJECTS: Final = "scripts/fleet/fleet-projects.json"
 
 
 def spec_plan(workspace: FleetWorkspace, *, project: str, spec: JobSpec) -> ProjectConfig:
@@ -153,8 +147,8 @@ def rendered_plan(
     """A project's plan as a repository's commit renders it, decoded as a spec.
 
     A repository that declares its projects in its own folders renders them
-    into :data:`RENDERED_PROJECTS` (osrs-lab, MCPs board task bdb69009), so a
-    run with no queued job, a host target's, reads its row there at the
+    (:mod:`fleet.core.rendered`, osrs-lab since MCPs board task bdb69009), so
+    a run with no queued job, a host target's, reads its row there at the
     commit it runs.
 
     Args:
@@ -167,25 +161,15 @@ def rendered_plan(
         The row, as :func:`spec_plan` decodes it.
 
     Raises:
-        AppError: As :func:`fleet.core.mirror_fetch.read` says when the
-            commit tracks no render; ``WORKSPACE_PROJECT_UNKNOWN`` when its
-            render does not name the project; ``PROJECT_SPEC_INVALID`` when
-            the render is not an object of projects, or as :func:`spec_plan`.
+        AppError: As :func:`fleet.core.rendered.rendered_rows` says;
+            ``WORKSPACE_PROJECT_UNKNOWN`` when the render does not name the
+            project; or as :func:`spec_plan`.
     """
-    named = f"{RENDERED_PROJECTS} at {head[:12]}"
-    try:
-        document = narrow_json_to_dict(
-            load_json_str(mirror_fetch.read(mirror, "show", f"{head}:{RENDERED_PROJECTS}"))
-        )
-        row = require_dict(document, "projects").get(project)
-    except (InvalidJsonError, JSONTypeError) as refused:
-        raise AppError(
-            FleetErrorCode.PROJECT_SPEC_INVALID,
-            f"{named} is not an object of projects under 'projects': {refused}",
-        ) from refused
+    row = rendered.rendered_rows(mirror, head).get(project)
     if row is None:
         raise AppError(
-            FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN, f"{named} renders no project {project!r}"
+            FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN,
+            f"{rendered.RENDERED_PROJECTS} at {head[:12]} renders no project {project!r}",
         )
     text = dump_json_str(row)
     return spec_plan(workspace, project=project, spec=JobSpec(text=text, digest=spec_digest(text)))
@@ -255,7 +239,6 @@ def stage_registry(
 
 
 __all__ = [
-    "RENDERED_PROJECTS",
     "SpecCandidate",
     "job_plan",
     "rendered_plan",
