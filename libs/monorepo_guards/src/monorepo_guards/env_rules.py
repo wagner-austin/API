@@ -36,6 +36,12 @@ class EnvRule:
     # `COVERAGE_FILE` and the BLAS thread caps -- before `subprocess.run`
     # hands it over. The package runs under the system interpreter before any
     # venv exists, so it reads the environment there and nowhere else.
+    #
+    # `tools/maketools/scripts/reaped.py` joined it on 2026-12-11 (MCPs board
+    # task 47f957cd) when the standalone child-reaper launcher was lifted from
+    # MCPs `packages/process-stop`: it runs under any system interpreter with
+    # nothing installed, puts `src` on `sys.path`, and hands `os.environ`
+    # straight through to `process_stop.child_reaper.run_reaped`.
     _ALLOW_SUFFIXES: ClassVar[set[str]] = {
         "src/platform_core/toml_utils.py",
         "src/platform_core/config/_utils.py",
@@ -46,6 +52,7 @@ class EnvRule:
         "tests/test_config_loader.py",
         "tests/test_env_rules.py",
         "tools/hpc-wake/scripts/run_cycle.py",
+        "tools/maketools/scripts/reaped.py",
         "tools/maketools/src/maketools/_test_hooks.py",
     }
 
