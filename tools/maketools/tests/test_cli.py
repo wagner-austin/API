@@ -122,7 +122,15 @@ def test_test_mutation_records_contexts_and_runs_the_step(world: World, cwd: Pat
     world.capturing_answers[tuple(POETRY_EXECUTABLE_ARGV)] = ok("/v/bin/python\n")
     world.answer = lambda argv: ok("abc123\n" if argv[1] == "merge-base" else "")
     assert dispatch(["test", "--mutation", "--no-sweep", "-k", "x"]) == 0
-    assert world.inheriting_calls[0]["argv"][-3:] == ("--cov-context=test", "-k", "x")
+    suite_report = (cwd / "runs").resolve() / ".suite-deadbeef.xml"
+    assert world.inheriting_calls[0]["argv"][-6:] == (
+        "--cov-context=test",
+        "-o",
+        "junit_family=xunit1",
+        f"--junitxml={suite_report}",
+        "-k",
+        "x",
+    )
     assert [call["argv"][:2] for call in world.answering_calls] == [
         ("git", "rev-parse"),
         ("git", "merge-base"),

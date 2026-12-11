@@ -148,10 +148,13 @@ def test_this_package_s_own_lifts_hold_their_pins() -> None:
         "src/maketools/mutation/context.py",
         "src/maketools/mutation/cosmic.py",
         "src/maketools/mutation/report.py",
+        "src/maketools/mutation/routing.py",
         "src/maketools/mutation/sites.py",
         "src/maketools/mutation/step.py",
+        "src/maketools/mutation/testing_exception.py",
         "src/maketools/mutation/timing.py",
         "src/maketools/mutation/trials.py",
+        "src/maketools/mutation/workers.py",
         "src/maketools/check_deadline.py",
         "src/maketools/child_reaper.py",
         "src/maketools/process_tree_stop.py",
@@ -170,7 +173,7 @@ def test_lift_check_passes_this_package_and_says_how_many_it_read(
     assert dispatch(["lift-check"]) == 0
     (line,) = world.lines
     assert line == (
-        "lift-check: 17 of 17 lifted file(s) hold their pinned bytes from MCPs (2 source revisions)"
+        "lift-check: 20 of 20 lifted file(s) hold their pinned bytes from MCPs (2 source revisions)"
     )
 
 

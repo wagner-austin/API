@@ -285,6 +285,7 @@ def test_run_tests_writes_junit_xml_when_results_directory_is_set(
         f"--junitxml={results / 'tools+fleet.pytest.junit.xml'}"
         in world.inheriting_calls[2]["argv"]
     )
+    (package / "runs" / ".mutation-deadbeef").rmdir()
     (package / "runs" / ".suite-deadbeef.xml").write_text("<testsuite/>", encoding="utf-8")
     world.environment = {"PATH": "/bin"}
     assert run_tests(package, [], sweep=False, mutation=True) == 0
