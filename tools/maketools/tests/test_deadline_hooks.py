@@ -11,7 +11,7 @@ import pytest
 from maketools import _test_hooks
 from maketools.budget_run import DeadlineContext, run_check_budget
 from maketools.check_deadline import UNSTOPPED, CheckDeadline, DeadlineStop, cleanup_lines
-from maketools.process_tree_stop import TreeStop
+from process_stop.process_tree_stop import TreeStop
 from tests.conftest import World
 
 

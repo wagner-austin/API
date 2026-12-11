@@ -16,6 +16,7 @@ import pytest
 from platform_core.error_codes_tooling import MutationErrorCode
 from platform_core.errors import AppError
 
+from corvis_stdlib.check_budget import OVER_BUDGET_EXIT_CODE
 from maketools.bounded_spans import (
     MUTATION_BOUND_SECONDS,
     MUTATION_SPAN,
@@ -29,7 +30,6 @@ from maketools.bounded_spans import (
     span_lines,
     spans_split,
 )
-from maketools.check_budget import OVER_BUDGET_EXIT_CODE
 
 
 def _span(seconds: int, ended: float = 1000.0) -> BoundedSpan:

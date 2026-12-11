@@ -13,10 +13,14 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
+import sys
+import time
 from pathlib import Path
 from typing import Final, NamedTuple
 
-from maketools.process_table_linux import (
+import pytest
+
+from process_stop.process_table_linux import (
     PARENT_FIELD_AFTER_COMMAND,
     PROC_ROOT,
     START_FIELD_AFTER_COMMAND,
@@ -25,7 +29,9 @@ from maketools.process_table_linux import (
     ProcessLineage,
     ProcRoot,
     lineage_of,
+    own_children,
     read_lineage,
+    reap_ended_children,
     signal_lineage,
 )
 
@@ -125,6 +131,20 @@ def test_a_real_child_is_found_under_this_process_and_signalled_exactly() -> Non
     assert child.wait(timeout=10) == -signal.SIGTERM
 
 
+def test_a_real_child_s_working_directory_link_is_read_as_the_kernel_spells_it(
+    tmp_path: Path,
+) -> None:
+    table = ProcRoot(PROC_ROOT)
+    child = subprocess.Popen(["sleep", "30"], cwd=tmp_path)
+    try:
+        assert table.link(f"{child.pid}/cwd") == str(tmp_path.resolve())
+    finally:
+        child.kill()
+        child.wait(timeout=10)
+    with pytest.raises(FileNotFoundError):
+        table.link(f"{child.pid}/cwd")
+
+
 def test_a_row_whose_start_the_pid_no_longer_holds_is_not_signalled() -> None:
     table = ProcRoot(PROC_ROOT)
     child = subprocess.Popen(["sleep", "30"])
@@ -156,3 +176,42 @@ def test_a_process_reaped_between_its_reading_and_its_signal_is_not_signalled() 
     reaping = ReapingTable(child=child, real=ProcRoot(PROC_ROOT))
     assert signal_lineage(reaping, row, signal.SIGTERM) is False
     assert child.poll() == -signal.SIGKILL
+
+
+def test_this_process_s_own_children_are_read_from_the_kernel_and_a_reaped_one_leaves() -> None:
+    first = subprocess.Popen(["sleep", "30"])
+    second = subprocess.Popen(["sleep", "30"])
+    assert {first.pid, second.pid} <= own_children()
+    os.kill(first.pid, signal.SIGKILL)
+    assert first.wait(timeout=10) == -signal.SIGKILL
+    assert first.pid not in own_children()
+    assert second.pid in own_children()
+    os.kill(second.pid, signal.SIGKILL)
+    assert second.wait(timeout=10) == -signal.SIGKILL
+
+
+def test_reaping_is_limited_to_owned_ended_children() -> None:
+    """An existing caller's child retains its wait status; a still-live child is not waited on.
+
+    Moved here from packages/maketools' test_publish_cancellation.py with the
+    function it tests (board task 420bd766 wrote it).
+    """
+    with subprocess.Popen([sys.executable, "-c", "import signal; signal.pause()"]) as live:
+        try:
+            reap_ended_children(frozenset((live.pid, os.getpid())))
+            assert lineage_of(ProcRoot(PROC_ROOT), live.pid) is not None
+            with subprocess.Popen([sys.executable, "-c", "raise SystemExit(7)"]) as ended:
+                until = time.monotonic() + 10
+                while (
+                    lineage_of(ProcRoot(PROC_ROOT), ended.pid) is not None
+                    and time.monotonic() < until
+                ):
+                    time.sleep(0.01)
+                assert lineage_of(ProcRoot(PROC_ROOT), ended.pid) is None
+                reap_ended_children(frozenset((ended.pid,)))
+                with pytest.raises(ChildProcessError):
+                    os.waitpid(ended.pid, os.WNOHANG)
+            assert lineage_of(ProcRoot(PROC_ROOT), live.pid) is not None
+        finally:
+            live.terminate()
+        assert live.wait(timeout=10) == -signal.SIGTERM

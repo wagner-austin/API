@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from corvis_stdlib.check_budget import OVER_BUDGET_EXIT_CODE, WHOLE_CHECK_SPLIT
 from maketools import _test_hooks
-from maketools.check_budget import OVER_BUDGET_EXIT_CODE, WHOLE_CHECK_SPLIT
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = PACKAGE_ROOT.parents[1]

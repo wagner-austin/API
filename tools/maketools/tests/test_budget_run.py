@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from platform_core.errors import AppError
 
+from corvis_stdlib.check_budget import OVER_BUDGET_EXIT_CODE, UNBUDGETED_TARGET, WHOLE_CHECK_SPLIT
 from maketools.bounded_spans import MUTATION_SPAN, SPANS_ENVIRONMENT_KEY, span_line
 from maketools.budget_run import run_check_budget
-from maketools.check_budget import OVER_BUDGET_EXIT_CODE, UNBUDGETED_TARGET, WHOLE_CHECK_SPLIT
 from maketools.check_results import (
     FAILURES_FILE_NAME,
     RESULTS_ENVIRONMENT_KEY,
@@ -24,9 +24,9 @@ from maketools.check_results import (
     results_assignment,
     results_directory,
 )
-from maketools.child_reaper import reaped_argv
 from maketools.cli import dispatch, repository_root
 from maketools.workspace import FANOUT_WALL_SECONDS
+from process_stop.child_reaper import reaped_argv
 from tests.conftest import InheritingCall, World
 
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from maketools.check_budget import (
+from corvis_stdlib.check_budget import (
     BUDGET_SECONDS,
     OVER_BUDGET_EXIT_CODE,
     WHOLE_CHECK_SPLIT,

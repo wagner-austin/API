@@ -21,12 +21,13 @@ from typing import TypedDict
 
 import pytest
 
-from maketools import _test_hooks, process_tree_stop
+from maketools import _test_hooks
 from maketools.check_deadline import TimerHandle
 from maketools.commands import CommandResult
 from maketools.processes import ProcessRow
+from process_stop import process_tree_stop
 
-pytest_plugins = ("tests._deadline_subreaper",)
+pytest_plugins = ("tests._subreaper",)
 
 
 class RecordedTimer:
