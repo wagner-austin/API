@@ -133,6 +133,10 @@ def write_fleet_workspace(tmp_path: pathlib.Path, *, project: str) -> pathlib.Pa
         "node_poll_seconds": 5,
         "native_evidence_seconds": 600,
         "prepare_store_remote": "https://github.com/wagner-austin/MCPs.git",
+        # Required by the workspace contract since MCPs board task bdb69009;
+        # empty because only the hub's main-history pass and a host target
+        # read the repositories that render their own projects.
+        "rendered_remotes": [],
         "ledger": "runs/ledger.jsonl",
         "feed": "runs/feed.jsonl",
         "leases": "runs/leases.json",
