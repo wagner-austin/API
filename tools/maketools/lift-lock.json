@@ -8,6 +8,12 @@
       "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
+      "path": "src/corvis_stdlib/span_bounds.py",
+      "source": "packages/corvis-stdlib/src/corvis_stdlib/span_bounds.py",
+      "sha256": "b4bf4fc525ea03c192befdca2d11d0d814885572f1ba78a99cbd2365591e53f2",
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
+    },
+    {
       "path": "src/maketools/mutation/baseline.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/baseline.py",
       "sha256": "21219255adb564933eda5e0c79f7567c6fe8795f729208e02b2da2efa665039f",

@@ -17,6 +17,7 @@ import pytest
 from platform_core.errors import AppError
 from platform_core.json_utils import JSONTypeError
 
+from corvis_stdlib.span_bounds import NETBOOT_BOUND_SECONDS, NETBOOT_SPAN, SEPARATE_BOUNDS
 from maketools.cli import dispatch, main
 from maketools.lift import (
     LIFT_LOCK_NAME,
@@ -143,6 +144,7 @@ def test_this_package_s_own_lifts_hold_their_pins() -> None:
     lock = read_lift_lock(PACKAGE_ROOT)
     assert [entry["path"] for entry in lock["entries"]] == [
         "src/corvis_stdlib/check_budget.py",
+        "src/corvis_stdlib/span_bounds.py",
         "src/maketools/mutation/baseline.py",
         "src/maketools/mutation/changes.py",
         "src/maketools/mutation/context.py",
@@ -174,8 +176,9 @@ def test_lift_check_passes_this_package_and_says_how_many_it_read(
     assert dispatch(["lift-check"]) == 0
     (line,) = world.lines
     assert line == (
-        "lift-check: 21 of 21 lifted file(s) hold their pinned bytes from MCPs (1 source revisions)"
+        "lift-check: 22 of 22 lifted file(s) hold their pinned bytes from MCPs (1 source revisions)"
     )
+    assert SEPARATE_BOUNDS[NETBOOT_SPAN] == NETBOOT_BOUND_SECONDS == 1800
 
 
 def test_lift_check_fails_a_drifted_package_naming_each_file(
