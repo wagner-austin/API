@@ -199,7 +199,12 @@ def test_reaping_is_limited_to_owned_ended_children() -> None:
     with subprocess.Popen([sys.executable, "-c", "import signal; signal.pause()"]) as live:
         try:
             reap_ended_children(frozenset((live.pid, os.getpid())))
-            assert lineage_of(ProcRoot(PROC_ROOT), live.pid) is not None
+            live_before = lineage_of(ProcRoot(PROC_ROOT), live.pid)
+            assert (
+                live_before is not None
+                and live_before.pid == live.pid
+                and live_before.parent == os.getpid()
+            )
             with subprocess.Popen([sys.executable, "-c", "raise SystemExit(7)"]) as ended:
                 until = time.monotonic() + 10
                 while (
@@ -211,7 +216,8 @@ def test_reaping_is_limited_to_owned_ended_children() -> None:
                 reap_ended_children(frozenset((ended.pid,)))
                 with pytest.raises(ChildProcessError):
                     os.waitpid(ended.pid, os.WNOHANG)
-            assert lineage_of(ProcRoot(PROC_ROOT), live.pid) is not None
+            live_after = lineage_of(ProcRoot(PROC_ROOT), live.pid)
+            assert live_after == live_before
         finally:
             live.terminate()
         assert live.wait(timeout=10) == -signal.SIGTERM
