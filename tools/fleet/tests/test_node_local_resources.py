@@ -286,6 +286,7 @@ def _staging(directories: tuple[str, ...], *, exclusive: tuple[str, ...] = ()) -
         reads_host=False,
         probe_target=None,
         docker_stages=(),
+        nix_check_environment=None,
     )
 
 

@@ -3,6 +3,7 @@
   "minimum_workers": 5,
   "expected_minutes": 135,
   "required_tags": ["linux"],
+  "nix_check_environment": "freecad-check.nix",
   "source": {
     "remote": "https://github.com/wagner-austin/coax-drone.git",
     "path": "",

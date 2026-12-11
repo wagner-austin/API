@@ -106,6 +106,7 @@ def _plan(required_tags: tuple[NodeTag, ...]) -> ProjectConfig:
         reads_host=False,
         probe_target=None,
         docker_stages=(),
+        nix_check_environment=None,
     )
 
 

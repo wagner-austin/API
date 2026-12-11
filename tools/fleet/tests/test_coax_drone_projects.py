@@ -51,6 +51,7 @@ def test_the_full_check_bootstraps_pinned_freecad_and_stages_shared_python() -> 
     # day was at five (28bda301, 299 s).
     assert project["minimum_workers"] == 5
     assert project["worker_ram_gb"] == 2.0
+    assert project["nix_check_environment"] == "freecad-check.nix"
     assert project["source"] == ProjectSource(
         remote="https://github.com/wagner-austin/coax-drone.git",
         path="",

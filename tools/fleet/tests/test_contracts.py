@@ -76,6 +76,7 @@ def _project(*, minimum_workers: int = 4, expected_minutes: int = 5) -> ProjectC
         reads_host=False,
         probe_target=None,
         docker_stages=(),
+        nix_check_environment=None,
     )
 
 

@@ -39,6 +39,7 @@ from fleet.contracts.mutation_checker import (
     decode_mutation_step,
     encode_mutation_step,
 )
+from fleet.contracts.nix_check_environment import decode_nix_check_environment
 from fleet.contracts.node import decode_node_name
 from fleet.contracts.probe import decode_probe_target
 from fleet.contracts.release_artifact import (
@@ -223,6 +224,7 @@ class ProjectConfig(TypedDict):
     reads_host: bool
     probe_target: str | None
     docker_stages: tuple[DockerStage, ...]
+    nix_check_environment: str | None
 
 
 def run_ram_gb(project: ProjectConfig, workers: int) -> float:
@@ -304,6 +306,7 @@ def encode_project_config(project: ProjectConfig) -> JSONObject:
         "reads_host": project["reads_host"],
         "probe_target": project["probe_target"],
         "docker_stages": encode_docker_stages(project["docker_stages"]),
+        "nix_check_environment": project["nix_check_environment"],
     }
 
 
@@ -531,6 +534,7 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
     source = decode_project_source(value["source"], field="project.source")
     if shared_venv:
         require_fillable_deps(source)
+    reads_host = decode_reads_host(value.get("reads_host"))
     return ProjectConfig(
         worker_ram_gb=worker_ram_gb,
         minimum_workers=minimum_workers,
@@ -551,9 +555,14 @@ def decode_project_config(value: JSONValue) -> ProjectConfig:
         release_artifact=decode_release_artifact(value.get("release_artifact")),
         mutation=decode_mutation_step(value.get("mutation_checker"), value.get("mutation_runner")),
         host_target=decode_host_target(value.get("host_target")),
-        reads_host=decode_reads_host(value.get("reads_host")),
+        reads_host=reads_host,
         probe_target=decode_probe_target(value.get("probe_target")),
         docker_stages=decode_docker_stages(value.get("docker_stages")),
+        nix_check_environment=decode_nix_check_environment(
+            value.get("nix_check_environment"),
+            reads_host=reads_host,
+            required_tags=required_tags,
+        ),
     )
 
 

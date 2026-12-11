@@ -52,6 +52,7 @@ _PROJECTS = {
         reads_host=False,
         probe_target=None,
         docker_stages=(),
+        nix_check_environment=None,
     )
     for project, worker_ram_gb, minimum_workers, worker_cores, measurement in (
         ("services/Model-Trainer", 1.5, 2, 1, None),
