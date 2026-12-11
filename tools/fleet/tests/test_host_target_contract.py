@@ -3,8 +3,9 @@
 Criterion A2: a malformed host target is refused by name, and the registry
 names the remote whose render declares osrs-lab/manual-desktop's (MCPs
 board task bdb69009). The values each case expects are written by hand from
-the task: each refusal's field is the key its case spoiled. The round-trip property runs over generated host targets, and each
-spoiled form is one encode never produces.
+the task: each refusal's field is the key its case spoiled. The round-trip
+property runs over generated host targets, and each spoiled form is one
+encode never produces.
 """
 
 from __future__ import annotations
