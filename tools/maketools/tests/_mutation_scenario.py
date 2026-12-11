@@ -93,7 +93,7 @@ def coverage_report(contexts: dict[str, list[str]]) -> str:
     Returns:
         The JSON text.
     """
-    executed: list[JSONValue] = sorted(map(int, contexts))
+    executed: list[JSONValue] = [int(line) for line in sorted(contexts, key=int)]
     context_map: JSONObject = {line: [*names] for line, names in contexts.items()}
     measured: JSONObject = {
         "executed_lines": executed,

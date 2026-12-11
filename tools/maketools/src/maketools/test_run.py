@@ -65,7 +65,7 @@ WHAT THIS ADDS OVER THE INLINE RECIPE
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Final
@@ -258,7 +258,7 @@ def _report_arguments(
 def _suite_report_arguments(
     project: Path,
     repo_root: Path | None,
-    environment: Mapping[str, str],
+    environment: dict[str, str],
     runs: Path,
     run_token: str,
     *,
