@@ -5,133 +5,127 @@
       "path": "src/corvis_stdlib/check_budget.py",
       "source": "packages/corvis-stdlib/src/corvis_stdlib/check_budget.py",
       "sha256": "de5601363b9632952d32bdd8c201e8afcc9ac887a4808d6a8b57bacb5aa521eb",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/baseline.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/baseline.py",
       "sha256": "21219255adb564933eda5e0c79f7567c6fe8795f729208e02b2da2efa665039f",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/changes.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/changes.py",
       "sha256": "f01d40a10fde8b35e507c87186ee15ced092aacf5fb4adf1e92e53ffa29681bf",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/context.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/context.py",
       "sha256": "d262e05d6429b1375eb597301ac0af9b050029677195138c01a0ec46b791fc60",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/cosmic.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/cosmic.py",
       "sha256": "b787d809ceca194a23f0ae80e155455f4b49fb248151efb6654358cdaf2c3538",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/report.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/report.py",
       "sha256": "e744021b062309a865add9b9f27e3b578da3a8f6fbac2bc907b69901699d1302",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/routing.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/routing.py",
       "sha256": "07f160005125de1b95349e8c63c4cfa78b459d3ae3f86b3225ab5e43b4f07281",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/sites.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/sites.py",
       "sha256": "d196f83b8b9f69e1afc3786637435a7fe587bd45d67000ecbed5952fd26d7802",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/step.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/step.py",
       "sha256": "658198bb7e595c277cedf38bf48b720dfa7cacc5e7e50cfb9d4d96e57f9300ea",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/testing_exception.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/testing_exception.py",
       "sha256": "9026fdd4d3955a429e3b92676bb4ca27d33d758468e57b035e24fb5ebad23213",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/timing.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/timing.py",
       "sha256": "d669a8e16c696c018ed985c7cd9ef841c770ca0758959ff635b7988cb2ad9126",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/trials.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/trials.py",
       "sha256": "4c590e22c4f91473c8aaa1bd561ca7ab0efb43b74e8f4230bf2f53bbe100807a",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/mutation/workers.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/workers.py",
       "sha256": "a294dc1c41340bb62d55530797ac45455ca32f4096d47622681ba0a1209b461b",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/maketools/check_deadline.py",
       "source": "packages/fleet-tools/src/fleet_tools/check_deadline.py",
       "sha256": "fed120ddd2094df2ebbcc25ce8c9367e8f544f6aaa78b0140481be557ff157d9",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/process_stop/child_reaper.py",
       "source": "packages/process-stop/src/process_stop/child_reaper.py",
       "sha256": "67e38d6b5b53714ba14ded00f0c9674b4e37a760c843a0d86029c817da3f8c3c",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/process_stop/process_tree_stop.py",
       "source": "packages/process-stop/src/process_stop/process_tree_stop.py",
       "sha256": "15a6dca87f8746a7a61781740782bde52216ed16bd45521c8678f5c8a31b0645",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "src/process_stop/process_table_linux.py",
       "source": "packages/process-stop/src/process_stop/process_table_linux.py",
       "sha256": "eb9e7c3660d96aa8ac5c06655b12b41e218ae4460af0207a21bb1aea2d36cc95",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "scripts/reaped.py",
       "source": "packages/process-stop/scripts/reaped.py",
       "sha256": "5c43bed6cffb3fccdc7b1be6417894734fcbe81437b4a5d481c13d320df6ed82",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
-    },
-    {
-      "path": "tests/test_child_reaper.py",
-      "source": "packages/process-stop/tests/test_child_reaper.py",
-      "sha256": "d1990a4092b84f9206096e580f93710f4840ae6c7c00a4f53b39906464571745",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "tests/test_process_lineage.py",
       "source": "packages/process-stop/tests/test_process_lineage.py",
-      "sha256": "84340ceaff95fc3b52626523587ca661457ac47967083f81b7c68810fab435c0",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "sha256": "e9806cba7540e15eebe28bfe6eb672c5c8e62e886bcd18bd28ed213d4efeb1b2",
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "tests/test_process_tree_stop.py",
       "source": "packages/process-stop/tests/test_process_tree_stop.py",
       "sha256": "9cd5025c98cdb6190643b792d25a0f0bfb11ea2dde62d7ffeb5b2f773e624a19",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     },
     {
       "path": "tests/_subreaper.py",
       "source": "packages/process-stop/tests/_subreaper.py",
       "sha256": "f07c79840cca496b8a2725e50e069ac5778d90e12d438e4c08718a878783d1bc",
-      "revision": "788dc7aef66bec0ccc7ea6446a32fd34dadcd349"
+      "revision": "8ffa6cf93f5f6777a6c45419904d05775b4286c2"
     }
   ]
 }
