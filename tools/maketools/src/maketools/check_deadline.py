@@ -12,7 +12,7 @@ a runner can read while its own thread waits on a child. When it fires it
 prints the check's failure at once (:func:`deadline_line`), so the receipt
 is written when the budget is spent, never after it; then the
 ``stop_descendants`` seam stops every process the runner started
-(:mod:`maketools.process_tree_stop`), so the waiting thread's child
+(:mod:`process_stop.process_tree_stop`), so the waiting thread's child
 returns, and :meth:`CheckDeadline.settle` says what the stop came to and how
 long it took, which the runner prints after the budget's verdict
 (:func:`cleanup_lines`) and fails as over budget.
@@ -21,8 +21,8 @@ A SUBREAPER REAPS NOTHING ITSELF. Arming makes the runner the child
 subreaper, so an orphan of the check is adopted by the runner, which waits
 only for its own child: one that ends stays the runner's zombie, in the
 process table, as fleet job e1af615e's session-audit cases found. So a
-held check's runner starts each command as ``reaped``
-(:mod:`maketools.child_reaper`), which reaps every orphan of its own tree
+held check's runner starts each command reaped
+(:mod:`process_stop.child_reaper`), which reaps every orphan of its own tree
 as it ends, as init would.
 
 ONE BUDGET. The limit is :data:`maketools.check_budget.BUDGET_SECONDS`, the
@@ -50,8 +50,8 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Final, NamedTuple, Protocol
 
-from .check_budget import BUDGET_SECONDS
-from .process_tree_stop import STOP_GRACE_SECONDS, TreeStop
+from corvis_stdlib.check_budget import BUDGET_SECONDS
+from process_stop.process_tree_stop import STOP_GRACE_SECONDS, TreeStop
 
 
 class DeadlineStop(NamedTuple):

@@ -33,7 +33,7 @@ from typing import Final, NamedTuple
 from platform_core.error_codes_tooling import MutationErrorCode
 from platform_core.errors import AppError
 
-from maketools.check_budget import OVER_BUDGET_EXIT_CODE, budgeted_exit_code
+from corvis_stdlib.check_budget import OVER_BUDGET_EXIT_CODE, budgeted_exit_code
 
 #: The variable naming the check's span file: MCPs' name, so one variable
 #: means one thing in both repositories.

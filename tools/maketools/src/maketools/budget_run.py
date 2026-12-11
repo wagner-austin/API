@@ -22,6 +22,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Final, NamedTuple
 
+from corvis_stdlib.check_budget import (
+    BUDGET_SECONDS,
+    OVER_BUDGET_EXIT_CODE,
+    UNBUDGETED_TARGET,
+    WHOLE_CHECK_SPLIT,
+    verdict_lines,
+)
 from maketools import _test_hooks
 from maketools.bounded_spans import (
     SPANS_ENVIRONMENT_KEY,
@@ -31,13 +38,6 @@ from maketools.bounded_spans import (
     span_lines,
     spans_split,
 )
-from maketools.check_budget import (
-    BUDGET_SECONDS,
-    OVER_BUDGET_EXIT_CODE,
-    UNBUDGETED_TARGET,
-    WHOLE_CHECK_SPLIT,
-    verdict_lines,
-)
 from maketools.check_deadline import ArmTimerProtocol, CheckDeadline, cleanup_lines
 from maketools.check_reports import write_summaries
 from maketools.check_results import (
@@ -46,9 +46,9 @@ from maketools.check_results import (
     results_assignment,
     results_directory,
 )
-from maketools.child_reaper import reaped_argv
-from maketools.process_tree_stop import TreeStop
 from maketools.workspace import FANOUT_WALL_SECONDS
+from process_stop.child_reaper import reaped_argv
+from process_stop.process_tree_stop import TreeStop
 
 #: The span file's name under the package's ``runs/``, before the check's token.
 SPANS_PREFIX: Final[str] = ".check-spans-"

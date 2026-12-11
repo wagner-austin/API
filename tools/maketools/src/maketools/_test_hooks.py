@@ -26,7 +26,6 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Final, Protocol
 
-from maketools import process_tree_stop
 from maketools.check_deadline import ArmTimerProtocol, TimerHandle
 from maketools.commands import (
     CommandResult,
@@ -42,6 +41,7 @@ from maketools.processes import (
     linux_process_row,
     linux_process_table,
 )
+from process_stop import process_tree_stop
 
 
 class NowProtocol(Protocol):

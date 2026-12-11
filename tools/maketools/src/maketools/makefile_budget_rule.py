@@ -34,7 +34,7 @@ import re
 from pathlib import Path
 from typing import Final
 
-from maketools.check_budget import UNBUDGETED_TARGET
+from corvis_stdlib.check_budget import UNBUDGETED_TARGET
 from maketools.makefile_banner_rule import recipe_of_check_target
 from maketools.makefile_grammar import Violation, makefile_depth, tracked_makefiles
 

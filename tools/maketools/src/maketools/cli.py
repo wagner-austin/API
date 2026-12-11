@@ -18,7 +18,6 @@ from platform_core.errors import AppError
 from maketools import _test_hooks, workspace
 from maketools.align_command import command_align
 from maketools.budget_run import run_check_budget
-from maketools.child_reaper import run_reaped
 from maketools.concurrent_run import command_concurrent
 from maketools.env_run import run_env
 from maketools.guard_run import run_guard
@@ -36,6 +35,7 @@ from maketools.probe_run import run_probe
 from maketools.reap import DEFAULT_OLDER_THAN_MINUTES, sweep_stale
 from maketools.test_command import command_test
 from maketools.venv_check import check_venv
+from process_stop.child_reaper import ReapedUsageError, run_reaped
 
 #: The flag that sets the sweep's minimum age.
 OLDER_THAN_FLAG: Final[str] = "--older-than-minutes"
@@ -50,12 +50,14 @@ def command_reaped(arguments: Sequence[str]) -> int:
     Returns:
         The command's exit status.
     """
-    return run_reaped(
-        arguments,
-        working_directory=Path.cwd(),
-        environment=_test_hooks.environ(),
-        usage_error=lambda message: AppError(MaketoolsErrorCode.USAGE, message),
-    )
+    try:
+        return run_reaped(
+            arguments,
+            working_directory=Path.cwd(),
+            environment=_test_hooks.environ(),
+        )
+    except ReapedUsageError as error:
+        raise AppError(MaketoolsErrorCode.USAGE, str(error)) from error
 
 
 def command_venv_check(arguments: Sequence[str]) -> int:
