@@ -12,8 +12,9 @@ programs), and the suite's report the shape pytest's xunit1 JUnit output has
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+from platform_core.json_utils import JSONObject, JSONValue, dump_json_str
 
 from maketools.mutation.context import Ran
 
@@ -63,7 +64,7 @@ NOT_ADDED = ("src/p/old.py", "core/NumberReplacer", 0, 3, 15)
 
 def _dump_line(site: tuple[str, str, int, int, int]) -> str:
     path, operator, occurrence, line, column = site
-    mutation: dict[str, object] = {
+    mutation: JSONObject = {
         "module_path": path,
         "operator_name": operator,
         "occurrence": occurrence,
@@ -72,9 +73,9 @@ def _dump_line(site: tuple[str, str, int, int, int]) -> str:
         "operator_args": {},
         "definition_name": "x",
     }
-    work_item: dict[str, object] = {"job_id": "j", "mutations": [mutation]}
-    dumped: list[object] = [work_item, None]
-    return json.dumps(dumped)
+    work_item: JSONObject = {"job_id": "j", "mutations": [mutation]}
+    dumped: list[JSONValue] = [work_item, None]
+    return dump_json_str(dumped, compact=False)
 
 
 DUMP = "\n".join(map(_dump_line, [UNRUN, STATIC, ANNOTATION, KEPT, CONTINUED, NOT_ADDED]))
@@ -92,14 +93,16 @@ def coverage_report(contexts: dict[str, list[str]]) -> str:
     Returns:
         The JSON text.
     """
-    measured: dict[str, object] = {
-        "executed_lines": sorted(map(int, contexts)),
-        "contexts": contexts,
+    executed: list[JSONValue] = sorted(map(int, contexts))
+    context_map: JSONObject = {line: [*names] for line, names in contexts.items()}
+    measured: JSONObject = {
+        "executed_lines": executed,
+        "contexts": context_map,
     }
-    files: dict[str, object] = {"src/p/m.py": measured}
-    meta: dict[str, object] = {"show_contexts": True}
-    report: dict[str, object] = {"meta": meta, "files": files}
-    return json.dumps(report)
+    files: JSONObject = {"src/p/m.py": measured}
+    meta: JSONObject = {"show_contexts": True}
+    report: JSONObject = {"meta": meta, "files": files}
+    return dump_json_str(report, compact=False)
 
 
 def junit_report(costs: dict[str, str]) -> str:
@@ -130,13 +133,13 @@ JUNIT_REPORT = (
 
 def _result(outcome: str, mutated: str) -> str:
     diff = f"--- mutation diff ---\n--- a/src/p/m.py\n+++ b/src/p/m.py\n@@ -5 +5 @@\n-x\n+{mutated}"
-    result: dict[str, object] = {
+    result: JSONObject = {
         "worker_outcome": "normal",
         "output": "",
         "test_outcome": outcome,
         "diff": diff,
     }
-    return json.dumps(result)
+    return dump_json_str(result, compact=False)
 
 
 class Commands:

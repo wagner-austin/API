@@ -109,4 +109,7 @@ def test_a_real_interpreter_without_cosmic_ray_fails_the_command() -> None:
     )
 
     assert ended.returncode == 1
-    assert "PackageNotFoundError" in ended.stderr
+    assert (
+        ended.stderr.splitlines()[-1]
+        == "importlib.metadata.PackageNotFoundError: No package metadata was found for cosmic-ray"
+    )

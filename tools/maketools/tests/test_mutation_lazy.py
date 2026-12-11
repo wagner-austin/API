@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+from platform_core.json_utils import JSONObject, JSONValue, dump_json_str
 
 from maketools.mutation.context import Ran
 from maketools.mutation.step import run_mutation_step
@@ -42,7 +43,7 @@ CONTEXTS = {"1": [""], "2": [f"{FAST}|run", f"{SLOW}|run"], "5": [""], "6": [f"{
 def _dump(sites: list[tuple[str, str, int, int, int]]) -> str:
     lines: list[str] = []
     for path, operator, occurrence, line, column in sites:
-        mutation: dict[str, object] = {
+        mutation: JSONObject = {
             "module_path": path,
             "operator_name": operator,
             "occurrence": occurrence,
@@ -51,9 +52,9 @@ def _dump(sites: list[tuple[str, str, int, int, int]]) -> str:
             "operator_args": {},
             "definition_name": "x",
         }
-        work_item: dict[str, object] = {"job_id": "j", "mutations": [mutation]}
-        dumped: list[object] = [work_item, None]
-        lines.append(json.dumps(dumped))
+        work_item: JSONObject = {"job_id": "j", "mutations": [mutation]}
+        dumped: list[JSONValue] = [work_item, None]
+        lines.append(dump_json_str(dumped, compact=False))
     return "\n".join(lines)
 
 
