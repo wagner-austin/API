@@ -74,8 +74,8 @@ class TestReadRendered:
 
         rows = rendered.read_rendered(tmp_path / "mirrors", [REMOTE])
 
-        assert isinstance(rows, dict)
-        assert list(rows.items()) == [("games/desk", DESK), ("games/chair", CHAIR)]
+        assert rows == {"games/desk": DESK, "games/chair": CHAIR}
+        assert list(rows) == ["games/desk", "games/chair"]
 
     def test_no_rendering_repository_reads_nothing(self, tmp_path: pathlib.Path) -> None:
         assert rendered.read_rendered(tmp_path / "mirrors", []) == {}
@@ -95,11 +95,10 @@ class TestReadRendered:
     ) -> None:
         _repository(tmp_path, None)
 
-        refused = rendered.read_rendered(tmp_path / "mirrors", [REMOTE])
+        refused = str(rendered.read_rendered(tmp_path / "mirrors", [REMOTE]))
 
-        assert isinstance(refused, str)
         assert refused.startswith(f"FLEET_RENDER_READ_FAILED: {REMOTE}: EXPORT_FAILED: git show ")
-        assert "scripts/fleet/fleet-projects.json" in refused
+        assert ":scripts/fleet/fleet-projects.json in " in refused
 
 
 class TestRenderedRows:
@@ -140,7 +139,6 @@ class TestReadRegistry:
         }
         loaded = _config.LoadedWorkspace(workspace, tmp_path / "registry", tmp_path)
 
-        read = hub_passes.read_registry(tmp_path, loaded)
+        read = str(hub_passes.read_registry(tmp_path, loaded))
 
-        assert isinstance(read, str)
-        assert read.startswith(f"FLEET_RENDER_READ_FAILED: {REMOTE}: EXPORT_FAILED: ")
+        assert read.startswith(f"FLEET_RENDER_READ_FAILED: {REMOTE}: EXPORT_FAILED: git show ")
