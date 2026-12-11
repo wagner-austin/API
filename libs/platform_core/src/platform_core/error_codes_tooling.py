@@ -524,6 +524,9 @@ class MutationErrorCode(ErrorCodeBase):
     # other than normally, so the mutant was judged by nothing.
     COSMIC_RAY_FAILED = "MUTATION_COSMIC_RAY_FAILED"
 
+    # The package's cosmic-ray is older than the minimum required version.
+    COSMIC_RAY_TOO_OLD = "MUTATION_COSMIC_RAY_TOO_OLD"
+
     # coverage could not report the suite's per-test contexts, so nothing
     # says which tests run a changed line.
     COVERAGE_UNAVAILABLE = "MUTATION_COVERAGE_UNAVAILABLE"
@@ -538,11 +541,6 @@ class MutationErrorCode(ErrorCodeBase):
     # and sets its timeout (MCPs board task 3b386c0d).
     BASELINE_UNREPORTED = "MUTATION_BASELINE_UNREPORTED"
 
-    # The package's prepare command, which derives files from its sources,
-    # failed over the restored sources. API's packages name none today; the
-    # code is here because the lifted core can raise it.
-    PREPARE_FAILED = "MUTATION_PREPARE_FAILED"
-
     # cosmic-ray left a mutated file differing from ``HEAD``; the step put
     # ``HEAD``'s bytes back before refusing.
     TREE_NOT_RESTORED = "MUTATION_TREE_NOT_RESTORED"
@@ -556,16 +554,20 @@ class MutationErrorCode(ErrorCodeBase):
     # ``<whole seconds> <epoch seconds it ended> <bounded span name>``.
     SPAN_UNREADABLE = "MUTATION_SPAN_UNREADABLE"
 
-    # The bound the step holds itself to could not be read. MCPs' boundary
-    # raises it when maketools' span-bound fails; API's reads its bound from
-    # ``maketools.bounded_spans`` in process, so it is here because the
-    # lifted core names it.
-    BOUND_UNREAD = "MUTATION_BOUND_UNREAD"
+    # PYTEST_XDIST_AUTO_NUM_WORKERS could not be read as a positive worker count.
+    WORKERS_UNREADABLE = "MUTATION_WORKERS_UNREADABLE"
 
-    # The step's bound passed with mutants not yet run: it started no
-    # further trial, put ``HEAD``'s bytes back, and named each mutant it did
-    # not run (MCPs board task 3b386c0d).
-    OVER_BOUND = "MUTATION_OVER_BOUND"
+    # A worker copy imported a changed module from outside its own tree.
+    WORKER_IMPORTS = "MUTATION_WORKER_IMPORTS"
+
+    # Detached worker worktrees remained registered after cleanup.
+    WORKER_TREES_LEFT = "MUTATION_WORKER_TREES_LEFT"
+
+    # A worker copy failed while linking or unlinking ignored checkout state.
+    CHECKOUT_UNLINKED = "MUTATION_CHECKOUT_UNLINKED"
+
+    # An external cancellation signal interrupted the mutation step.
+    INTERRUPTED = "MUTATION_INTERRUPTED"
 
 
 __all__ = [
