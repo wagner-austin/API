@@ -10,11 +10,11 @@ from pathlib import Path
 
 import pytest
 from platform_core.errors import AppError
+from scripts import reaped
 
 from maketools.cli import dispatch, main
 from process_stop.child_reaper import REAPER_FILE, exit_code_of, reaped_argv
 from process_stop.process_table_linux import PROC_ROOT, ProcRoot
-from scripts import reaped
 
 
 def test_wait_statuses_keep_exit_codes_and_shell_signal_codes() -> None:
