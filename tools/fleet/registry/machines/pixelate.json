@@ -17,7 +17,6 @@
   "installDisk": null,
   "tunnel": null,
   "guest": null,
-  "ciWorkersPerRunner": null,
   "boot": {
     "units": []
   },

@@ -1205,7 +1205,7 @@ reads the roster the runner that launched it read.
 | `role` | `hub` (reaches everything else, runs the docker fleet), `vpn-jump` (holds the UCI VPN and proxies to hpc3; MUST have a Cloudflare tunnel, because a node holding the VPN loses its tailnet endpoint), `worker`, `session-host` (runs the operator's Claude Code sessions), or `client` (reaches the fleet, never provisioned by us: the phone) |
 | `platform`, `user` | `linux`, the one platform this package decodes since board task e705f08c, and the account the fleet provisioned (null for a client) |
 | `enabled`, `disabledUntil` | whether it is expected to answer at all, and the date a time-bound disable ends |
-| `tailnetIp`, `tunnel`, `reachKey`, `bootMac`, `duties`, `ciWorkersPerRunner` | how it is reached and what it holds, read by MCPs `fleet-mcp` |
+| `tailnetIp`, `tunnel`, `reachKey`, `bootMac`, `duties` | how it is reached and what it holds, read by MCPs `fleet-mcp` |
 | `ledger_observer` | which arm records its sessions in the agent session ledger |
 | `guest` | null, or `{host, sshPort}` for a machine reached through the one it runs inside |
 | `boot` | what it must bring back after a reboot beyond sshd and Tailscale |
