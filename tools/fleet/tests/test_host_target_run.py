@@ -123,7 +123,7 @@ def _registry(
 
     The second commit holds version two and ``scripts/fleet/fleet-projects.json``
     declaring the one project on lavender, as osrs-lab's render declares
-    manual-desktop on loki; the registry holds no file for it.
+    manual-desktop on loki; the registry holds only another project's file.
 
     Args:
         tmp_path: The case's directory, under which lavender stages.
@@ -158,7 +158,6 @@ def _registry(
     dispatch = lavender["dispatch"]
     assert isinstance(dispatch, dict)
     dispatch["stage_root"] = (tmp_path / "stage").as_posix()
-    document["projects"] = {}
     document["rendered_remotes"] = [REMOTE]
     return write_registry(tmp_path / "registry", document), git(repo, "rev-parse", "HEAD")
 

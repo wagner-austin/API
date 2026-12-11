@@ -145,7 +145,7 @@ class TestTheHostTargetLane:
 
         assert str(refused.value) == (
             "FLEET_TICK_USAGE: the host-target lane takes no --node; the node a host target "
-            "runs on is its project's registry entry's"
+            "runs on is its project's row's"
         )
 
     def test_a_netboot_flag_is_refused(self) -> None:

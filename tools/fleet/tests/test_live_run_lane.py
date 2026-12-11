@@ -568,7 +568,7 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
     assert refuse_q.arguments[0]["status"] == "refused"
     assert str(refuse_q.arguments[0]["detail"]).startswith("WORKSPACE_PROJECT_UNKNOWN")
 
-    sourceless = {key: value for key, value in QUICK_RUN.items() if key != "source"}
+    sourceless = {**QUICK_RUN, "source": None}
     refuse_src_q = FakeQueue([dump_json_str({"job": _live_run_wire(JOB_1, "refused")})])
     _test_hooks.http_post = refuse_src_q
     run_one_live_run(
