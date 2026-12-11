@@ -14,6 +14,7 @@ from platform_core.error_codes_tooling import StackEndpointErrorCode
 from platform_core.errors import AppError, FleetErrorCode
 from platform_core.json_utils import JSONObject, dump_json_str
 from platform_core.mcp_testing import DECLARED_FLEET_URL, stack_endpoint_files
+from platform_core.stack_endpoints import FLEET_SERVICE
 
 from fleet.contracts.dispatch import ClosingStatus, DispatchLane, decode_job
 from fleet.contracts.tags import NodeTag
@@ -45,7 +46,7 @@ class TestCredentials:
             }
         )
         read: list[pathlib.Path] = []
-        files = stack_endpoint_files()
+        files = stack_endpoint_files((FLEET_SERVICE,))
 
         def declaration(path: pathlib.Path) -> str:
             read.append(path)
@@ -69,7 +70,7 @@ class TestCredentials:
         )
 
         def declaration(path: pathlib.Path) -> str:
-            return dump_json_str({"services": {}})
+            return dump_json_str({"units": {}})
 
         _test_hooks.read_text = declaration
 
