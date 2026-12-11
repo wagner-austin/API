@@ -75,7 +75,9 @@ CALLED: Final[frozenset[str]] = frozenset(
 #: 26th is :func:`fleet.core.queue_specs.queued_specs`'s
 #: ``dispatch_queued_specs`` (MCPs board task 30ca8546), which fleet-mcp
 #: serves since MCPs 7f34450071 and must have deployed before the roll.
-CALL_SITES: Final[int] = 26
+#: :mod:`fleet.cli.freed_report`'s ``task_post`` was deleted with that
+#: unreached report CLI (MCPs board task ecb50460), which leaves 25.
+CALL_SITES: Final[int] = 25
 
 
 def constants(tree: ast.Module) -> dict[str, str]:

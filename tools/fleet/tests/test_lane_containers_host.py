@@ -20,12 +20,32 @@ import subprocess
 
 import pytest
 
+from fleet.core import _test_hooks
 from fleet.core.lane_containers import REMOVED_WORD, sh_remove_run_containers_lines
-from tests.test_research_proposer_host import command, frozen_runtime
+
+# Official library/python manifest resolved from registry-1.docker.io on 2026-10-30.
+PYTHON_IMAGE = "python@sha256:e697c81897302a4c4333bade000d98038fbb21eb064f8ee1fd42d02ebcd9d337"
 
 pytestmark = pytest.mark.host_linux_docker
 
-__all__ = ["frozen_runtime"]
+
+def command(argv: tuple[str, ...], timeout: int = 30) -> str:
+    """Execute real setup/observation commands, refusing any host failure."""
+    result = _test_hooks._default_run(argv, timeout_seconds=timeout)
+    assert result["returncode"] == 0, result["stderr"]
+    return result["stdout"].strip()
+
+
+@pytest.fixture(scope="module", name="runtime")
+def frozen_runtime() -> tuple[str, str]:
+    """Use the lane's daemon and a digest-pinned official Python runtime."""
+    assert command(("id", "-un")) == "execdocker"
+    uid = command(("id", "-u"))
+    socket = f"/run/user/{uid}/docker.sock"
+    prefix = ("docker", "--host", f"unix://{socket}")
+    command((*prefix, "pull", PYTHON_IMAGE), 180)
+    image = command((*prefix, "image", "inspect", "--format", "{{.Id}}", PYTHON_IMAGE))
+    return socket, image
 
 
 def test_a_container_a_killed_build_left_is_removed_and_its_neighbour_kept(
