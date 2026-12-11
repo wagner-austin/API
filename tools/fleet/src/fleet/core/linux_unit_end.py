@@ -69,7 +69,7 @@ import re
 import shlex
 from typing import Final
 
-from maketools.check_budget import OVER_BUDGET_EXIT_CODE
+from corvis_stdlib.check_budget import OVER_BUDGET_EXIT_CODE
 
 from fleet.core import names
 from fleet.core.lane_budget import receipt_path, timeout_path

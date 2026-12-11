@@ -12,7 +12,7 @@ import shlex
 from datetime import timedelta
 from typing import Final
 
-from maketools.check_budget import BUDGET_SECONDS, charged_seconds, exceeds_budget
+from corvis_stdlib.check_budget import BUDGET_SECONDS, charged_seconds, exceeds_budget
 from maketools.check_deadline import deadline_line
 
 from fleet.core import names

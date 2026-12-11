@@ -31,8 +31,8 @@ from __future__ import annotations
 import re
 from typing import Final
 
-from maketools.check_budget import BUDGET_SECONDS
-from maketools.process_tree_stop import STOP_GRACE_SECONDS
+from corvis_stdlib.check_budget import BUDGET_SECONDS
+from process_stop.process_tree_stop import STOP_GRACE_SECONDS
 
 from fleet.contracts.check_unit import CHECK_UNIT
 from fleet.core import names
