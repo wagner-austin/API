@@ -1,4 +1,4 @@
-"""A test file's share is proved unmutated only when a trial first reaches it (board task 37ab1578)."""
+"""Prove a test file's share unmutated only when a trial first reaches it (MCPs task 37ab1578)."""
 
 from __future__ import annotations
 

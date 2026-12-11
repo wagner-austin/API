@@ -65,7 +65,7 @@ WHAT THIS ADDS OVER THE INLINE RECIPE
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Final
@@ -255,6 +255,72 @@ def _report_arguments(
     return pytest_report_arguments(results, prefix)
 
 
+def _suite_report_arguments(
+    project: Path,
+    repo_root: Path | None,
+    environment: Mapping[str, str],
+    runs: Path,
+    run_token: str,
+    *,
+    mutation: bool,
+) -> tuple[list[str], Path | None, Path | None]:
+    """Build JUnit XML arguments and resolve any mutation suite report path."""
+    report_args = _report_arguments(project, repo_root, environment)
+    if not mutation:
+        return report_args, None, None
+    if report_args:
+        return report_args, Path(report_args[-1].removeprefix("--junitxml=")), None
+    owned = runs.resolve() / f"{SUITE_REPORT_PREFIX}{run_token}.xml"
+    return ["-o", "junit_family=xunit1", f"--junitxml={owned}"], owned, owned
+
+
+def _build_environment(
+    runs: Path,
+    caches: Path,
+    home: Path,
+    token: str,
+    *,
+    own_home: bool,
+    mutation: bool,
+) -> dict[str, str]:
+    """Assemble the isolated environment for a test run."""
+    environment = _test_hooks.environ()
+    environment["COVERAGE_FILE"] = str(runs.resolve() / token)
+    if mutation:
+        # coverage 7.16 defaults to core=sysmon on Python 3.14, which does not
+        # support pytest-cov's runtime switch_context dynamic contexts.
+        environment["COVERAGE_CORE"] = "ctrace"
+    for name, value in THREAD_CAPS:
+        environment[name] = value
+    for name, directory in CACHE_HOMES:
+        environment[name] = str(caches / directory)
+    if own_home:
+        home.mkdir(exist_ok=True)
+        environment["HOME"] = str(home)
+    return environment
+
+
+def _cleanup_run(
+    runs: Path,
+    token: str,
+    caches: Path,
+    home: Path,
+    owned_suite_report: Path | None,
+    *,
+    own_home: bool,
+) -> None:
+    """Remove per-run temporary artifacts and reap any remaining child processes."""
+    remove_run_files(runs, token)
+    if owned_suite_report is not None and owned_suite_report.is_file():
+        _test_hooks.remove_file(owned_suite_report)
+    _test_hooks.remove_tree(caches)
+    if own_home:
+        _test_hooks.remove_tree(home)
+    # Reap the child tree on normal exit and propagated failures. A
+    # SIGKILL cannot run this cleanup; the next pre-run sweep covers it.
+    reap.reap_descendants(_test_hooks.process_id())
+
+
 def run_tests(
     project: Path,
     pytest_arguments: Sequence[str],
@@ -300,29 +366,12 @@ def run_tests(
     caches = runs.resolve() / (CACHES_PREFIX + run_token)
     caches.mkdir(exist_ok=True)
     home = runs.resolve() / (HOME_PREFIX + run_token)
-    environment = _test_hooks.environ()
-    environment["COVERAGE_FILE"] = str(runs.resolve() / token)
-    if mutation:
-        # coverage 7.16 defaults to core=sysmon on Python 3.14, which does not
-        # support pytest-cov's runtime switch_context dynamic contexts.
-        environment["COVERAGE_CORE"] = "ctrace"
-    for name, value in THREAD_CAPS:
-        environment[name] = value
-    for name, directory in CACHE_HOMES:
-        environment[name] = str(caches / directory)
-    if own_home:
-        home.mkdir(exist_ok=True)
-        environment["HOME"] = str(home)
-    report_args = _report_arguments(project, repo_root, environment)
-    owned_suite_report: Path | None = None
-    suite_report: Path | None = None
-    if mutation:
-        if report_args:
-            suite_report = Path(report_args[-1].removeprefix("--junitxml="))
-        else:
-            owned_suite_report = runs.resolve() / f"{SUITE_REPORT_PREFIX}{run_token}.xml"
-            suite_report = owned_suite_report
-            report_args = ["-o", "junit_family=xunit1", f"--junitxml={suite_report}"]
+    environment = _build_environment(
+        runs, caches, home, token, own_home=own_home, mutation=mutation
+    )
+    report_args, suite_report, owned_suite_report = _suite_report_arguments(
+        project, repo_root, environment, runs, run_token, mutation=mutation
+    )
     parallel = () if serial else PARALLEL_ARGV
     argv = [
         *leading,
@@ -351,15 +400,7 @@ def run_tests(
             return mutate_after_suite(project, python, suite_report, environment, scratch)
         return code
     finally:
-        remove_run_files(runs, token)
-        if owned_suite_report is not None and owned_suite_report.is_file():
-            _test_hooks.remove_file(owned_suite_report)
-        _test_hooks.remove_tree(caches)
-        if own_home:
-            _test_hooks.remove_tree(home)
-        # Reap the child tree on normal exit and propagated failures. A
-        # SIGKILL cannot run this cleanup; the next pre-run sweep covers it.
-        reap.reap_descendants(_test_hooks.process_id())
+        _cleanup_run(runs, token, caches, home, owned_suite_report, own_home=own_home)
 
 
 __all__ = [

@@ -1,4 +1,4 @@
-"""The step refuses a cosmic-ray that mutates dotted exception names wrongly (board task 9edd3631)."""
+"""Refuse cosmic-ray versions that mutate dotted exception names wrongly (MCPs task 9edd3631)."""
 
 from __future__ import annotations
 

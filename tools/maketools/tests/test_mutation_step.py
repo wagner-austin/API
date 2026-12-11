@@ -180,7 +180,9 @@ def test_each_command_gets_the_environment_its_kind_needs() -> None:
     run_mutation_step(world.context())
     tests_runs = [env for argv, env in world.calls if argv[0] in {"sh", COSMIC_RAY}]
     tool_runs = [env for argv, env in world.calls if argv[0] in {"git", PYTHON}]
-    assert {frozenset(env.items()) for env in tests_runs[2:]} == {frozenset(RUN_ENVIRONMENT.items())}
+    assert {frozenset(env.items()) for env in tests_runs[2:]} == {
+        frozenset(RUN_ENVIRONMENT.items())
+    }
     assert {frozenset(env.items()) for env in tests_runs[:2] + tool_runs} == {
         frozenset(ENVIRONMENT.items())
     }
