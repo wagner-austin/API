@@ -55,7 +55,7 @@ no_implicit_reexport = true
 show_error_codes = true
 pretty = true
 files = ["src", "tests", "scripts"]
-mypy_path = ["src", "scripts", "tests"]
+mypy_path = ["src"]
 explicit_package_bases = true
 disallow_any_unimported = true
 disallow_any_expr = true
@@ -95,7 +95,7 @@ show_missing = true
 fail_under = 100
 
 [tool.pytest.ini_options]
-pythonpath = [".", "scripts", "tests"]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-v -n auto --dist loadscope"
 timeout = 300
