@@ -1,10 +1,8 @@
-"""Tests for :mod:`maketools.mutation.context`, lifted from MCPs (MCPs task e52e5148).
-
-MCPs' own cases for the module (``mcp-shared-py/tests/test_mutation_context.py``)
-with the import paths made this package's.
-"""
+"""Tests for :mod:`maketools.mutation.context` (board task fec5851c)."""
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +13,8 @@ from maketools.mutation.context import (
     run_or_refuse,
     tail,
 )
-from tests._mutation_world import World, failed, ok
+
+from ._mutation_world import World, failed, ok
 
 
 def test_a_refusal_opens_with_its_code() -> None:
@@ -39,6 +38,14 @@ def test_a_command_that_succeeds_answers_what_it_printed_and_gets_the_given_envi
     )
     assert out == "printed\n"
     assert world.calls == [(["git", "status"], {"A": "1"})]
+
+
+def test_a_command_runs_in_the_package_its_context_names() -> None:
+    world = World(lambda argv: ok(), [])
+    copy = Path("/scratch/run/worker-1/pkg")
+    worker = world.context()._replace(package_dir=copy)
+    run_or_refuse(worker, ["git", "status"], {}, MutationErrorCode.GIT_FAILED)
+    assert world.cwds == [copy]
 
 
 def test_a_command_that_fails_is_refused_with_the_given_code_naming_it() -> None:

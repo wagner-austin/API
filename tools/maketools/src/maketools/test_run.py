@@ -117,6 +117,10 @@ HOME_PREFIX: Final[str] = ".home-"
 #: followed by the same token as the run's coverage files.
 MUTATION_PREFIX: Final[str] = ".mutation-"
 
+#: The prefix of the per-run xunit1 JUnit report written for a mutation run
+#: when ``CHECK_RESULTS_DIRECTORY`` is not set.
+SUITE_REPORT_PREFIX: Final[str] = ".suite-"
+
 #: What makes coverage record which test ran each line, item 7 above.
 TEST_CONTEXTS: Final[str] = "--cov-context=test"
 
@@ -310,6 +314,15 @@ def run_tests(
         home.mkdir(exist_ok=True)
         environment["HOME"] = str(home)
     report_args = _report_arguments(project, repo_root, environment)
+    owned_suite_report: Path | None = None
+    suite_report: Path | None = None
+    if mutation:
+        if report_args:
+            suite_report = Path(report_args[-1].removeprefix("--junitxml="))
+        else:
+            owned_suite_report = runs.resolve() / f"{SUITE_REPORT_PREFIX}{run_token}.xml"
+            suite_report = owned_suite_report
+            report_args = ["-o", "junit_family=xunit1", f"--junitxml={suite_report}"]
     parallel = () if serial else PARALLEL_ARGV
     argv = [
         *leading,
@@ -333,12 +346,14 @@ def run_tests(
             _test_hooks.write_error(f"run-tests: the suite wrote {path} under its own HOME, {home}")
         if written and code == 0:
             return 1
-        if mutation and code == 0:
+        if suite_report is not None and code == 0:
             scratch = runs.resolve() / (MUTATION_PREFIX + run_token)
-            return mutate_after_suite(project, python, environment, scratch)
+            return mutate_after_suite(project, python, suite_report, environment, scratch)
         return code
     finally:
         remove_run_files(runs, token)
+        if owned_suite_report is not None and owned_suite_report.is_file():
+            _test_hooks.remove_file(owned_suite_report)
         _test_hooks.remove_tree(caches)
         if own_home:
             _test_hooks.remove_tree(home)
@@ -359,6 +374,7 @@ __all__ = [
     "POETRY_EXECUTABLE_ARGV",
     "PYTEST_ARGV",
     "RUNS_DIRECTORY",
+    "SUITE_REPORT_PREFIX",
     "TEST_CONTEXTS",
     "THREAD_CAPS",
     "Runner",

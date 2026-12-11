@@ -194,12 +194,21 @@ def test_a_mutation_run_records_test_contexts_and_runs_the_step_after_a_passing_
     world.answer = _no_change
     assert run_tests(tmp_path, ["-k", "x"], sweep=False, mutation=True) == 0
     argv = world.inheriting_calls[0]["argv"]
+    runs = (tmp_path / "runs").resolve()
+    suite_report = runs / ".suite-deadbeef.xml"
     assert argv[: len(PYTEST_ARGV)] == tuple(PYTEST_ARGV)
-    assert argv[-4:] == ("--cov=src", TEST_CONTEXTS, "-k", "x")
+    assert argv[-7:] == (
+        "--cov=src",
+        TEST_CONTEXTS,
+        "-o",
+        "junit_family=xunit1",
+        f"--junitxml={suite_report}",
+        "-k",
+        "x",
+    )
     assert TEST_CONTEXTS == "--cov-context=test"
     assert world.inheriting_calls[0]["env"]["COVERAGE_CORE"] == "ctrace"
     assert world.captured == [tuple(POETRY_EXECUTABLE_ARGV)]
-    runs = (tmp_path / "runs").resolve()
     scratch = runs / (MUTATION_PREFIX + "deadbeef")
     assert scratch.is_dir()
     assert world.removed_trees == [scratch, runs / ".caches-deadbeef"]
@@ -268,3 +277,15 @@ def test_run_tests_writes_junit_xml_when_results_directory_is_set(
     )
     assert run_tests(package, [], sweep=False, repo_root=None) == 0
     assert f"--junitxml={results / '.pytest.junit.xml'}" in world.inheriting_calls[1]["argv"]
+    write_package_pyproject(package)
+    world.capturing_answers[tuple(POETRY_EXECUTABLE_ARGV)] = ok("/v/bin/python\n")
+    world.answer = _no_change
+    assert run_tests(package, [], sweep=False, mutation=True, repo_root=repo) == 0
+    assert (
+        f"--junitxml={results / 'tools+fleet.pytest.junit.xml'}"
+        in world.inheriting_calls[2]["argv"]
+    )
+    (package / "runs" / ".suite-deadbeef.xml").write_text("<testsuite/>", encoding="utf-8")
+    world.environment = {"PATH": "/bin"}
+    assert run_tests(package, [], sweep=False, mutation=True) == 0
+    assert (package / "runs" / ".suite-deadbeef.xml").resolve() in world.removed_files

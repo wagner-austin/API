@@ -13,49 +13,39 @@ against the merge base of ``HEAD`` and ``origin/main`` (:mod:`.changes`), less t
 that are not code (:mod:`.sites`). cosmic-ray (:mod:`.cosmic`) enumerates the
 mutants of the changed files and applies each in place.
 
-WHICH TESTS RUN A MUTANT. Those the suite's coverage contexts name for its
-line: the suite runs with ``--cov-context=test``, so its coverage data
-records which test ran every line, and a mutant runs only those, the
-cheapest file's first (0.63 s a mutant measured on sedona, where the whole
-suite takes 50 s). A decorator's line runs only at import, but what it
-makes is used by the tests coverage records on the definition it decorates,
-so its mutant runs those (:func:`line_tests`, board task b9bf5690): coax-drone's
-15 decorator mutants each ran its 1320 s suite before (fleet job afb54e6a).
-Any other line run only at import (a module constant, a default), or a
-definition no test ran, was run by no test in particular, so its mutant runs
-the whole suite, as StrykerJS runs every test for a static mutant. A line no
-test runs is a surviving mutant without a run. Before the first trial each
-file's distinct share of the mutants' tests is run once unmutated, which
-must pass, and what each share cost orders a mutant's files and sets its
-timeout (:mod:`.baseline`, board task 3b386c0d).
+WHICH TESTS RUN A MUTANT. Those the suite's coverage contexts name for the
+lines standing for its own (:mod:`.routing`). A mutant runs them file by
+file, the cheapest file in the suite's own report first, until one fails;
+each file's share is run once unmutated, which must pass, when a trial first
+reaches it, and what that took sets the share's timeout (:mod:`.baseline`,
+board tasks 3b386c0d and 37ab1578).
 
 IN PLACE, NEVER OVER UNCOMMITTED WORK. The step refuses a changed file whose
 bytes differ from ``HEAD``, and after the run verifies each holds ``HEAD``'s
-bytes, restoring them and failing when cosmic-ray did not. A package whose
-setup derives a file from its sources (mcp-shared-py's contract hash) names
-that command with ``--prepare``: it runs before each set of tests, as setup
-runs before the suite, and once more over the restored sources at the end.
+bytes, restoring them and failing when cosmic-ray did not.
 
-WHEN IT IS STOPPED (board task 3b386c0d). The check holds the step's time to
-its own bound, but read that only once the step ended, so a change too large
-to mutate inside it ran until the fleet's lease ended its check and printed
-nothing: fleet job 24f79dd5's 384 session-audit mutants ran 33 minutes past
-a 900 s bound. As the TypeScript step does since board task 10eef5d4, the
-step now starts no trial once the seconds
-:attr:`~.context.StepContext.read_bound` reads have passed since it began,
-once it has mutants to run, puts ``HEAD``'s bytes back, records its span,
-names each mutant it did not run beside those already uncaught, and refuses
-``MUTATION_OVER_BOUND``. A trial already started runs to its own timeout,
-so the step can pass its bound by one trial.
+ON THE WORKERS ITS CHECK WAS GRANTED (board task 134dcc2c). The trials run
+on as many workers as :data:`~.workers.WORKERS_VARIABLE` grants, no more
+than there are mutants to run, each in its own copy of the package
+(:mod:`.workers`): the package itself, and detached worktrees of ``HEAD``
+the step removes at its end, verifying each copy's sources hold ``HEAD``'s
+bytes first. Each worker takes the next mutant in order and proves its own
+shares; the verdicts are gathered in the mutants' order. Each copy is given
+the package's uncommitted changes to its tracked files, so it tests the
+bytes the package holds.
+
+COMPLETION (board task 8ac6826d). Total duration is diagnostic. Every
+selected mutant runs; individual trials retain baseline-derived timeouts
+for mutations that do not terminate. Worker errors never become passes.
 """
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import NamedTuple
 
-from .baseline import Baselines, ordered, run_baselines
+from .baseline import Proofs, ordered, read_costs
 from .changes import (
     BASE_REF,
     COVERAGE_TABLE,
@@ -72,13 +62,23 @@ from .context import (
     MutationHooks,
     MutationStepError,
     StepContext,
+    not_cancelled,
     run_or_refuse,
 )
-from .cosmic import Site, command, decode_sites, session_config
-from .report import Tally, Uncaught, UncaughtMutant, render_over_bound, render_verdict
-from .sites import SourceFacts, coverage_line, is_declaration, read_source_facts
+from .cosmic import Site, command, decode_sites, require_version, session_config, version_argv
+from .report import Tally, Uncaught, UncaughtMutant, render_verdict
+from .routing import line_tests, read_contexts
+from .sites import SourceFacts, is_declaration, read_source_facts
 from .timing import Phase, Scope, TrialTimings
 from .trials import mutant_timeout, run_mutant
+from .workers import (
+    WORKERS_VARIABLE,
+    close_workers,
+    further_workers,
+    granted_workers,
+    open_workers,
+    run_on,
+)
 
 
 def package_sources(context: StepContext[JsonT]) -> Sources:
@@ -117,7 +117,9 @@ def changed_sources(
     """
     env = context.environment
     tip = context.hooks.run(
-        ["git", "rev-parse", "--verify", "--quiet", f"{BASE_REF}^{{commit}}"], env
+        ["git", "rev-parse", "--verify", "--quiet", f"{BASE_REF}^{{commit}}"],
+        env,
+        context.package_dir,
     )
     if tip.exit_code:
         raise MutationStepError(
@@ -186,189 +188,132 @@ def enumerate_sites(context: StepContext[JsonT], files: list[str]) -> list[Site]
         The mutants, in cosmic-ray's order.
 
     Raises:
-        MutationStepError: ``MUTATION_COSMIC_RAY_FAILED`` when ``init`` or
-            ``dump`` fails.
+        MutationStepError: ``MUTATION_COSMIC_RAY_TOO_OLD`` when the package's
+            cosmic-ray is before :data:`~.cosmic.EARLIEST_VERSION`;
+            ``MUTATION_COSMIC_RAY_FAILED`` when its version is unreadable or
+            ``init`` or ``dump`` fails.
     """
+    failed = MutationErrorCode.COSMIC_RAY_FAILED
+    require_version(
+        run_or_refuse(context, version_argv(context.python), context.environment, failed)
+    )
     config = context.run_dir / "cosmic-ray.toml"
     session = str(context.run_dir / "session.sqlite")
     context.hooks.write_text(config, session_config(files, context.codec))
     program = command(context.python)
-    failed = MutationErrorCode.COSMIC_RAY_FAILED
     run_or_refuse(context, [program, "init", str(config), session], context.environment, failed)
     dump = run_or_refuse(context, [program, "dump", session], context.environment, failed)
     return decode_sites(dump, context.codec)
 
 
-def read_contexts(
-    context: StepContext[JsonT], files: list[str]
-) -> dict[str, dict[int, frozenset[str]]]:
-    """Which tests the suite ran each line of the changed files in.
+def _trial(
+    context: StepContext[JsonT],
+    site: Site,
+    runs: list[tuple[str, ...]],
+    proofs: Proofs[JsonT],
+) -> str | None:
+    """Run one mutant's tests file by file until one kills it, proving each share first reached.
 
     Args:
         context: The run.
-        files: The changed files.
+        site: The mutant.
+        runs: Its runs in order (:func:`~.baseline.ordered`).
+        proofs: The unmutated runs made so far, which this one adds to.
 
     Returns:
-        Each file coverage measured, to each line it recorded, to the
-        contexts it ran in: ``<test node id>|<phase>``, or empty for a line
-        run outside any test.
-
-    Raises:
-        MutationStepError: ``MUTATION_COVERAGE_UNAVAILABLE`` when coverage
-            has no data to report: the suite did not run with coverage here.
+        What the mutant put in place when none killed it, else None.
     """
-    report = context.run_dir / "coverage.json"
-    argv = [context.python, "-m", "coverage", "json", "--show-contexts"]
-    argv += [f"--include={','.join(files)}", "-o", str(report)]
-    run_or_refuse(context, argv, context.environment, MutationErrorCode.COVERAGE_UNAVAILABLE)
-    codec = context.codec
-    document = codec.mapping(codec.loads(context.hooks.read_text(report)), "coverage report")
-    measured = codec.mapping(document["files"], "files")
-    contexts: dict[str, dict[int, frozenset[str]]] = {}
-    for path, entry in measured.items():
-        lines = codec.mapping(codec.mapping(entry, path)["contexts"], f"{path} contexts")
-        contexts[path] = {
-            int(line): frozenset(
-                codec.text(name, f"{path}:{line} context")
-                for name in codec.sequence(names, f"{path}:{line}")
-            )
-            for line, names in lines.items()
-        }
-    return contexts
-
-
-def node_id(context: str) -> str:
-    """The pytest node id a coverage context names.
-
-    A context is ``<test id>|<phase>``. Under pytest-xdist's ``loadgroup``
-    distribution a test marked ``xdist_group(name=...)`` carries
-    ``@<name>`` after its id, which pytest cannot select by: fleet job
-    0ab3cfd3 (board task 52017b1e) refused its baseline with ``not found``
-    for ``tests/test_fleet_proof_routing.py::...@fleet-lock``. The suffix
-    is dropped only after the id's last parameter bracket and test name, so
-    an ``@`` inside a parametrize id is kept.
-
-    Args:
-        context: One context name.
-
-    Returns:
-        The node id pytest selects the test by.
-    """
-    test = context.rsplit("|", 1)[0]
-    head, at, group = test.rpartition("@")
-    return head if at and not any(mark in group for mark in ("]", ":", "/")) else test
-
-
-def selection(contexts: frozenset[str] | None) -> tuple[str, ...] | None:
-    """The tests a mutant runs, from its line's coverage contexts.
-
-    Args:
-        contexts: The contexts coverage recorded for the line, or None when
-            it recorded none.
-
-    Returns:
-        None when no test runs the line; the empty tuple for a line run
-        only outside a test, which the whole suite runs; else the node ids
-        of the tests that ran it (:func:`node_id`), sorted.
-    """
-    if contexts is None:
-        return None
-    return tuple(sorted({node_id(name) for name in contexts if name}))
-
-
-def line_tests(
-    facts: SourceFacts, line: int, recorded: Mapping[int, frozenset[str]]
-) -> tuple[str, ...] | None:
-    """The tests a mutant on one line runs, from the coverage of the lines standing for it.
-
-    A decorator's line stands for every line of the definition it decorates
-    (:attr:`~.sites.SourceFacts.definitions`, board task b9bf5690): the
-    tests that ran any of them are those that use what the decorator made.
-    Any other line stands for the line :func:`~.sites.coverage_line` names.
-
-    Args:
-        facts: The mutant's file's facts.
-        line: The mutant's line.
-        recorded: Each line coverage recorded in that file, to its contexts.
-
-    Returns:
-        As :func:`selection` gives for the contexts of those lines: None when
-        coverage recorded none of them, the empty tuple when they ran only
-        outside a test, else the tests that ran them.
-    """
-    span = facts.definitions.get(line)
-    if span is None:
-        return selection(recorded.get(coverage_line(facts, line, frozenset(recorded))))
-    first, last = span
-    ran = [names for number, names in recorded.items() if first <= number <= last]
-    return selection(frozenset[str]().union(*ran)) if ran else None
-
-
-class Judged(NamedTuple):
-    """What judging the chosen mutants found.
-
-    Attributes:
-        uncaught: The surviving mutants and those no test runs.
-        not_run: Those the bound left unrun.
-        ran: How many mutants' tests were run, counted as each ran.
-    """
-
-    uncaught: list[UncaughtMutant]
-    not_run: list[UncaughtMutant]
-    ran: int
+    survived: str | None = None
+    for nodes in runs:
+        if not proofs.proved(nodes):
+            proofs.prove(nodes)
+        identity = (
+            f"{site.path}:{site.line}:{site.column + 1} {site.operator} "
+            f"occurrence={site.occurrence} tests={len(nodes)}"
+        )
+        scope = Scope.SELECTED if nodes else Scope.WHOLE_SUITE
+        with proofs.timings.measure(Phase.MUTANT, scope, identity):
+            survived = run_mutant(context, site, nodes, mutant_timeout(proofs.seconds(nodes)))
+        if survived is None:
+            return None
+    return survived
 
 
 def _judge(
     context: StepContext[JsonT],
+    workers: list[StepContext[JsonT]],
     chosen: list[tuple[Site, tuple[str, ...] | None]],
     sources: dict[str, list[str]],
-    deadline: float,
-) -> Judged:
-    """Run every chosen mutant the bound leaves time for and keep those that fail the step.
+    endings: dict[int, str | None],
+) -> list[UncaughtMutant]:
+    """Run every chosen mutant and keep those that fail the step.
+
+    Each worker takes the next mutant in ``chosen``'s order that no worker
+    has taken, runs its trial in its own copy of the package and proves its
+    own shares (:class:`~.baseline.Proofs`), until none is left. Once one
+    worker fails, no worker takes another and the error propagates; the verdicts are
+    gathered in ``chosen``'s order whatever order the trials ended in.
 
     Args:
-        context: The run.
-        chosen: Each mutant with its tests (:func:`selection`).
+        context: The run, in the package itself.
+        workers: Where the trials run (:func:`~.workers.open_workers`).
+        chosen: Each mutant with its tests (:func:`~.routing.line_tests`).
         sources: Each changed file's lines, for a mutant no test or no trial ran.
-        deadline: When, on the hooks' clock, the step's bound comes: no trial
-            starts at or after it, and the clock is read before each trial
-            until it has come.
+        endings: Populated with each completed trial's outcome, keyed by index.
 
     Returns:
-        The uncaught mutants, those the bound left unrun, and how many ran.
+        Every surviving or uncovered mutant, after all selected work finishes.
+
+    Raises:
+        MutationStepError: The first worker's refusal, once every worker has
+            ended its trial.
     """
-    selections = [tests for _, tests in chosen]
-    baselines: Baselines | None = None
-    uncaught: list[UncaughtMutant] = []
-    not_run: list[UncaughtMutant] = []
-    ran = 0
+    suite = read_costs(context.hooks.read_text(context.suite_report))
     timings = TrialTimings(context.hooks.now)
+    pending = iter(
+        [(index, site, tests) for index, (site, tests) in enumerate(chosen) if tests is not None]
+    )
+    taking = threading.Lock()
+    stopped = threading.Event()
+
+    def work(worker: StepContext[JsonT]) -> None:
+        """Run trials in one worker's copy until none is left or the step stops.
+
+        Args:
+            worker: The worker.
+        """
+        proofs = Proofs(worker, timings)
+        try:
+            while True:
+                if context.cancelled():
+                    raise MutationStepError(
+                        MutationErrorCode.INTERRUPTED,
+                        "interrupted before taking the next mutant",
+                    )
+                with taking:
+                    taken = None if stopped.is_set() else next(pending, None)
+                if taken is None:
+                    return
+                index, site, tests = taken
+                endings[index] = _trial(worker, site, ordered(tests, suite), proofs)
+        finally:
+            stopped.set()
+
     try:
-        for site, tests in chosen:
-            original = sources[site.path][site.line - 1].strip()
-            if tests is None:
-                uncaught.append(_uncaught(site, original, Uncaught.NO_TEST))
-                continue
-            if not_run or context.hooks.now() >= deadline:
-                not_run.append(_uncaught(site, original, Uncaught.NOT_RUN))
-                continue
-            if baselines is None:
-                baselines = run_baselines(context, selections, timings)
-            nodes, cost = ordered(tests, baselines)
-            identity = (
-                f"{site.path}:{site.line}:{site.column + 1} {site.operator} "
-                f"occurrence={site.occurrence} tests={len(tests)}"
-            )
-            scope = Scope.SELECTED if tests else Scope.WHOLE_SUITE
-            with timings.measure(Phase.MUTANT, scope, identity):
-                mutated = run_mutant(context, site, nodes, mutant_timeout(cost))
-            ran += 1
-            if mutated is not None:
-                uncaught.append(_uncaught(site, mutated, Uncaught.SURVIVED))
+        run_on(workers, work)
     finally:
         for line in timings.lines():
             context.hooks.write(line)
-    return Judged(uncaught=uncaught, not_run=not_run, ran=ran)
+    uncaught: list[UncaughtMutant] = []
+    for index, (site, tests) in enumerate(chosen):
+        original = sources[site.path][site.line - 1].strip()
+        if tests is None:
+            uncaught.append(_uncaught(site, original, Uncaught.NO_TEST))
+        else:
+            survived = endings[index]
+            if survived is not None:
+                uncaught.append(_uncaught(site, survived, Uncaught.SURVIVED))
+    return uncaught
 
 
 def _uncaught(site: Site, shown: str, why: Uncaught) -> UncaughtMutant:
@@ -436,9 +381,7 @@ def run_mutation_step(context: StepContext[JsonT]) -> int:
         The exit code: 1 when any mutant survived, else 0.
 
     Raises:
-        MutationStepError: Every refusal :class:`~.context.MutationErrorCode` names,
-            ``MUTATION_OVER_BOUND`` among them once the bound came before
-            every mutant was run.
+        MutationStepError: Every refusal :class:`~.context.MutationErrorCode` names.
     """
     started = context.hooks.now()
     declared = package_sources(context)
@@ -451,6 +394,7 @@ def run_mutation_step(context: StepContext[JsonT]) -> int:
             f"base {base}), so 0 mutants were made"
         )
         return 0
+    granted = granted_workers(context.environment)
     dirty = differing_from_head(context, files)
     if dirty:
         raise MutationStepError(
@@ -459,8 +403,24 @@ def run_mutation_step(context: StepContext[JsonT]) -> int:
             "HEAD's bytes back, so it runs only over committed work",
         )
     chosen, declarations, sources = _choose(context, enumerate_sites(context, files), added, files)
-    bound = context.read_bound()
-    uncaught, not_run, ran = _judge(context, chosen, sources, started + bound)
+    trials = sum(1 for _, tests in chosen if tests is not None)
+    count = max(1, min(granted, trials))
+    endings: dict[int, str | None] = {}
+    try:
+        workers = open_workers(context, count, files)
+        uncaught = _judge(context, workers, chosen, sources, endings)
+        for worker in workers[1:]:
+            verify_restored(worker, files)
+    finally:
+        cleanup = context._replace(cancelled=not_cancelled)
+        if further_workers(count):
+            close_workers(cleanup)
+        if context.cancelled():
+            _abort_interrupted(cleanup, files, started, len(endings), trials)
+    context.hooks.write(
+        f"mutation: trials ran on {count} worker(s) of the {granted} {WORKERS_VARIABLE} granted, "
+        f"{count - 1} in a detached worktree of HEAD beside the package itself"
+    )
     _close(context, files, started)
     tally = Tally(
         files=len(files),
@@ -470,21 +430,35 @@ def run_mutation_step(context: StepContext[JsonT]) -> int:
         by_none=sum(1 for _, tests in chosen if tests is None),
         declarations=declarations,
     )
-    if not_run:
-        for line in render_over_bound(tally, uncaught, not_run, context.codec.dumps):
-            context.hooks.write(line)
-        trials = tally.by_tests + tally.by_suite
-        raise MutationStepError(
-            MutationErrorCode.OVER_BOUND,
-            f"{ran} of the {trials} mutant(s) the tests run in {len(files)} "
-            f"source file(s) had been run when the step's {bound} s bound came, so "
-            f"{len(not_run)} were not run, beside {len(uncaught)} already uncaught, each named "
-            "above; HEAD's bytes are back in each file it mutates and its span is recorded. A "
-            "change too large to mutate inside the bound is one to split",
-        )
     for line in render_verdict(tally, uncaught, context.codec.dumps):
         context.hooks.write(line)
     return 1 if uncaught else 0
+
+
+def _abort_interrupted(
+    context: StepContext[JsonT],
+    files: list[str],
+    started: float,
+    ran: int,
+    trials: int,
+) -> None:
+    """Restore mutated files, record diagnostic elapsed time and report an interrupted run.
+
+    Args:
+        context: The run, with cancellation cleared so cleanup commands execute normally.
+        files: The files the run mutated in place.
+        started: When the run began, on the hooks' clock.
+        ran: How many mutant trials finished before cancellation.
+        trials: How many mutant trials were selected.
+    """
+    if differing_from_head(context, files):
+        argv = ["git", "restore", "--source=HEAD", "--worktree", "--", *files]
+        run_or_refuse(context, argv, context.environment, MutationErrorCode.GIT_FAILED)
+    context.record_span(round(context.hooks.now() - started))
+    context.hooks.write(
+        f"mutation: INTERRUPTED: {ran} of {trials} mutant(s) finished before external "
+        "cancellation; HEAD's bytes restored; no passing verdict"
+    )
 
 
 def _close(context: StepContext[JsonT], files: list[str], started: float) -> None:
@@ -496,15 +470,10 @@ def _close(context: StepContext[JsonT], files: list[str], started: float) -> Non
         started: When the run began, on the hooks' clock.
 
     Raises:
-        MutationStepError: The refusals of :func:`verify_restored`, and
-            ``MUTATION_PREPARE_FAILED`` when the prepare command fails over
-            the restored sources; the boundary's own refusal when it cannot
-            record the span.
+        MutationStepError: The refusals of :func:`verify_restored`; the
+            boundary's own refusal when it cannot record the span.
     """
     verify_restored(context, files)
-    if context.prepare:
-        argv = ["sh", "-c", context.prepare]
-        run_or_refuse(context, argv, context.environment, MutationErrorCode.PREPARE_FAILED)
     context.record_span(round(context.hooks.now() - started))
 
 
@@ -513,26 +482,26 @@ def run_in_scratch(
     codec: JsonCodec[JsonT],
     package_dir: Path,
     python: str,
-    prepare: str,
+    suite_report: Path,
     environment: Mapping[str, str],
     record_span: Callable[[int], None],
-    read_bound: Callable[[], int],
+    cancelled: Callable[[], bool] = not_cancelled,
 ) -> int:
     """Run the step in a package, in a scratch directory made for it and removed after.
 
     The one entry both repositories' boundaries call: MCPs' :mod:`.cli` and
-    API's test launcher, each with its own hooks, codec, span sink and bound.
+    API's test launcher, each with its own hooks, codec and diagnostic span sink.
 
     Args:
         hooks: The world the step reaches, bound to the package.
         codec: How the package reads and writes JSON.
         package_dir: The package, where every command runs.
         python: The interpreter of the package's environment.
-        prepare: The command that derives files from the sources, or empty.
+        suite_report: The JUnit report the package's passing suite wrote
+            (:attr:`~.context.StepContext.suite_report`).
         environment: The environment the step runs its commands with.
         record_span: Where the step's time goes once it has made mutants.
-        read_bound: Read the bound the step holds itself to
-            (:attr:`~.context.StepContext.read_bound`).
+        cancelled: Returns True once an external cancellation signal has arrived.
 
     Returns:
         The exit code :func:`run_mutation_step` decides.
@@ -546,11 +515,11 @@ def run_in_scratch(
         codec=codec,
         package_dir=package_dir,
         python=python,
-        prepare=prepare,
+        suite_report=suite_report,
         environment=environment,
         run_dir=run_dir,
         record_span=record_span,
-        read_bound=read_bound,
+        cancelled=cancelled,
     )
     try:
         return run_mutation_step(context)
@@ -559,16 +528,11 @@ def run_in_scratch(
 
 
 __all__ = [
-    "Judged",
     "changed_sources",
     "differing_from_head",
     "enumerate_sites",
-    "line_tests",
-    "node_id",
     "package_sources",
-    "read_contexts",
     "run_in_scratch",
     "run_mutation_step",
-    "selection",
     "verify_restored",
 ]

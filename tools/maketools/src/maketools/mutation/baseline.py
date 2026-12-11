@@ -1,38 +1,47 @@
-"""The unmutated runs before the first trial, and what each mutant's tests cost (task 3b386c0d).
+"""Each unmutated run a mutant's trial needs, made when first needed (tasks 3b386c0d, 37ab1578).
 
-WHY NOT ONE PER SET. The step used to run each distinct set of tests
-unmutated before its first mutant, and session-audit's sets each held a
-real-board module whose fixture takes 12 to 17 s: fleet job 48638505 spent
-378 s of its 900 s bound on 28 such baselines and 98 s on the whole suite's,
-and ran 100 of its 335 mutants. Sets differ mostly in which cheap tests they
-hold beside the same slow modules.
+WHY NOT ONE PER SET (board task 3b386c0d). The step used to run each
+distinct set of tests unmutated before its first mutant, and session-audit's
+sets each held a real-board module whose fixture takes 12 to 17 s: fleet job
+48638505 spent 378 s of its 900 s bound on 28 such baselines and 98 s on the
+whole suite's, and ran 100 of its 335 mutants. Sets differ mostly in which
+cheap tests they hold beside the same slow modules.
 
-WHAT IS PROVED, PER FILE. A mutant runs its tests file by file, so what must
-pass unmutated is each file's share of its tests, run together: a share of a
-module may lean on a test it leaves out (session-audit's real-board modules
-share one board through a module fixture), so each distinct share is run
-once, as it is, before any trial. The shares are run in rounds
-(:func:`rounds`): round ``k`` holds every file's ``k``-th distinct share, so
-each round is one pytest process in which every file runs once, and a slow
-module is set up once per distinct share instead of once per set. A mutant's
-files then run in another order than its round's, which assumes what the
-package's own suite assumes when its workers take files in any order: that
-no file leans on another having run. A whole-suite mutant's baseline is the
-whole suite, once, under the package's own workers.
+WHAT IS PROVED, PER FILE. A mutant runs its tests file by file, one pytest
+process for each file's share of them (:func:`ordered`), so what must pass
+unmutated is each share as it is run: a share of a module may lean on a test
+it leaves out (session-audit's real-board modules share one board through a
+module fixture), so each distinct share is run once, as it is, before any
+mutant runs it. A whole-suite mutant's proof is the whole suite, once, under
+the package's own workers.
 
-WHAT A SHARE COSTS. Each round writes pytest's JUnit report in the xunit1
-family, whose every ``testcase`` names its ``file`` and its ``time``: setup,
-call and teardown (``junit_duration_report=total``), so a module fixture's
-setup counts in the file it serves. A mutant's files run cheapest first, so
-under ``-x`` a fast test kills it before a slow module starts, and its
-timeout is three times its shares' cost plus 30 s (:func:`~.trials.mutant_timeout`).
+WHEN (board task 37ab1578). A share is proved when a trial first reaches it,
+not before the first trial. coax-drone's fleet job 0152cbf3 proved its whole
+suite and then began eight rounds of every share before any mutant ran, a
+module whose fixture builds the drawing (717 s) among them, and its 3600 s
+bound passed with no trial run, though a cheaper file covered every line
+those shares did. A mutant's files run cheapest first and the first that
+fails kills it, so a slow file is proved and run only for a mutant every
+cheaper file left alive, a share no trial reaches is never run, and once the
+bound has passed none is (:mod:`.step`).
+
+WHAT ORDERS A MUTANT'S FILES. The package's suite has just passed, writing
+pytest's JUnit report in the xunit1 family
+(:attr:`~.context.StepContext.suite_report`), whose every ``testcase`` names
+its ``file`` and its ``time``: setup, call and teardown, pytest's default
+``junit_duration_report``. A file's cost is the sum over all its cases, not
+over a share's: a module fixture's setup is charged to whichever case first
+ran it in each worker, which a share may leave out while still paying for it.
+
+WHAT A RUN MAY TAKE. A share's proof is timed on the hooks' clock, its
+process's start included, and a mutant's run of that share times out at
+three times that plus 30 s (:func:`~.trials.mutant_timeout`).
 """
 
 from __future__ import annotations
 
 import xml.etree.ElementTree as ElementTree
-from collections.abc import Sequence
-from itertools import zip_longest
+from collections.abc import Mapping
 from typing import NamedTuple
 
 from .context import JsonT, MutationErrorCode, MutationStepError, StepContext, tail
@@ -41,7 +50,7 @@ from .trials import pytest_script, run_environment
 
 
 class Share(NamedTuple):
-    """A file and the tests of it one mutant runs, which a round proves together.
+    """A file and the tests of it one mutant runs, in one pytest process.
 
     Attributes:
         file: The test file, as node ids spell it.
@@ -50,19 +59,6 @@ class Share(NamedTuple):
 
     file: str
     tests: tuple[str, ...]
-
-
-class Baselines(NamedTuple):
-    """What the unmutated runs measured.
-
-    Attributes:
-        whole_suite: The whole suite's wall time, which a whole-suite
-            mutant's timeout is set from, or None when no mutant needs it.
-        costs: Each share to the summed time of its cases in its round.
-    """
-
-    whole_suite: float | None
-    costs: dict[Share, float]
 
 
 def node_file(node: str) -> str:
@@ -92,28 +88,6 @@ def shares(tests: tuple[str, ...]) -> list[Share]:
     return [Share(file=file, tests=tuple(by_file[file])) for file in sorted(by_file)]
 
 
-def rounds(selections: Sequence[tuple[str, ...] | None]) -> list[tuple[str, ...]]:
-    """The rounds that run every distinct share once, each file once a round.
-
-    Args:
-        selections: Each mutant's tests: None for no test, empty for the
-            whole suite, else node ids, sorted.
-
-    Returns:
-        Each round's node ids: round ``k`` holds every file's ``k``-th
-        distinct share, in the order the mutants first named it, its files
-        by path.
-    """
-    distinct: dict[str, list[tuple[str, ...]]] = {}
-    for tests in selections:
-        for share in shares(tests or ()):
-            known = distinct.setdefault(share.file, [])
-            if share.tests not in known:
-                known.append(share.tests)
-    columns = zip_longest(*(distinct[file] for file in sorted(distinct)), fillvalue=())
-    return [tuple(node for share in column for node in share) for column in columns]
-
-
 def read_costs(report: str) -> dict[str, float]:
     """Each test file's summed case time, from an xunit1 JUnit report.
 
@@ -127,7 +101,7 @@ def read_costs(report: str) -> dict[str, float]:
         MutationStepError: ``MUTATION_BASELINE_UNREPORTED`` for a case that
             names no file or no time.
         xml.etree.ElementTree.ParseError: When the report is not XML; pytest
-            wrote it, so a broken one is no baseline to judge by.
+            wrote it, so a broken one orders nothing.
     """
     costs: dict[str, float] = {}
     for case in ElementTree.fromstring(report).iter("testcase"):
@@ -135,26 +109,56 @@ def read_costs(report: str) -> dict[str, float]:
         if file is None or seconds is None:
             raise MutationStepError(
                 MutationErrorCode.BASELINE_UNREPORTED,
-                f"the baseline's JUnit case {case.get('name')!r} names file {file!r} and time "
+                f"the suite's JUnit case {case.get('name')!r} names file {file!r} and time "
                 f"{seconds!r}; the xunit1 family names both",
             )
         costs[file] = costs.get(file, 0.0) + float(seconds)
     return costs
 
 
-def _must_pass(context: StepContext[JsonT], tests: tuple[str, ...], script: str) -> None:
-    """Run one unmutated set of tests, which must pass.
+def ordered(tests: tuple[str, ...], suite: Mapping[str, float]) -> list[tuple[str, ...]]:
+    """The runs a mutant's trial makes, in order: each file's share, the cheapest file's first.
+
+    Args:
+        tests: The node ids of the tests that ran its line, sorted, or empty
+            for the whole suite.
+        suite: Each test file's cost in the suite's report (:func:`read_costs`).
+
+    Returns:
+        Each share's node ids, by its file's cost and then by path; for the
+        whole suite, one run of no node ids.
+
+    Raises:
+        MutationStepError: ``MUTATION_BASELINE_UNREPORTED`` for a file the
+            suite's report names no case in.
+    """
+    if not tests:
+        return [()]
+    split = shares(tests)
+    unreported = [share.file for share in split if share.file not in suite]
+    if unreported:
+        raise MutationStepError(
+            MutationErrorCode.BASELINE_UNREPORTED,
+            f"the suite's report names no case in {', '.join(unreported)}, whose tests coverage "
+            "says ran a mutant's line, so nothing orders its files",
+        )
+    ranked = sorted((suite[share.file], share.file, share.tests) for share in split)
+    return [nodes for _, _, nodes in ranked]
+
+
+def _must_pass(context: StepContext[JsonT], tests: tuple[str, ...]) -> None:
+    """Run one share, or the whole suite, unmutated; it must pass.
 
     Args:
         context: The run.
-        tests: Its node ids, or empty for the whole suite, to name it.
-        script: The pytest script that runs it.
+        tests: Its node ids, or empty for the whole suite.
 
     Raises:
         MutationStepError: ``MUTATION_BASELINE_FAILED`` when it fails
             unmutated, since every mutant it runs would then read as killed.
     """
-    ran = context.hooks.run(["sh", "-c", script], run_environment(context))
+    script = pytest_script(context, tests)
+    ran = context.hooks.run(["sh", "-c", script], run_environment(context), context.package_dir)
     if ran.exit_code:
         named = " ".join(tests) or "the whole suite"
         raise MutationStepError(
@@ -162,84 +166,75 @@ def _must_pass(context: StepContext[JsonT], tests: tuple[str, ...], script: str)
         )
 
 
-def run_baselines(
-    context: StepContext[JsonT],
-    selections: list[tuple[str, ...] | None],
-    timings: TrialTimings,
-) -> Baselines:
-    """Run the whole suite if a mutant needs it, then every round, and read each share's cost.
+class Proofs[JsonT]:
+    """The unmutated runs one worker's trials have needed so far, and what each took.
 
-    Args:
-        context: The run.
-        selections: Each chosen mutant's tests.
-        timings: Where each run's cost is recorded.
+    EACH WORKER PROVES ITS OWN (:mod:`.workers`, board task 134dcc2c). A
+    worker's copy of the package holds ``HEAD``'s tracked files and none of
+    the untracked ones the checkout may hold, so a share that passes in one
+    copy is not thereby proved in another, and a share failing in a copy
+    for a missing file would read every mutant it ran there as killed.
+    coax-drone's fleet job 60c214cf spent 157 s on its 50 proofs and 3430 s
+    on its 1078 trials, so a proof repeated in each copy that reaches it
+    costs little beside the trials it guards.
 
-    Returns:
-        The whole suite's wall time and each share's cost.
-
-    Raises:
-        MutationStepError: ``MUTATION_BASELINE_FAILED`` for a run that
-            fails unmutated, and ``MUTATION_BASELINE_UNREPORTED`` for a round
-            whose report names no case in a file of it.
+    Attributes:
+        timings: Where each proof's cost is recorded, and each trial's beside
+            it, one record for every worker.
     """
-    whole_suite: float | None = None
-    if () in selections:
-        with timings.measure(Phase.BASELINE, Scope.WHOLE_SUITE, "tests=0"):
-            started = context.hooks.now()
-            _must_pass(context, (), pytest_script(context, (), None))
-            whole_suite = context.hooks.now() - started
-    costs: dict[Share, float] = {}
-    for index, nodes in enumerate(rounds(selections)):
-        report = context.run_dir / f"baseline-{index + 1}.junit.xml"
-        with timings.measure(Phase.BASELINE, Scope.SELECTED, f"tests={len(nodes)}"):
-            _must_pass(context, nodes, pytest_script(context, nodes, report))
-        measured = read_costs(context.hooks.read_text(report))
-        for share in shares(nodes):
-            if share.file not in measured:
-                raise MutationStepError(
-                    MutationErrorCode.BASELINE_UNREPORTED,
-                    f"{report} names no case in {share.file}, which the round ran, so what its "
-                    "tests cost is unknown",
-                )
-            costs[share] = measured[share.file]
-    return Baselines(whole_suite=whole_suite, costs=costs)
+
+    def __init__(self, context: StepContext[JsonT], timings: TrialTimings) -> None:
+        """Start a worker that has proved nothing.
+
+        Args:
+            context: The worker, in its copy of the package.
+            timings: Where each proof's cost is recorded.
+        """
+        self._context = context
+        self.timings = timings
+        self._seconds: dict[tuple[str, ...], float] = {}
+
+    def proved(self, tests: tuple[str, ...]) -> bool:
+        """Whether a share, or the whole suite, has passed unmutated.
+
+        Args:
+            tests: Its node ids, or empty for the whole suite.
+
+        Returns:
+            True once :meth:`prove` has run it.
+        """
+        return tests in self._seconds
+
+    def prove(self, tests: tuple[str, ...]) -> None:
+        """Run a share, or the whole suite, unmutated, and keep what it took.
+
+        Args:
+            tests: Its node ids, or empty for the whole suite.
+
+        Raises:
+            MutationStepError: ``MUTATION_BASELINE_FAILED`` when it fails.
+        """
+        scope = Scope.SELECTED if tests else Scope.WHOLE_SUITE
+        clock = self._context.hooks.now
+        with self.timings.measure(Phase.BASELINE, scope, f"tests={len(tests)}"):
+            started = clock()
+            _must_pass(self._context, tests)
+            self._seconds[tests] = clock() - started
+
+    def seconds(self, tests: tuple[str, ...]) -> float:
+        """What a proved share, or the whole suite, took unmutated.
+
+        Args:
+            tests: Its node ids, or empty for the whole suite.
+
+        Returns:
+            Its wall time on the hooks' clock.
+
+        Raises:
+            KeyError: For one :meth:`prove` has not run; a trial proves each
+                run before it makes it.
+        """
+        return self._seconds[tests]
 
 
-def ordered(tests: tuple[str, ...], baselines: Baselines) -> tuple[tuple[str, ...], float]:
-    """A mutant's tests, the cheapest file's first, and what they cost unmutated.
-
-    Args:
-        tests: The node ids of the tests that ran its line, sorted, or empty
-            for the whole suite.
-        baselines: The runs that proved each of its shares.
-
-    Returns:
-        Its node ids, file by file by cost and then by path, and their
-        cost; for the whole suite, no node ids and the suite's wall time.
-
-    Raises:
-        MutationStepError: ``MUTATION_BASELINE_UNREPORTED`` for the whole
-            suite when no baseline of it ran.
-    """
-    if not tests:
-        if baselines.whole_suite is None:
-            raise MutationStepError(
-                MutationErrorCode.BASELINE_UNREPORTED,
-                "a mutant runs the whole suite and no baseline of the whole suite ran",
-            )
-        return (), baselines.whole_suite
-    ranked = sorted((baselines.costs[share], share) for share in shares(tests))
-    ordered_nodes = tuple(node for _, share in ranked for node in share.tests)
-    return ordered_nodes, sum(cost for cost, _ in ranked)
-
-
-__all__ = [
-    "Baselines",
-    "Share",
-    "node_file",
-    "ordered",
-    "read_costs",
-    "rounds",
-    "run_baselines",
-    "shares",
-]
+__all__ = ["Proofs", "Share", "node_file", "ordered", "read_costs", "shares"]

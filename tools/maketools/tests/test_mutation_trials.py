@@ -1,16 +1,13 @@
 """Tests for :mod:`maketools.mutation.trials`, lifted from MCPs (MCPs task e52e5148).
 
-MCPs' own cases for the module (``mcp-shared-py/tests/test_mutation_trials.py``)
-with the import paths made this package's. Through
-:mod:`tests._mutation_world`; cosmic-ray's answers are the JSON it printed on
-sedona (``test_mutation_cosmic.py``), and ``test_mutation_real.py`` runs the
-same calls against real pytest and cosmic-ray.
+Through :mod:`tests._mutation_world`; cosmic-ray's answers are the JSON it
+printed on sedona (``test_mutation_cosmic.py``), and ``test_mutation_real.py``
+runs the same calls against real pytest and cosmic-ray.
 """
 
 from __future__ import annotations
 
 import shlex
-from pathlib import Path
 
 import pytest
 
@@ -23,21 +20,20 @@ from maketools.mutation.trials import (
     run_mutant,
     survived,
 )
-from tests._mutation_world import COSMIC_RAY, ENVIRONMENT, RUN_ENVIRONMENT, World, failed, ok
-from tests.test_mutation_cosmic import EXCEPTION, NO_TEST, SURVIVED
 
-#: The package's own pytest: no base temporary directory of the step's.
-PYTEST = "/pkg/.venv/bin/python -W error::SyntaxWarning -m pytest -x -q -p no:cacheprovider"
+from ._mutation_world import COSMIC_RAY, ENVIRONMENT, RUN_ENVIRONMENT, World, failed, ok
+from .test_mutation_cosmic import EXCEPTION, NO_TEST, SURVIVED
+
+#: The package's own pytest: no base temporary directory of the step's, and
+#: the plugin defining cosmic-ray's testing exception (MCPs task 7f22835f).
+PYTEST = (
+    "/pkg/.venv/bin/python -W error::SyntaxWarning -m pytest -x -q -p no:cacheprovider"
+    " -p maketools.mutation.testing_exception"
+)
 NAMED = ("tests/t.py::a", "tests/t.py::b[x y]")
 SITE = Site("src/p.py", 7, 4, "core/ReplaceComparisonOperator_Eq_Lt", 3)
 KILLED = SURVIVED.replace('"survived"', '"killed"')
 INCOMPETENT = KILLED.replace('"killed"', '"incompetent"')
-#: Where a baseline round's report goes, and the arguments that write it.
-REPORT = Path("/scratch/run/baseline-1.junit.xml")
-JUNIT = (
-    "--junitxml=/scratch/run/baseline-1.junit.xml -o junit_family=xunit1 "
-    "-o junit_duration_report=total"
-)
 
 
 def test_tests_run_without_the_check_locks_span_file_and_the_step_keeps_it() -> None:
@@ -48,27 +44,14 @@ def test_tests_run_without_the_check_locks_span_file_and_the_step_keeps_it() -> 
 
 def test_named_tests_run_in_one_process_in_the_order_given() -> None:
     context = World(lambda argv: ok(), []).context()
-    assert pytest_script(context, NAMED, None) == (
+    assert pytest_script(context, NAMED) == (
         f"exec {PYTEST} -n 0 tests/t.py::a 'tests/t.py::b[x y]'"
     )
 
 
 def test_the_whole_suite_runs_with_the_packages_own_workers() -> None:
     context = World(lambda argv: ok(), []).context()
-    assert pytest_script(context, (), None) == f"exec {PYTEST}"
-
-
-def test_a_baseline_round_writes_an_xunit1_report_beside_its_named_tests() -> None:
-    context = World(lambda argv: ok(), []).context()
-    assert pytest_script(context, NAMED, REPORT) == (
-        f"exec {PYTEST} {JUNIT} -n 0 tests/t.py::a 'tests/t.py::b[x y]'"
-    )
-    assert pytest_script(context, (), REPORT) == f"exec {PYTEST} {JUNIT}"
-
-
-def test_a_prepare_command_runs_before_pytest() -> None:
-    context = World(lambda argv: ok(), []).context("python scripts/gen.py")
-    assert pytest_script(context, (), None) == f"python scripts/gen.py && exec {PYTEST}"
+    assert pytest_script(context, ()) == f"exec {PYTEST}"
 
 
 def test_a_mutants_timeout_is_three_baselines_rounded_up_plus_thirty_seconds() -> None:

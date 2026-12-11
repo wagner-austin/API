@@ -5,7 +5,7 @@ the same thing (``mcp-shared/src/mutation/step.ts``, ``MutationErrorCode``),
 so a reader of either log reads one vocabulary.
 
 STANDARD LIBRARY ONLY (board task e52e5148). This module, ``changes``,
-``sites``, ``cosmic``, ``report``, ``trials`` and ``step`` are the step's
+``sites``, ``cosmic``, ``report``, ``trials``, ``workers`` and ``step`` are the step's
 core, and API's ``tools/maketools`` lifts them byte for byte (pinned in its
 ``lift-lock.json``), so they import nothing but the standard library and
 each other. What differs between the two repositories arrives at the
@@ -25,7 +25,7 @@ import shlex
 from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
-from typing import Generic, NamedTuple, TypeVar
+from typing import NamedTuple, TypeVar
 
 #: The type a package's JSON reader decodes a document to.
 JsonT = TypeVar("JsonT")
@@ -39,14 +39,17 @@ class MutationErrorCode(StrEnum):
     GIT_FAILED = "MUTATION_GIT_FAILED"
     TREE_DIRTY = "MUTATION_TREE_DIRTY"
     COSMIC_RAY_FAILED = "MUTATION_COSMIC_RAY_FAILED"
+    COSMIC_RAY_TOO_OLD = "MUTATION_COSMIC_RAY_TOO_OLD"
     COVERAGE_UNAVAILABLE = "MUTATION_COVERAGE_UNAVAILABLE"
     BASELINE_FAILED = "MUTATION_BASELINE_FAILED"
     BASELINE_UNREPORTED = "MUTATION_BASELINE_UNREPORTED"
-    PREPARE_FAILED = "MUTATION_PREPARE_FAILED"
     TREE_NOT_RESTORED = "MUTATION_TREE_NOT_RESTORED"
     SPAN_UNRECORDED = "MUTATION_SPAN_UNRECORDED"
-    BOUND_UNREAD = "MUTATION_BOUND_UNREAD"
-    OVER_BOUND = "MUTATION_OVER_BOUND"
+    WORKERS_UNREADABLE = "MUTATION_WORKERS_UNREADABLE"
+    WORKER_IMPORTS = "MUTATION_WORKER_IMPORTS"
+    WORKER_TREES_LEFT = "MUTATION_WORKER_TREES_LEFT"
+    CHECKOUT_UNLINKED = "MUTATION_CHECKOUT_UNLINKED"
+    INTERRUPTED = "MUTATION_INTERRUPTED"
 
 
 class MutationStepError(Exception):
@@ -79,11 +82,12 @@ class Ran(NamedTuple):
 
 
 class MutationHooks(NamedTuple):
-    """The world the step reaches, bound to one package directory.
+    """The world the step reaches.
 
     Attributes:
-        run: Run a command in the package directory with exactly the given
-            environment, capturing its output.
+        run: Run a command in the given directory with exactly the given
+            environment, capturing its output: the package's own, or a
+            worker's copy of it (:mod:`.workers`).
         now: Seconds on a monotonic clock.
         make_run_directory: Make a fresh directory for one run's files.
         remove_tree: Remove a directory the step made, with its contents.
@@ -92,7 +96,7 @@ class MutationHooks(NamedTuple):
         write: Print one line of the step's output.
     """
 
-    run: Callable[[Sequence[str], Mapping[str, str]], Ran]
+    run: Callable[[Sequence[str], Mapping[str, str], Path], Ran]
     now: Callable[[], float]
     make_run_directory: Callable[[], Path]
     remove_tree: Callable[[Path], None]
@@ -101,7 +105,7 @@ class MutationHooks(NamedTuple):
     write: Callable[[str], None]
 
 
-class JsonCodec(NamedTuple, Generic[JsonT]):
+class JsonCodec[JsonT](NamedTuple):
     """How the step reads cosmic-ray's and coverage's JSON and a package's TOML, and writes JSON.
 
     Each reader raises the package's own decoding error, naming the field,
@@ -132,37 +136,46 @@ class JsonCodec(NamedTuple, Generic[JsonT]):
     integer: Callable[[JsonT, str], int]
 
 
-class StepContext(NamedTuple, Generic[JsonT]):
+def not_cancelled() -> bool:
+    """Default cancellation predicate for runs without an external signal boundary.
+
+    Returns:
+        Always False.
+    """
+    return False
+
+
+class StepContext[JsonT](NamedTuple):
     """What one run of the step is bound to.
 
     Attributes:
         hooks: The world it reaches.
         codec: How it reads and writes JSON.
-        package_dir: The package it mutates, where every command runs.
+        package_dir: The package it mutates, where every command runs; a
+            worker's context names the worker's copy of it.
         python: The interpreter of the package's environment.
-        prepare: The shell command that derives files from the sources
-            before the tests run, or empty.
+        suite_report: The JUnit report, in pytest's xunit1 family, that the
+            package's suite wrote as it passed just before the step: each
+            case's file and time, which order a mutant's test files
+            (board task 37ab1578).
         environment: The environment the step was started with.
         run_dir: The run's scratch directory.
         record_span: Record the step's wall time, in whole seconds, as the
-            check's ``mutation testing`` span, which the package's check
-            holds to its own bound; called once a run has made mutants.
-        read_bound: Read that bound, in whole seconds, which the step holds
-            itself to: it starts no trial once that many seconds have passed
-            since it began, and refuses ``MUTATION_OVER_BOUND`` naming each
-            mutant it did not run (board task 3b386c0d); called once a run
-            has made mutants, before its first trial.
+            check's diagnostic ``mutation testing`` span; called once a run
+            has made mutants. Total duration does not decide the verdict.
+        cancelled: Returns True once an external cancellation signal has
+            arrived for this run.
     """
 
     hooks: MutationHooks
     codec: JsonCodec[JsonT]
     package_dir: Path
     python: str
-    prepare: str
+    suite_report: Path
     environment: Mapping[str, str]
     run_dir: Path
     record_span: Callable[[int], None]
-    read_bound: Callable[[], int]
+    cancelled: Callable[[], bool] = not_cancelled
 
 
 def tail(ran: Ran) -> str:
@@ -178,7 +191,7 @@ def tail(ran: Ran) -> str:
     return f"exited {ran.exit_code}: " + "\n".join(lines)
 
 
-def run_or_refuse(
+def run_or_refuse[JsonT](
     context: StepContext[JsonT],
     argv: list[str],
     env: Mapping[str, str],
@@ -196,10 +209,16 @@ def run_or_refuse(
         What it printed.
 
     Raises:
-        MutationStepError: ``code``, naming the command and its last lines.
+        MutationStepError: ``MUTATION_INTERRUPTED`` when an external signal
+            ended the command, else ``code`` naming the command and its last lines.
     """
-    ran = context.hooks.run(argv, env)
+    ran = context.hooks.run(argv, env, context.package_dir)
     if ran.exit_code:
+        if context.cancelled():
+            raise MutationStepError(
+                MutationErrorCode.INTERRUPTED,
+                f"interrupted while running {shlex.join(argv)}",
+            )
         raise MutationStepError(code, f"{shlex.join(argv)} {tail(ran)}")
     return ran.stdout
 
@@ -212,6 +231,7 @@ __all__ = [
     "MutationStepError",
     "Ran",
     "StepContext",
+    "not_cancelled",
     "run_or_refuse",
     "tail",
 ]

@@ -6,9 +6,15 @@ provider, so no run writes ``.pytest_cache``; and ``-W error::SyntaxWarning``,
 so a mutant the interpreter refuses (``x is ""``, which CPython warns of and
 which no test could tell from ``x == ""``) fails to import instead of
 surviving. A run of named tests adds ``-n 0``: a few tests in one process
-start faster than xdist's workers, and run in the order given. The
-unmutated rounds before the first trial (:mod:`.baseline`, board task
-3b386c0d) also write the JUnit report each share's cost is read from.
+start faster than xdist's workers, and run in the order given. A share's
+unmutated proof (:mod:`.baseline`) is the same command, so what it took is
+what the mutant's run of that share starts from.
+
+EVERY RUN LOADS :mod:`.testing_exception` (board task 7f22835f), named by
+its own module name, so a copy of these files lifted into another package
+names its own. Without it, a handler ExceptionReplacer mutated raised
+NameError on the name it wrote as soon as an exception reached it, and the
+mutant was counted killed by a test that never told the exceptions apart.
 
 THE BASE TEMPORARY DIRECTORY IS THE PACKAGE'S (board task e6c9604f). The
 step once moved it into its scratch directory, outside the checkout; but a
@@ -19,17 +25,27 @@ sits in. Its whole-suite baseline then failed unmutated on
 above its ``tmp_path`` (fleet job ae15eceb), after the same suite had passed
 5961 cases in the check.
 
-The command is a shell script because a package's ``--prepare`` command
-runs before pytest, in the same run; cosmic-ray splits the line it is given
-with ``shlex``, so every argument is quoted by :func:`shlex.join`.
+A TEST RUN'S SPANS GO TO THE STEP'S OWN FILE (board task 17a6977f). A run
+that holds itself to a separate bound, as a docker suite's checkout image
+does, refuses to start without a span file: its time is bounded or the suite
+fails. The check lock's file is not given to the step's runs, so no test can
+charge the check (maketools' own tests write spans). Before, the variable
+was dropped, and transcriber-api's whole-suite baseline failed unmutated at
+``test_the_image_runs_this_checkouts_code`` (fleet job 53c44037), after the
+same suite had passed in the check. Each run now gets
+:data:`TRIAL_SPANS_FILE` in the step's scratch directory: the time it records
+is inside the step's own ``mutation testing`` span, and nothing reads it.
+
+Cosmic-ray splits the command line it is given with ``shlex``, so every
+argument is quoted by :func:`shlex.join`.
 """
 
 from __future__ import annotations
 
 import math
 import shlex
-from pathlib import Path
 
+from . import testing_exception
 from .context import (
     JsonT,
     MutationErrorCode,
@@ -40,8 +56,12 @@ from .context import (
 from .cosmic import RunOutcome, Site, WorkerOutcome, command, decode_result, mutated_line
 
 #: The variable naming the check lock's span file. The tests the step runs
-#: are not the step, so they run without it, and none can record into it.
+#: are not the step, so it names :data:`TRIAL_SPANS_FILE` for them instead,
+#: and none can record into the check's.
 SPANS_VARIABLE = "CORVIS_CHECK_SPANS"
+
+#: The file, in the step's scratch directory, that every test run's spans go to.
+TRIAL_SPANS_FILE = "trial-spans"
 
 
 def survived(worker: WorkerOutcome, tests: RunOutcome | None) -> bool | None:
@@ -63,7 +83,7 @@ def survived(worker: WorkerOutcome, tests: RunOutcome | None) -> bool | None:
 
 
 def run_environment(context: StepContext[JsonT]) -> dict[str, str]:
-    """The environment every test run gets: the step's, less the span file, writing no bytecode.
+    """The environment every test run gets: the step's, its spans to the step's file, no bytecode.
 
     NO RUN WRITES BYTECODE, the unmutated ones included. A ``.pyc`` is
     trusted while its source's mtime, to the second, and size are unchanged,
@@ -78,38 +98,29 @@ def run_environment(context: StepContext[JsonT]) -> dict[str, str]:
         context: The run.
 
     Returns:
-        A copy of the step's environment without :data:`SPANS_VARIABLE` and
-        with ``PYTHONDONTWRITEBYTECODE`` set.
+        A copy of the step's environment with ``PYTHONDONTWRITEBYTECODE``
+        set and :data:`SPANS_VARIABLE` naming :data:`TRIAL_SPANS_FILE` in
+        the run's scratch directory.
     """
-    environment = {**context.environment, "PYTHONDONTWRITEBYTECODE": "1"}
-    environment.pop(SPANS_VARIABLE, None)
-    return environment
+    spans = str(context.run_dir / TRIAL_SPANS_FILE)
+    return {**context.environment, "PYTHONDONTWRITEBYTECODE": "1", SPANS_VARIABLE: spans}
 
 
-def pytest_script(context: StepContext[JsonT], tests: tuple[str, ...], report: Path | None) -> str:
+def pytest_script(context: StepContext[JsonT], tests: tuple[str, ...]) -> str:
     """The shell script that runs one set of tests.
 
     Args:
         context: The run.
         tests: The test files or node ids, or empty for the whole suite.
-        report: Where a baseline round writes its xunit1 JUnit report, or
-            None for a run that writes none.
 
     Returns:
-        ``exec`` of pytest, after the package's prepare command when it has
-        one.
+        ``exec`` of pytest.
     """
     pytest = [context.python, "-W", "error::SyntaxWarning", "-m", "pytest", "-x", "-q"]
-    pytest += ["-p", "no:cacheprovider"]
-    if report is not None:
-        pytest += [f"--junitxml={report}", "-o", "junit_family=xunit1"]
-        pytest += ["-o", "junit_duration_report=total"]
+    pytest += ["-p", "no:cacheprovider", "-p", testing_exception.__name__]
     if tests:
         pytest += ["-n", "0", *tests]
-    script = f"exec {shlex.join(pytest)}"
-    if context.prepare:
-        return f"{context.prepare} && {script}"
-    return script
+    return f"exec {shlex.join(pytest)}"
 
 
 def mutant_timeout(baseline_seconds: float) -> int:
@@ -119,8 +130,8 @@ def mutant_timeout(baseline_seconds: float) -> int:
     for a node busier than it was then.
 
     Args:
-        baseline_seconds: What the baseline measured for its tests: the
-            whole suite's wall time, or its files' summed case times.
+        baseline_seconds: What its tests took as they were proved
+            unmutated: the whole suite's wall time, or its share's.
 
     Returns:
         Whole seconds.
@@ -148,14 +159,7 @@ def run_mutant(
             be started.
     """
     tests_command = shlex.join(
-        [
-            "timeout",
-            "--kill-after=10",
-            str(timeout),
-            "sh",
-            "-c",
-            pytest_script(context, tests, None),
-        ]
+        ["timeout", "--kill-after=10", str(timeout), "sh", "-c", pytest_script(context, tests)]
     )
     argv = [command(context.python), "mutate-and-test", site.path, site.operator]
     argv += [str(site.occurrence), tests_command]
@@ -174,6 +178,7 @@ def run_mutant(
 
 __all__ = [
     "SPANS_VARIABLE",
+    "TRIAL_SPANS_FILE",
     "mutant_timeout",
     "pytest_script",
     "run_environment",

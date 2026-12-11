@@ -21,6 +21,15 @@ line of a decorator is mapped to the lines of the definition it decorates,
 from its first decorator to its last line, whose coverage names the tests
 that use it.
 
+WHICH LINES READ A MODULE CONSTANT (board task 37ab1578). A module-level
+assignment also runs once, at import, so coverage records it under no test,
+and what a mutant of it changes is seen only where the names it binds are
+read. Each line of such an assignment is mapped to the lines of its module
+that read a name it binds, outside the assignment itself, and through any
+reader that is itself a module-level assignment to that one's readers:
+``DOUBLE = LIMIT * 2`` is read where ``DOUBLE`` is. A name read only by
+another module is not seen here.
+
 WHICH LINE A MUTANT'S TESTS ARE READ FROM. coverage records a statement
 spread over several lines under the lines its bytecode names, which for a
 continued expression is often only the first: 23 mutants of mcp-shared-py
@@ -69,6 +78,9 @@ class SourceFacts(NamedTuple):
             nothing but it.
         definitions: Each line of a decorator, to the first and last line
             of the definition it decorates, its decorators included.
+        readers: Each line of a module-level assignment, to the lines of
+            the module that read a name it binds, directly or through
+            another module-level assignment; empty for a name none reads.
     """
 
     annotations: tuple[tuple[tuple[int, int], tuple[int, int]], ...]
@@ -76,6 +88,7 @@ class SourceFacts(NamedTuple):
     statement_lines: dict[int, int]
     typing_decorator_lines: frozenset[int]
     definitions: dict[int, tuple[int, int]]
+    readers: dict[int, frozenset[int]]
 
 
 def _annotations_of(node: ast.AST) -> list[ast.expr]:
@@ -191,6 +204,68 @@ def _is_typing_decorator(decorator: ast.expr, names: _TypingNames) -> bool:
     )
 
 
+def _bound_names(statement: ast.stmt) -> frozenset[str] | None:
+    """The names a module-level statement assigns, if it is an assignment.
+
+    Args:
+        statement: One statement of the module's body.
+
+    Returns:
+        Every name its targets hold, a subscript's or an attribute's base
+        among them, for an assignment, an annotated one or an augmented
+        one; None for any other statement.
+    """
+    targets: list[ast.expr]
+    if isinstance(statement, ast.Assign):
+        targets = statement.targets
+    elif isinstance(statement, ast.AnnAssign | ast.AugAssign):
+        targets = [statement.target]
+    else:
+        return None
+    return frozenset(
+        node.id for target in targets for node in ast.walk(target) if isinstance(node, ast.Name)
+    )
+
+
+def _module_readers(tree: ast.Module) -> dict[int, frozenset[int]]:
+    """Read what :attr:`SourceFacts.readers` holds.
+
+    Args:
+        tree: The module.
+
+    Returns:
+        Each line of each module-level assignment, to the lines that read a
+        name it binds outside it, followed through every reader that is
+        itself a module-level assignment.
+    """
+    loads: dict[str, set[int]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            loads.setdefault(node.id, set()).add(node.lineno)
+    direct: dict[int, frozenset[int]] = {}
+    owner: dict[int, int] = {}
+    for statement in tree.body:
+        names = _bound_names(statement)
+        if names is None:
+            continue
+        held = range(statement.lineno, (statement.end_lineno or statement.lineno) + 1)
+        read = {line for name in names for line in loads.get(name, ()) if line not in held}
+        direct[statement.lineno] = frozenset(read)
+        owner.update(dict.fromkeys(held, statement.lineno))
+    readers: dict[int, frozenset[int]] = {}
+    for line, first in owner.items():
+        found: set[int] = set()
+        pending, seen = [first], {first}
+        while pending:
+            for reader in direct[pending.pop()]:
+                found.add(reader)
+                if reader in owner and owner[reader] not in seen:
+                    seen.add(owner[reader])
+                    pending.append(owner[reader])
+        readers[line] = frozenset(found)
+    return readers
+
+
 def read_source_facts(source: str) -> SourceFacts:
     """Read what :class:`SourceFacts` holds from one module's text.
 
@@ -199,7 +274,7 @@ def read_source_facts(source: str) -> SourceFacts:
 
     Returns:
         Its annotations, parameter markers, statement lines, typing
-        decorators and decorated definitions.
+        decorators, decorated definitions and module constants' readers.
     """
     tree = ast.parse(source)
     lines = source.splitlines()
@@ -236,6 +311,7 @@ def read_source_facts(source: str) -> SourceFacts:
         statement_lines=statement_lines,
         typing_decorator_lines=frozenset(typing_decorator_lines),
         definitions=definitions,
+        readers=_module_readers(tree),
     )
 
 

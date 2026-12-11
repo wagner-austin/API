@@ -33,7 +33,7 @@ mypy = "^2.4.1"
 ruff = "^0.17.5"
 pytest-cov = "^7.1.0"
 pytest-xdist = "^3.8.0"
-cosmic-ray = "8.7.0"
+cosmic-ray = "8.9.0"
 
 [tool.mypy]
 python_version = "3.14"
@@ -71,9 +71,8 @@ fixable = ["ALL"]
 
 # Read-only files lifted byte-for-byte from pre-3.14 MCPs commits in
 # lift-lock.json (lift-check refuses local edits until a lift refresh
-# migrates mutation/ and process-stop to the newer MCPs layout).
+# migrates process-stop to the newer MCPs layout).
 [tool.ruff.lint.per-file-ignores]
-"src/maketools/mutation/context.py" = ["UP046", "UP047"]
 "tests/_deadline_subreaper.py" = ["UP043"]
 
 [tool.ruff.lint.flake8-annotations]

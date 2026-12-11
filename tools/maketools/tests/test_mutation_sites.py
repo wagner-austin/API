@@ -11,6 +11,8 @@ characters used as operators, and statements continued over several lines.
 
 from __future__ import annotations
 
+import pytest
+
 from maketools.mutation.sites import (
     coverage_line,
     is_declaration,
@@ -115,6 +117,27 @@ def test_an_unrecorded_continuation_line_is_read_under_its_statement() -> None:
 def test_a_line_outside_every_statement_stands_for_itself() -> None:
     facts = read_source_facts(SOURCE)
     assert coverage_line(facts, 8, frozenset()) == 8
+
+
+@pytest.mark.parametrize("padding", range(21))
+def test_a_multiline_header_uses_its_first_executing_predicate_line(padding: int) -> None:
+    source = "\n" * padding + (
+        "def choose(a, b):\n"
+        "    if (\n"
+        "        a\n"
+        "        or b\n"
+        "    ):\n"
+        "        return True\n"
+        "    return False\n"
+    )
+    facts = read_source_facts(source)
+    recorded = frozenset(padding + line for line in (1, 3, 4, 6, 7))
+    # The first operand executes on every call; the second short-circuits.
+    assert coverage_line(facts, padding + 2, recorded) == padding + 3
+    assert coverage_line(facts, padding + 5, recorded) == padding + 3
+    assert coverage_line(facts, padding + 4, recorded) == padding + 4
+    # Neither a body nor a neighboring statement represents the condition.
+    assert coverage_line(facts, padding + 2, frozenset({padding + 6, padding + 7})) == padding + 2
 
 
 #: MCPs' decorated module (board task b9bf5690): typing names bound three

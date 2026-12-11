@@ -1,19 +1,11 @@
-"""Which tests a mutant runs, lifted from MCPs (MCPs board task b9bf5690).
-
-MCPs' own cases for :func:`maketools.mutation.step.line_tests`
-(``mcp-shared-py/tests/test_mutation_line_tests.py``) with the import path
-made this package's. A decorator's line runs only at import, so coverage
-records it under no test; a mutant there runs the tests recorded on any
-line of the definition it decorates. Every other line keeps its own tests
-or its statement's (:func:`maketools.mutation.sites.coverage_line`).
-"""
+"""Which tests a mutant runs, from the lines standing for its own (board task b9bf5690)."""
 
 from __future__ import annotations
 
 import pytest
 
+from maketools.mutation.routing import line_tests
 from maketools.mutation.sites import read_source_facts
-from maketools.mutation.step import line_tests
 
 SOURCE = "\n".join(
     [
@@ -29,9 +21,6 @@ SOURCE = "\n".join(
     ]
 )
 
-#: The import's empty context on every line made at import, one test that
-#: re-imports the module on the decorator's line, the property's reader on
-#: its body, and the tests just outside the definition on either side.
 RECORDED: dict[int, frozenset[str]] = {
     1: frozenset({"", "t.py::before|run"}),
     2: frozenset({"", "t.py::reimport|run"}),
@@ -66,3 +55,87 @@ def test_any_other_line_runs_its_own_or_its_statements_tests(
     line: int, tests: tuple[str, ...] | None
 ) -> None:
     assert line_tests(read_source_facts(SOURCE), line, RECORDED) == tests
+
+
+CONSTANTS = "\n".join(
+    [
+        "LIMIT = 3",  # 1
+        "DOUBLE = LIMIT * 2",  # 2
+        "NAMES = {",  # 3
+        "    'a': 1,",  # 4
+        "}",  # 5
+        "LOW, HIGH = 1, 9",  # 6
+        "UNREAD: int = 4",  # 7
+        "BASE = 5",  # 8
+        "",
+        "",
+        "def within(value: int) -> bool:",  # 11
+        "    return (LOW <= value",  # 12
+        "            <= HIGH)",  # 13
+        "",
+        "",
+        "def doubled() -> int:",  # 16
+        "    return DOUBLE",  # 17
+        "",
+        "",
+        "def named(key: str) -> int:",  # 20
+        "    return NAMES[key]",  # 21
+        "",
+        "",
+        "def scaled(value: int = BASE) -> int:",  # 24
+        "    return value",  # 25
+        "",
+        "",
+        "LATE = 7",  # 28
+        "",
+        "",
+        "def late() -> int:",  # 31
+        "    return LATE",  # 32
+        "",
+    ]
+)
+
+CONSTANTS_RECORDED: dict[int, frozenset[str]] = {
+    **dict.fromkeys((2, 3, 6, 7, 8, 11, 16, 20, 24, 28, 31), frozenset({""})),
+    1: frozenset({"", "t.py::reimport|run"}),
+    12: frozenset({"t.py::within|run"}),
+    17: frozenset({"t.py::doubled|run", "t.py::doubled|setup"}),
+    21: frozenset({"t.py::named|run"}),
+    25: frozenset({"t.py::scaled|run"}),
+    32: frozenset({"t.py::late|run"}),
+}
+
+
+@pytest.mark.parametrize(
+    ("line", "tests"),
+    [
+        (1, ("t.py::doubled",)),
+        (2, ("t.py::doubled",)),
+        (4, ("t.py::named",)),
+        (6, ("t.py::within",)),
+        (28, ("t.py::late",)),
+    ],
+)
+def test_a_module_constant_runs_the_tests_of_the_lines_that_read_it(
+    line: int, tests: tuple[str, ...]
+) -> None:
+    facts = read_source_facts(CONSTANTS)
+    assert line_tests(facts, line, CONSTANTS_RECORDED) == tests
+
+
+@pytest.mark.parametrize("line", [7, 8])
+def test_a_constant_no_line_reads_under_a_test_runs_the_whole_suite(line: int) -> None:
+    facts = read_source_facts(CONSTANTS)
+    assert line_tests(facts, line, CONSTANTS_RECORDED) == ()
+
+
+def test_an_assignment_holds_its_own_lines_and_no_line_after_them() -> None:
+    facts = read_source_facts(CONSTANTS)
+    assert facts.readers[6] == frozenset({12, 13})
+    assert not set(range(9, 26)) & set(facts.readers)
+    assert line_tests(facts, 12, CONSTANTS_RECORDED) == ("t.py::within",)
+
+
+def test_a_constant_of_a_module_coverage_never_recorded_runs_no_test() -> None:
+    facts = read_source_facts(CONSTANTS)
+    assert line_tests(facts, 1, {}) is None

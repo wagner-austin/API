@@ -16,18 +16,40 @@ mutate-and-test`` applies one, runs the command the step chose for it,
 restores the file and prints the outcome as JSON. Its ``pragma`` filter is
 never run, so no comment in the source hides a mutant: there is no ignore
 list.
+
+WHICH COSMIC-RAY (board task 9edd3631). The step runs the cosmic-ray of the
+package it mutates, so the version is the package's. 8.7.0's
+ExceptionReplacer raised AttributeError on a dotted name in an except tuple,
+``except (OSError, subprocess.TimeoutExpired)``, and replaced only the dot of
+a lone one, ``except json.JSONDecodeError``; 8.9.0 replaces the whole name.
+So before it enumerates a mutant the step asks the package's interpreter for
+its cosmic-ray's version and refuses one before :data:`EARLIEST_VERSION`,
+rather than mutating some handlers wrongly or stopping on the first dotted
+one.
 """
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from pathlib import Path
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
-from .context import JsonCodec, JsonT
+from .context import JsonCodec, JsonT, MutationErrorCode, MutationStepError
 
 #: The name cosmic-ray installs its command under, beside the interpreter.
 COSMIC_RAY = "cosmic-ray"
+
+#: The first cosmic-ray whose ExceptionReplacer replaces a dotted name whole.
+EARLIEST_VERSION: Final = (8, 9, 0)
+
+#: What the package's interpreter runs to print its cosmic-ray's version.
+VERSION_PROGRAM: Final = (
+    "import importlib.metadata; print(importlib.metadata.version('cosmic-ray'))"
+)
+
+#: A release version as the program prints it.
+VERSION: Final = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 
 class Site(NamedTuple):
@@ -92,6 +114,49 @@ def command(python: str) -> str:
         The path of its ``cosmic-ray`` script.
     """
     return str(Path(python).with_name(COSMIC_RAY))
+
+
+def version_argv(python: str) -> list[str]:
+    """The command printing the cosmic-ray version an interpreter imports.
+
+    Args:
+        python: The interpreter of the package's environment.
+
+    Returns:
+        ``<python> -c <VERSION_PROGRAM>``.
+    """
+    return [python, "-c", VERSION_PROGRAM]
+
+
+def require_version(printed: str) -> str:
+    """Require the version :func:`version_argv` printed to be one the step mutates with.
+
+    Args:
+        printed: What it printed.
+
+    Returns:
+        The version.
+
+    Raises:
+        MutationStepError: ``MUTATION_COSMIC_RAY_TOO_OLD`` when it is before
+            :data:`EARLIEST_VERSION`; ``MUTATION_COSMIC_RAY_FAILED`` when it
+            is not a release version.
+    """
+    found = VERSION.fullmatch(printed.strip())
+    if found is None:
+        raise MutationStepError(
+            MutationErrorCode.COSMIC_RAY_FAILED,
+            f"the package's interpreter printed {printed.strip()!r} for its cosmic-ray version",
+        )
+    if tuple(int(part) for part in found.groups()) < EARLIEST_VERSION:
+        earliest = ".".join(str(part) for part in EARLIEST_VERSION)
+        raise MutationStepError(
+            MutationErrorCode.COSMIC_RAY_TOO_OLD,
+            f"the package runs cosmic-ray {found.group(0)}, before {earliest}, whose "
+            "ExceptionReplacer mutates a dotted exception name wrongly; move its pin "
+            f"to {earliest} with poetry add",
+        )
+    return found.group(0)
 
 
 def session_config(paths: list[str], codec: JsonCodec[JsonT]) -> str:
@@ -204,6 +269,9 @@ def mutated_line(diff: str) -> str:
 
 __all__ = [
     "COSMIC_RAY",
+    "EARLIEST_VERSION",
+    "VERSION",
+    "VERSION_PROGRAM",
     "MutantResult",
     "RunOutcome",
     "Site",
@@ -212,5 +280,7 @@ __all__ = [
     "decode_result",
     "decode_sites",
     "mutated_line",
+    "require_version",
     "session_config",
+    "version_argv",
 ]

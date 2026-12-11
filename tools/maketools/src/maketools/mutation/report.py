@@ -4,9 +4,8 @@ THE RULE IT ENFORCES is the coding prompt's: the source a commit changes is
 mutation tested and no mutant survives; a surviving mutant is killed by a
 test or, when it changes nothing observable, removed by rewriting the code;
 there is no ignore list. Two outcomes fail the step: a mutant the tests ran
-and passed, and one no test runs at all. A run its bound stops names each
-mutant it did not run as well, and then refuses (:mod:`.step`, board task
-3b386c0d): a mutant left unrun is not one the tests killed. The lines read as mcp-shared's
+and passed, and one no test runs at all. Every selected mutant must finish;
+execution errors propagate without a passing verdict. The lines read as mcp-shared's
 TypeScript step prints them (``mcp-shared/src/mutation/report.ts``), so a
 reader of either step reads one format: ``<words> <file>:<line>:<column>
 <mutator> -> <the mutated line as JSON>``, columns counted from one. The
@@ -29,7 +28,6 @@ class Uncaught(StrEnum):
 
     SURVIVED = "MUTANT SURVIVED"
     NO_TEST = "MUTANT SURVIVED, NO TEST RAN IT"
-    NOT_RUN = "MUTANT NOT RUN, THE BOUND CAME"
 
 
 class UncaughtMutant(NamedTuple):
@@ -41,8 +39,7 @@ class UncaughtMutant(NamedTuple):
         column: Its column, from zero as cosmic-ray counts it.
         operator: cosmic-ray's operator name.
         mutated: The line the mutation puts in place, or the original line
-            when no test ran it, or the bound came before it ran, and so no
-            mutation was made.
+            when no test ran it and no mutation was made.
         why: Why it fails the step.
     """
 
@@ -121,28 +118,6 @@ def tally_line(tally: Tally) -> str:
     )
 
 
-def render_over_bound(
-    tally: Tally,
-    uncaught: list[UncaughtMutant],
-    not_run: list[UncaughtMutant],
-    quote: Callable[[str], str],
-) -> list[str]:
-    """The lines a run the bound stopped prints before it refuses.
-
-    Args:
-        tally: How the mutants were to be run.
-        uncaught: The mutants already uncaught when the bound came.
-        not_run: The mutants the bound left unrun.
-        quote: Encode a string as JSON, for each line shown.
-
-    Returns:
-        The tally line, then one line per uncaught or unrun mutant in file,
-        line and column order.
-    """
-    ordered = sorted([*uncaught, *not_run], key=_position)
-    return [tally_line(tally), *(mutant_line(mutant, quote) for mutant in ordered)]
-
-
 def render_verdict(
     tally: Tally, uncaught: list[UncaughtMutant], quote: Callable[[str], str]
 ) -> list[str]:
@@ -181,7 +156,6 @@ __all__ = [
     "Uncaught",
     "UncaughtMutant",
     "mutant_line",
-    "render_over_bound",
     "render_verdict",
     "tally_line",
 ]

@@ -1,7 +1,8 @@
 """API's boundary of the lifted mutation step, run after a passing suite (MCPs task e52e5148).
 
 The step's core (``context``, ``changes``, ``sites``, ``cosmic``, ``report``,
-``timing``, ``trials``, ``baseline``, ``step``) is MCPs' ``mcp_shared_py.mutation``, lifted byte for
+``routing``, ``testing_exception``, ``timing``, ``trials``, ``baseline``,
+``workers``, ``step``) is MCPs' ``mcp_shared_py.mutation``, lifted byte for
 byte and pinned in ``tools/maketools/lift-lock.json``. It imports only the
 standard library, and everything that differs between the two repositories
 is bound here and nowhere else:
@@ -20,18 +21,10 @@ is bound here and nowhere else:
 - THE SPAN: a run that made mutants records its time as the check's
   ``mutation testing`` span (:mod:`maketools.bounded_spans`), which
   ``check-budget`` holds to its own bound instead of the five minutes.
-- THE BOUND (MCPs board task 3b386c0d): the step holds itself to that same
-  bound, read from :data:`~maketools.bounded_spans.SEPARATE_BOUNDS`, the one
-  table ``check-budget`` reads it from, so it is written once. MCPs' step
-  reads its own through maketools' ``span-bound`` because it runs as a child
-  of the launcher; here the launcher runs it in process. Once the bound has
-  passed with mutants left, the step starts no further trial and refuses
-  ``MUTATION_OVER_BOUND`` naming each one, so a check too large to mutate
-  ends inside its lease with the reason rather than at the lease's kill.
 
 ``run.py test --mutation`` (:func:`maketools.test_run.run_tests`) calls
-:func:`mutate_after_suite` with the package, its interpreter and the
-suite's environment, which names the run's coverage file.
+:func:`mutate_after_suite` with the package, its interpreter, the suite's
+JUnit report and the suite's environment, which names the run's coverage file.
 """
 
 from __future__ import annotations
@@ -58,7 +51,6 @@ from maketools import _test_hooks
 from maketools.bounded_spans import (
     MUTATION_BOUND_SECONDS,
     MUTATION_SPAN,
-    SEPARATE_BOUNDS,
     SPANS_ENVIRONMENT_KEY,
     record_span,
 )
@@ -236,18 +228,17 @@ def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def mutation_hooks(project: Path, run_dir: Path) -> MutationHooks:
+def mutation_hooks(run_dir: Path) -> MutationHooks:
     """The world the lifted step reaches, bound to maketools' hooks.
 
     Args:
-        project: The package.
         run_dir: The scratch directory the run makes and removes.
 
     Returns:
         The bundle.
     """
     return MutationHooks(
-        run=lambda argv, env: answer(argv, env, project),
+        run=answer,
         now=_test_hooks.now,
         make_run_directory=lambda: made(run_dir),
         remove_tree=_test_hooks.remove_tree,
@@ -289,13 +280,18 @@ def span_sink(environment: Mapping[str, str]) -> Callable[[int], None]:
 
 
 def mutate_after_suite(
-    project: Path, python: str, environment: Mapping[str, str], run_dir: Path
+    project: Path,
+    python: str,
+    suite_report: Path,
+    environment: Mapping[str, str],
+    run_dir: Path,
 ) -> int:
     """Run the lifted step over a package whose suite just passed.
 
     Args:
         project: The package.
         python: Its environment's interpreter.
+        suite_report: The xunit1 JUnit XML report the suite just wrote.
         environment: The suite's environment, naming its coverage file.
         run_dir: A directory that does not exist yet, for the step's files.
 
@@ -306,7 +302,7 @@ def mutate_after_suite(
         AppError: The step's refusal, by ``platform_core``'s code of the
             same value.
     """
-    hooks = mutation_hooks(project, run_dir)
+    hooks = mutation_hooks(run_dir)
     record = span_sink(environment)
     try:
         return run_in_scratch(
@@ -314,10 +310,9 @@ def mutate_after_suite(
             API_CODEC,
             project,
             python,
-            "",
+            suite_report,
             environment,
             record,
-            lambda: SEPARATE_BOUNDS[MUTATION_SPAN],
         )
     except MutationStepError as refusal:
         raise AppError(MutationErrorCode(refusal.code.value), refusal.detail) from refusal

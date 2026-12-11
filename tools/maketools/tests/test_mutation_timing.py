@@ -1,9 +1,4 @@
-"""Mutation costs are observable without changing which tests or mutants run.
-
-MCPs' own cases for :mod:`maketools.mutation.timing`, lifted from MCPs (MCPs
-board task aee4bf33; ``mcp-shared-py/tests/test_mutation_timing.py``), with
-the import paths made this package's.
-"""
+"""Mutation costs are observable without changing which tests or mutants run."""
 
 from __future__ import annotations
 
@@ -13,15 +8,17 @@ import pytest
 
 from maketools.mutation.step import run_mutation_step
 from maketools.mutation.timing import Phase, Scope, TrialTimings
-from tests._mutation_scenario import scenario_world
-from tests.test_mutation_step import TIMES
+
+from ._mutation_scenario import scenario_world
+from .test_mutation_step import TIMES
 
 
 def test_timings_distinguish_baselines_from_trials_and_preserve_the_verdict() -> None:
-    # One clock read per tick: the start (0) and the bound's read (1); the
-    # whole suite's timing (2 to 5) around its own wall time (3 to 4), so 3 s;
-    # the one round's timing (6 to 7), whose cost the JUnit report gives, so
-    # 1 s; then each trial's timing spans one tick after the bound's read.
+    # One clock read per tick: the start (0) and the bound's read before
+    # STATIC's proof (1); the whole suite's proof timed 2 to 5 around its own
+    # wall time (3 to 4), so 3 s; the bound's read and STATIC's run timed one
+    # tick; test_m.py's proof for KEPT timed 10 to 13, 3 s; then each trial's
+    # timing spans one tick after the bound's read (MCPs task 37ab1578).
     world, _ = scenario_world([*TIMES])
     clock = count()
     context = world.context()
@@ -29,12 +26,12 @@ def test_timings_distinguish_baselines_from_trials_and_preserve_the_verdict() ->
     assert run_mutation_step(context) == 1
     timings = [line for line in world.lines if line.startswith("mutation timing:")]
     assert timings == [
-        "mutation timing: baseline selected runs=1 seconds=1.000",
+        "mutation timing: baseline selected runs=1 seconds=3.000",
         "mutation timing: baseline whole-suite runs=1 seconds=3.000",
         "mutation timing: mutant selected runs=2 seconds=2.000",
         "mutation timing: mutant whole-suite runs=1 seconds=1.000",
         "mutation timing: slow baseline whole-suite seconds=3.000 tests=0",
-        "mutation timing: slow baseline selected seconds=1.000 tests=2",
+        "mutation timing: slow baseline selected seconds=3.000 tests=2",
         "mutation timing: slow mutant whole-suite seconds=1.000 "
         "src/p/m.py:1:9 core/NumberReplacer occurrence=0 tests=0",
         "mutation timing: slow mutant selected seconds=1.000 "

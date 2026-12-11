@@ -10,56 +10,74 @@
     {
       "path": "src/maketools/mutation/baseline.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/baseline.py",
-      "sha256": "567287b3feacdc3c11927bea7ffc2c206c3c70aee902a8ac66c51a6b6ccabd73",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "21219255adb564933eda5e0c79f7567c6fe8795f729208e02b2da2efa665039f",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/changes.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/changes.py",
       "sha256": "f01d40a10fde8b35e507c87186ee15ced092aacf5fb4adf1e92e53ffa29681bf",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/context.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/context.py",
-      "sha256": "8ce555bfdfb69232f13e107bff3414d3e6752e0892b6c313cb584c4dcec36601",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "d262e05d6429b1375eb597301ac0af9b050029677195138c01a0ec46b791fc60",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/cosmic.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/cosmic.py",
-      "sha256": "14512642f68f701892233cc3379f44bdb9ca1a534b7da7d49b3c5d66be24af5d",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "b787d809ceca194a23f0ae80e155455f4b49fb248151efb6654358cdaf2c3538",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/report.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/report.py",
-      "sha256": "999265fd54e4cc067bc1c14ce87edf5799bf51d076c3dd72539cf0fc2104cb46",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "e744021b062309a865add9b9f27e3b578da3a8f6fbac2bc907b69901699d1302",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
+    },
+    {
+      "path": "src/maketools/mutation/routing.py",
+      "source": "mcp-shared-py/src/mcp_shared_py/mutation/routing.py",
+      "sha256": "07f160005125de1b95349e8c63c4cfa78b459d3ae3f86b3225ab5e43b4f07281",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/sites.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/sites.py",
-      "sha256": "0f888ce02130583d16714e84b387424b484f472aecbfb5bbf20e8605aa21e153",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "d196f83b8b9f69e1afc3786637435a7fe587bd45d67000ecbed5952fd26d7802",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/step.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/step.py",
-      "sha256": "f52f492bac39d97fb6b6ce82036d266cc17155538e8cb298d089b3ba19d9ddd2",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "658198bb7e595c277cedf38bf48b720dfa7cacc5e7e50cfb9d4d96e57f9300ea",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
+    },
+    {
+      "path": "src/maketools/mutation/testing_exception.py",
+      "source": "mcp-shared-py/src/mcp_shared_py/mutation/testing_exception.py",
+      "sha256": "9026fdd4d3955a429e3b92676bb4ca27d33d758468e57b035e24fb5ebad23213",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/timing.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/timing.py",
       "sha256": "d669a8e16c696c018ed985c7cd9ef841c770ca0758959ff635b7988cb2ad9126",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/mutation/trials.py",
       "source": "mcp-shared-py/src/mcp_shared_py/mutation/trials.py",
-      "sha256": "d9220721bdca27f1f217da1d24ab541ef4bfd11feb1ed0f298f17a3f1b26d035",
-      "revision": "ac921d48b038b653be9e8df4eafa4c5ff2801e88"
+      "sha256": "4c590e22c4f91473c8aaa1bd561ca7ab0efb43b74e8f4230bf2f53bbe100807a",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
+    },
+    {
+      "path": "src/maketools/mutation/workers.py",
+      "source": "mcp-shared-py/src/mcp_shared_py/mutation/workers.py",
+      "sha256": "a294dc1c41340bb62d55530797ac45455ca32f4096d47622681ba0a1209b461b",
+      "revision": "a2f390a8fe63630a7555071a7b7dadec12f41f54"
     },
     {
       "path": "src/maketools/check_deadline.py",
