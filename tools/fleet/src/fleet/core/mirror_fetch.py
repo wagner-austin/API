@@ -362,6 +362,34 @@ def remove_dead_packs(mirror: pathlib.Path) -> tuple[str, ...]:
     return tuple(removed)
 
 
+def read(mirror: pathlib.Path, *arguments: str) -> str:
+    """Run one git read in a mirror and return its output, stripped.
+
+    Args:
+        mirror: The bare mirror.
+        arguments: git's arguments.
+
+    Returns:
+        Standard output without its surrounding whitespace.
+
+    Raises:
+        AppError: ``EXPORT_FAILED`` naming the command and git's words when
+            it exits non-zero.
+    """
+    answered = _test_hooks.run(
+        ("git", "-C", str(mirror), *arguments), timeout_seconds=INIT_TIMEOUT_SECONDS
+    )
+    if answered["returncode"] != 0:
+        raise AppError(
+            code=FleetErrorCode.EXPORT_FAILED,
+            message=(
+                f"git {' '.join(arguments)} in {mirror} exited {answered['returncode']}: "
+                f"{answered['stderr'].strip()}"
+            ),
+        )
+    return answered["stdout"].strip()
+
+
 def has_commit(mirror: pathlib.Path, sha: str) -> bool:
     """Whether the mirror already holds the commit.
 
@@ -561,6 +589,7 @@ __all__ = [
     "fetch_ref",
     "git_failure",
     "has_commit",
+    "read",
     "remove_dead_packs",
     "turn_lock",
 ]

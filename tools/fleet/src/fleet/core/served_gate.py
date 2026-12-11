@@ -40,7 +40,7 @@ from platform_core.errors import AppError, FleetErrorCode
 from platform_core.json_utils import load_json_str, narrow_json_to_dict, require_list, require_str
 
 from fleet.contracts.project import ProjectConfig
-from fleet.core import _test_hooks
+from fleet.core import mirror_fetch
 
 #: The install step's phase that makes a project a served lane, as MCPs
 #: ``scripts/fleet-prepare/Makefile`` names it and every
@@ -60,9 +60,6 @@ READY: Final = "served-ready: ready: "
 #: How it opens when it may not, the reason after it
 #: (MCPs ``maketools.fleet.served_order.UNREADY``).
 UNREADY: Final = "served-ready: unready: "
-
-#: The deadline of one git read in the hub's mirror.
-GIT_TIMEOUT_SECONDS: Final = 60
 
 #: The deadline of the host's answer: it reads two records and asks git
 #: each commit's ancestry in the host's checkout.
@@ -95,33 +92,6 @@ def served_of(projects: Mapping[str, ProjectConfig], names: Sequence[str]) -> tu
     return tuple(name for name in names if is_served(projects[name]))
 
 
-def _git(mirror: pathlib.Path, *arguments: str) -> str:
-    """Run one git read in the hub's mirror and return its output, stripped.
-
-    Args:
-        mirror: The bare mirror.
-        arguments: git's arguments.
-
-    Returns:
-        Standard output without its surrounding whitespace.
-
-    Raises:
-        AppError: ``EXPORT_FAILED`` naming the command and git's words when
-            it exits non-zero.
-    """
-    argv = ("git", "-C", str(mirror), *arguments)
-    answered = _test_hooks.run(argv, timeout_seconds=GIT_TIMEOUT_SECONDS)
-    if answered["returncode"] != 0:
-        raise AppError(
-            code=FleetErrorCode.EXPORT_FAILED,
-            message=(
-                f"git {' '.join(arguments)} in {mirror} exited {answered['returncode']}: "
-                f"{answered['stderr'].strip()}"
-            ),
-        )
-    return answered["stdout"].strip()
-
-
 def main_commit(mirror: pathlib.Path, sha: str, head: str) -> str:
     """A job's commit as main carries it: its merge-base with main's head.
 
@@ -134,9 +104,9 @@ def main_commit(mirror: pathlib.Path, sha: str, head: str) -> str:
         The full commit.
 
     Raises:
-        AppError: As :func:`_git` says.
+        AppError: As :func:`fleet.core.mirror_fetch.read` says.
     """
-    return _git(mirror, "merge-base", sha, head)
+    return mirror_fetch.read(mirror, "merge-base", sha, head)
 
 
 def host_checkout(mirror: pathlib.Path, head: str, host: str) -> str | None:
@@ -154,10 +124,12 @@ def host_checkout(mirror: pathlib.Path, head: str, host: str) -> str | None:
         answers there ("not applicable", the colossus row).
 
     Raises:
-        AppError: As :func:`_git` says.
+        AppError: As :func:`fleet.core.mirror_fetch.read` says.
         JSONTypeError: When the declaration is not the shape MCPs writes.
     """
-    document = narrow_json_to_dict(load_json_str(_git(mirror, "show", f"{head}:{HOSTS_PATH}")))
+    document = narrow_json_to_dict(
+        load_json_str(mirror_fetch.read(mirror, "show", f"{head}:{HOSTS_PATH}"))
+    )
     for entry in require_list(document, "remotes"):
         remote = narrow_json_to_dict(entry)
         if require_str(remote, "name") == host:
@@ -209,7 +181,6 @@ def read_answer(host: str, output: str) -> str | None:
 
 
 __all__ = [
-    "GIT_TIMEOUT_SECONDS",
     "HOSTS_PATH",
     "LAUNCHER",
     "QUESTION_TIMEOUT_SECONDS",

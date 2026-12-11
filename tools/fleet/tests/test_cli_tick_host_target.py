@@ -192,15 +192,16 @@ class TestTheHostTargetReadsWhatTheTickHands:
     def test_every_flag_the_tick_hands_is_one_the_host_target_parses(self) -> None:
         """The launcher's split and the real verb's parser, over the shipped registry.
 
-        osrs-lab/recorder declares no host target, so the verb refuses it by
-        name once it has parsed every flag and loaded the registry, before
-        anything is fetched; a flag it did not read would be refused first.
+        ``nowhere`` is no repository the shipped ``rendered_remotes`` names,
+        so the verb refuses its project by name once it has parsed every
+        flag and loaded the registry, before anything is fetched; a flag it
+        did not read would be refused first.
         """
         plan = tick.plan_tick(
             pathlib.Path("/api"),
             tick.require_lane("host-target"),
             None,
-            {"--project": "osrs-lab/recorder"},
+            {"--project": "nowhere/desk"},
         )
         launcher, passthrough = rolled_cli.split_command_line(plan["arguments"])
         nothing = FakeRun([])
@@ -210,8 +211,10 @@ class TestTheHostTargetReadsWhatTheTickHands:
             host_target_cli.main([*passthrough, "--config", str(SHIPPED_REGISTRY)])
 
         assert launcher == {"--repo-root": "/api", "--agent": "fleet-host-target"}
-        assert raised.value.code is FleetErrorCode.HOST_TARGET_UNDECLARED
-        assert "project 'osrs-lab/recorder' declares no host_target" in raised.value.message
+        assert raised.value.code is FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN
+        assert raised.value.message.startswith(
+            "nowhere/desk is of no repository rendered_remotes names ("
+        )
         assert nothing.calls == []
 
 

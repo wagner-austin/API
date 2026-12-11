@@ -440,6 +440,7 @@ def workspace_document() -> JSONObject:
         "node_poll_seconds": 180,
         "native_evidence_seconds": 600,
         "prepare_store_remote": "https://github.com/wagner-austin/MCPs.git",
+        "rendered_remotes": [],
         "feed": "runs/feed.jsonl",
         "leases": "runs/leases.json",
         "mirrors": "runs/mirrors",

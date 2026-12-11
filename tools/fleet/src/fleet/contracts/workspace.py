@@ -37,6 +37,8 @@ from fleet.contracts.machine import Machine, decode_machine, encode_machine
 from fleet.contracts.node import NodeConfig
 from fleet.contracts.pins import check_pinned_nodes
 from fleet.contracts.project import ProjectConfig, decode_project_config, encode_project_config
+from fleet.contracts.rendered_remotes import FIELD as RENDERED_REMOTES
+from fleet.contracts.rendered_remotes import decode_rendered_remotes
 from fleet.contracts.resources import decode_names, encode_names
 from fleet.contracts.source import decode_path, decode_remote
 
@@ -148,6 +150,9 @@ class FleetWorkspace(TypedDict):
             workspace's own build into a node's MCPs build store, so the
             runner names those workspaces by this repository's projects
             (:mod:`fleet.contracts.build_store`, MCPs board task 5d55c2e1).
+        rendered_remotes: The repositories whose commits render their own
+            fleet projects, which this registry holds no file for
+            (:mod:`fleet.contracts.rendered_remotes`, MCPs board task bdb69009).
         ledger: Path to the append-only dispatch record. Relative paths
             resolve against the workspace document's own directory, so a
             workspace can be moved without editing it.
@@ -173,6 +178,7 @@ class FleetWorkspace(TypedDict):
     node_poll_seconds: int
     native_evidence_seconds: int
     prepare_store_remote: str
+    rendered_remotes: tuple[str, ...]
     ledger: str
     feed: str
     leases: str
@@ -254,6 +260,7 @@ def encode_fleet_workspace(workspace: FleetWorkspace) -> JSONObject:
         "node_poll_seconds": workspace["node_poll_seconds"],
         "native_evidence_seconds": workspace["native_evidence_seconds"],
         "prepare_store_remote": workspace["prepare_store_remote"],
+        RENDERED_REMOTES: list(workspace["rendered_remotes"]),
         "ledger": workspace["ledger"],
         "feed": workspace["feed"],
         "leases": workspace["leases"],
@@ -552,6 +559,7 @@ def decode_fleet_workspace(value: JSONValue) -> FleetWorkspace:
         prepare_store_remote=decode_remote(
             require_str(value, "prepare_store_remote"), field="prepare_store_remote"
         ),
+        rendered_remotes=decode_rendered_remotes(value),
         ledger=require_str(value, "ledger"),
         feed=require_str(value, "feed"),
         leases=require_str(value, "leases"),

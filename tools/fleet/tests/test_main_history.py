@@ -25,6 +25,7 @@ from tests._main_history_repos import (
     IDENTITY,
     PINNED,
     READ_AT,
+    loaded,
     merged_repository,
     messages,
     mirror_of,
@@ -234,11 +235,30 @@ class TestSourceRemotes:
             ),
         )
 
-        remotes, disagreeing = main_history.source_remotes(projects)
+        remotes, disagreeing = main_history.source_remotes(projects, ())
 
         assert remotes == {"MCPs": mcps}
         assert disagreeing == (
             f"FLEET_MAIN_REMOTES_DISAGREE: slime's projects name {slime_https}, {slime_ssh}; "
+            "its main was not read",
+        )
+
+    def test_reads_a_rendering_repository_that_has_no_registry_file(self) -> None:
+        """MCPs board task bdb69009: osrs-lab's projects are rendered in its
+        own tree, so only ``rendered_remotes`` names it; one the registry
+        also sources from agrees when the remote is the same, and two
+        remotes for one name still disagree."""
+        mcps = "https://github.com/wagner-austin/MCPs.git"
+        rendered = "https://example.invalid/owner/rendered.git"
+        other = "ssh://git@example.invalid/owner/MCPs.git"
+
+        agreed, none = main_history.source_remotes((source(mcps, "MCPs"),), (mcps, rendered))
+        _, disagreeing = main_history.source_remotes((source(mcps, "MCPs"),), (other,))
+
+        assert agreed == {"MCPs": mcps, "rendered": rendered}
+        assert none == ()
+        assert disagreeing == (
+            f"FLEET_MAIN_REMOTES_DISAGREE: MCPs's projects name {mcps}, {other}; "
             "its main was not read",
         )
 
@@ -337,7 +357,7 @@ class TestMainPass:
 
         with caplog.at_level(logging.WARNING):
             hub_passes.main_pass(
-                queue.load_credentials(), IDENTITY, "FLEET_REGISTRY_EMPTY", mirrors_root=tmp_path
+                queue.load_credentials(), IDENTITY, "FLEET_REGISTRY_EMPTY", loaded=loaded(tmp_path)
             )
 
         assert endpoint.tools == []
@@ -376,7 +396,7 @@ class TestMainPass:
 
         with caplog.at_level(logging.INFO):
             hub_passes.main_pass(
-                queue.load_credentials(), IDENTITY, read, mirrors_root=tmp_path / "mirrors"
+                queue.load_credentials(), IDENTITY, read, loaded=loaded(tmp_path / "mirrors")
             )
 
         assert endpoint.tools == ["dispatch_main_heads", "dispatch_main_publish"]
@@ -448,7 +468,7 @@ class TestMainPass:
 
         with caplog.at_level(logging.INFO):
             hub_passes.main_pass(
-                queue.load_credentials(), IDENTITY, read, mirrors_root=tmp_path / "mirrors"
+                queue.load_credentials(), IDENTITY, read, loaded=loaded(tmp_path / "mirrors")
             )
 
         # MCPs's mirror never held the queue's head, so it is sent with no since.
@@ -498,7 +518,7 @@ class TestMainPass:
 
         with caplog.at_level(logging.WARNING):
             hub_passes.main_pass(
-                queue.load_credentials(), IDENTITY, read, mirrors_root=tmp_path / "mirrors"
+                queue.load_credentials(), IDENTITY, read, loaded=loaded(tmp_path / "mirrors")
             )
 
         assert endpoint.tools == ["dispatch_main_heads"]
@@ -521,7 +541,7 @@ class TestMainPass:
 
         with caplog.at_level(logging.WARNING):
             hub_passes.main_pass(
-                queue.load_credentials(), IDENTITY, read, mirrors_root=tmp_path / "mirrors"
+                queue.load_credentials(), IDENTITY, read, loaded=loaded(tmp_path / "mirrors")
             )
 
         assert endpoint.tools == []

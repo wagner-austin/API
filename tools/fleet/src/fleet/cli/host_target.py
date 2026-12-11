@@ -7,7 +7,10 @@ Usage:
 MCPs board task 57791f39: osrs-lab's manual-desktop declares ``update`` on
 loki, which keeps every OSRS desktop there on RuneLite's newest release, and
 the hub runs this command for it every hour. One run fetches the remote's
-default branch into the hub's mirror, takes the project's lease on the node,
+default branch into the hub's mirror, the remote ``rendered_remotes`` names
+for the project's repository, reads the project's row from the head's
+render (osrs-lab declares it in ``manual-desktop/fleet.json``, not the
+registry: MCPs board task bdb69009), takes the project's lease on the node,
 stages that commit there, runs the target as the node's account under its
 deadline (:mod:`fleet.core.host_target`), prints every line make printed
 with the commit, records the end on the feed, gives the lease back, retires
@@ -32,7 +35,7 @@ from collections.abc import Callable, Sequence
 
 from platform_core import cli_args
 from platform_core.cli_boundary import run_cli
-from platform_core.errors import AppError
+from platform_core.errors import AppError, FleetErrorCode
 from platform_core.logging import LogFormat, LogLevel, get_logger, setup_logging
 from platform_core.report_line import emit_error_line, emit_line
 
@@ -41,7 +44,7 @@ from fleet.contracts.feed import FeedKind
 from fleet.contracts.host_target import HostTarget
 from fleet.contracts.lease import Lease
 from fleet.contracts.node import NodeConfig
-from fleet.contracts.workspace import require_project
+from fleet.contracts.project import ProjectConfig
 from fleet.core import (
     _test_hooks,
     commit_stage,
@@ -50,6 +53,7 @@ from fleet.core import (
     leases,
     retire_owed,
     run_lease,
+    spec_plans,
 )
 
 _log = get_logger(__name__)
@@ -132,7 +136,9 @@ def run(
 
     Args:
         loaded: The workspace and its resolved record paths.
-        project: The project key.
+        project: The project key, of a repository the workspace's
+            ``rendered_remotes`` names, whose default branch's render holds
+            its row (:func:`fleet.core.spec_plans.rendered_plan`).
         agent: Board label of the caller, which the lease names.
         session_id: That caller's session UUID.
         emit: Where each of make's lines and the summary line go.
@@ -141,19 +147,73 @@ def run(
         make's exit status, or ``timeout``'s when the deadline stopped it.
 
     Raises:
-        AppError: ``WORKSPACE_PROJECT_UNKNOWN``, ``HOST_TARGET_UNDECLARED``,
-            ``WORKSPACE_NODE_UNKNOWN`` or ``NODE_DISABLED`` before anything
-            is fetched; ``PROJECT_REMOTE_MISSING`` or a fetch's code before
-            the lease; ``LEASE_HELD`` from the lease; a staging or transport
-            code once it is held, after the lease is given back; and
-            ``DISPATCH_FAILED`` from a retire the node answered and failed.
+        AppError: ``WORKSPACE_PROJECT_UNKNOWN`` before anything is fetched
+            for a project of no rendering repository; a fetch's code; as
+            :func:`fleet.core.spec_plans.rendered_plan` reads the head's
+            row; then as :func:`run_plan` runs it.
     """
-    plan = require_project(loaded.workspace, project)
+    remote = spec_plans.rendered_remote(loaded.workspace, project)
+    branch = export.prepare_default_branch(loaded.mirrors, remote=remote)
+    plan = spec_plans.rendered_plan(
+        loaded.workspace, branch["mirror"], head=branch["head"], project=project
+    )
+    return run_plan(
+        loaded,
+        project=project,
+        plan=plan,
+        branch=branch,
+        remote=remote,
+        agent=agent,
+        session_id=session_id,
+        emit=emit,
+    )
+
+
+def run_plan(
+    loaded: _config.LoadedWorkspace,
+    *,
+    project: str,
+    plan: ProjectConfig,
+    branch: export.DefaultBranch,
+    remote: str,
+    agent: str,
+    session_id: str,
+    emit: Callable[[str], None],
+) -> int:
+    """Run a project's host target as the row its fetched head renders declares it.
+
+    Args:
+        loaded: The workspace and its resolved record paths.
+        project: The project key.
+        plan: Its row at the head.
+        branch: The default branch fetched into the hub's mirror.
+        remote: The remote it was fetched from.
+        agent: Board label of the caller, which the lease names.
+        session_id: That caller's session UUID.
+        emit: Where each of make's lines and the summary line go.
+
+    Returns:
+        make's exit status, or ``timeout``'s when the deadline stopped it.
+
+    Raises:
+        AppError: Before the lease, ``HOST_TARGET_UNDECLARED``,
+            ``WORKSPACE_NODE_UNKNOWN``, ``NODE_DISABLED``,
+            ``PROJECT_REMOTE_MISSING``, or ``PROJECT_SPEC_INVALID`` for a row
+            sourced from another remote; ``LEASE_HELD`` from the lease; a
+            staging or transport code once it is held, after the lease is
+            given back; and ``DISPATCH_FAILED`` from a retire the node
+            answered and failed.
+    """
     declared = host_target.require_host_target(project, plan)
     node_name = declared["node"]
     node = host_target.require_host_node(loaded.workspace, declared)
     source = export.require_source(project, plan["source"])
-    branch = export.prepare_default_branch(loaded.mirrors, remote=source["remote"])
+    if source["remote"] != remote:
+        raise AppError(
+            FleetErrorCode.PROJECT_SPEC_INVALID,
+            f"{project} at {branch['head'][:12]} of {remote} declares its source at "
+            f"{source['remote']}, so its commit is not the one fetched",
+        )
     lease = run_lease.take(
         loaded.leases,
         loaded.feed,
@@ -247,7 +307,7 @@ def entrypoint() -> None:
     raise SystemExit(run_cli(main, emit=emit_line, emit_error=emit_error_line))
 
 
-__all__ = ["entrypoint", "main", "run"]
+__all__ = ["entrypoint", "main", "run", "run_plan"]
 
 
 # Without this, `python -m fleet.cli.host_target` imports the module, runs

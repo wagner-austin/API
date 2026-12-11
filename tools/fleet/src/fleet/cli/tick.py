@@ -383,7 +383,7 @@ def _host_target_plan(api_root: pathlib.Path, node: str | None, project: str) ->
 
     The tick runs on the machine holding the control duty, named by its
     hostname, which is where the hub's mirrors and records are; the node the
-    target runs on is the project's registry entry's, never the tick's.
+    target runs on is the project's row's, never the tick's.
 
     Args:
         api_root: The API checkout.
@@ -400,7 +400,7 @@ def _host_target_plan(api_root: pathlib.Path, node: str | None, project: str) ->
     if node is not None:
         raise ValueError(
             f"FLEET_TICK_USAGE: the {Lane.HOST_TARGET.value} lane takes no {NODE_FLAG}; the "
-            "node a host target runs on is its project's registry entry's"
+            "node a host target runs on is its project's row's"
         )
     label, session = runner_identity(Lane.HOST_TARGET, _test_hooks.hostname())
     return TickPlan(

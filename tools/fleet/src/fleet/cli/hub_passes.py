@@ -16,6 +16,7 @@ from platform_core.json_utils import JSONObject
 from platform_core.logging import get_logger
 from platform_core.mcp_client import McpCredentials
 
+from fleet.cli import _config
 from fleet.contracts.machine import Machine
 from fleet.core import declared, main_history, observe, runner_reap_dropped
 
@@ -65,7 +66,7 @@ def main_pass(
     identity: JSONObject,
     read: declared.RegistryRead | str,
     *,
-    mirrors_root: pathlib.Path,
+    loaded: _config.LoadedWorkspace,
 ) -> None:
     """Publish the default-branch history of every repository the registry sources from.
 
@@ -86,7 +87,9 @@ def main_pass(
         identity: This runner's identity arguments; the publication is its.
         read: This tick's read of the rolled registry, or why it read
             nothing, in which case no main is read either.
-        mirrors_root: The hub's mirrors directory.
+        loaded: The rolled workspace: its mirrors directory, and its
+            ``rendered_remotes``, the repositories with no registry file
+            that are read beside those the registry sources from.
 
     Raises:
         AppError: From a queue call, its refusal of a malformed publication
@@ -95,10 +98,12 @@ def main_pass(
     if isinstance(read, str):
         _log.warning("read no main history: the rolled registry was not read")
         return
-    remotes, disagreeing = main_history.source_remotes(read["projects"])
+    remotes, disagreeing = main_history.source_remotes(
+        read["projects"], loaded.workspace["rendered_remotes"]
+    )
     for line in disagreeing:
         _log.warning("%s", line)
-    reads, unread = main_history.read_mains(mirrors_root, remotes)
+    reads, unread = main_history.read_mains(loaded.mirrors, remotes)
     for line in unread:
         _log.warning("read no main history for %s", line)
     if not reads:

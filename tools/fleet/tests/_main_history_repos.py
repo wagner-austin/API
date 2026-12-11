@@ -13,8 +13,11 @@ import pathlib
 import pytest
 from platform_core.json_utils import JSONObject
 
+from fleet.cli._config import LoadedWorkspace
+from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import declared, export
 from tests._git_fixtures import git
+from tests._registry import shipped_workspace
 
 #: The instant every publication here is read at.
 READ_AT = "2026-11-13T22:00:00+00:00"
@@ -150,6 +153,24 @@ def registry(*projects: declared.DeclaredProject) -> declared.RegistryRead:
         machines=(declared.DeclaredMachine(name="sedona", client=False, enabled=True),),
         checked_at=READ_AT,
     )
+
+
+def loaded(mirrors: pathlib.Path, *rendered: str) -> LoadedWorkspace:
+    """The hub's workspace, its mirrors at ``mirrors``.
+
+    Args:
+        mirrors: The mirrors directory.
+        rendered: Its ``rendered_remotes``; none when omitted.
+
+    Returns:
+        The shipped hardware's workspace with those two fields.
+    """
+    workspace: FleetWorkspace = {
+        **shipped_workspace(),
+        "mirrors": str(mirrors),
+        "rendered_remotes": rendered,
+    }
+    return LoadedWorkspace(workspace, mirrors / "registry", mirrors)
 
 
 def messages(caplog: pytest.LogCaptureFixture) -> list[str]:

@@ -41,7 +41,6 @@ from fleet.contracts.live_run import (
     encode_live_run_desktop,
 )
 from fleet.contracts.node import decode_node_config, encode_node_config
-from fleet.contracts.project import ProjectConfig
 from fleet.contracts.workspace import FleetWorkspace
 from fleet.core import _test_hooks
 from fleet.core._test_hooks import CommandResult
@@ -62,8 +61,10 @@ from tests._queue_fakes import (
     Unanswered,
     claimed_job,
     queue_job,
+    wire_spec,
 )
 from tests._registry import shipped_workspace
+from tests._specs import spec_of
 from tests._thread_fakes import in_order_executor
 from tests.conftest import FakeRun, failed, ok
 
@@ -108,28 +109,43 @@ JOB_2 = "11111111-2222-4333-8444-555555555552"
 EMPTY = dump_json_str({"claimed": None})
 
 
-def _loaded(
-    tmp_path: pathlib.Path, *, include_project: bool = True, with_source: bool = True
-) -> _config.LoadedWorkspace:
-    shipped = shipped_workspace()
-    projects: dict[str, ProjectConfig] = {}
-    if include_project:
-        base_project = shipped["projects"]["osrs-lab/quick-run"]
-        projects["osrs-lab/quick-run"] = (
-            base_project if with_source else {**base_project, "source": None}
-        )
+#: The live run's project as osrs-lab renders it from ``quick-run/fleet.json``
+#: (MCPs board task bdb69009): the job carries it, and no registry row exists.
+QUICK_RUN: JSONObject = {
+    "worker_ram_gb": 1.5,
+    "minimum_workers": 4,
+    "expected_minutes": 25,
+    "required_tags": ["linux"],
+    "source": {
+        "remote": "https://github.com/wagner-austin/osrs-lab.git",
+        "path": "quick-run",
+        "install": [],
+        "companions": [],
+    },
+}
+
+
+def _loaded(tmp_path: pathlib.Path) -> _config.LoadedWorkspace:
+    """Shipped hardware with loki's desktop, registering no project."""
     loki = node(host="loki", gpu=None, models=None)
     loki["live_run_desktop"] = LOKI_DESKTOP
     workspace: FleetWorkspace = {
-        **shipped,
+        **shipped_workspace(),
         "mirrors": str(tmp_path / "mirrors"),
         "nodes": {"loki": loki},
-        "projects": projects,
+        "projects": {},
     }
     return _config.LoadedWorkspace(workspace, tmp_path / "registry", tmp_path)
 
 
-def _live_run_wire(job_id: str, status: str, *, sha: str | None = DEFAULT_SHA) -> JSONObject:
+def _live_run_wire(
+    job_id: str,
+    status: str,
+    *,
+    sha: str | None = DEFAULT_SHA,
+    project: JSONObject | None = QUICK_RUN,
+) -> JSONObject:
+    """A live-run job's wire row, carrying ``project`` as its spec unless None."""
     return queue_job(
         id=job_id,
         command="live-run",
@@ -138,6 +154,7 @@ def _live_run_wire(job_id: str, status: str, *, sha: str | None = DEFAULT_SHA) -
         requestedNode="loki",
         sha=sha,
         liveRunRequest=WIRE_REQUEST,
+        projectSpec=None if project is None else wire_spec(spec_of(project)),
     )
 
 
@@ -522,7 +539,8 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
             loaded, QUEUE_CREDENTIALS, RUNNER_IDENTITY, alias="loki", node=loki, roll=roll
         )
 
-    # Missing sha raises QUEUE_ANSWER_MALFORMED; unknown project & missing source refuse cleanly.
+    # Missing sha raises QUEUE_ANSWER_MALFORMED; a job carrying no spec of an
+    # unregistered project, and a spec with no source, refuse cleanly.
     no_sha = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed", sha=None)}))
     with pytest.raises(AppError, match="missing liveRunRequest or sha"):
         run_one_live_run(
@@ -535,32 +553,37 @@ def test_drain_live_runs_executes_back_to_back_fifo_and_handles_edge_cases(
             job=no_sha,
         )
 
-    job1 = claimed_job(dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed")}))
+    unspecified = _live_run_wire(JOB_1, "claimed", project=None)
     refuse_q = FakeQueue([dump_json_str({"job": _live_run_wire(JOB_1, "refused")})])
     _test_hooks.http_post = refuse_q
     run_one_live_run(
-        _loaded(tmp_path, include_project=False),
+        loaded,
         QUEUE_CREDENTIALS,
         RUNNER_IDENTITY,
         alias="loki",
         node=loki,
         desktop=LOKI_DESKTOP,
-        job=job1,
+        job=claimed_job(dump_json_str({"claimed": unspecified})),
     )
     assert refuse_q.arguments[0]["status"] == "refused"
+    assert str(refuse_q.arguments[0]["detail"]).startswith("WORKSPACE_PROJECT_UNKNOWN")
 
+    sourceless = {key: value for key, value in QUICK_RUN.items() if key != "source"}
     refuse_src_q = FakeQueue([dump_json_str({"job": _live_run_wire(JOB_1, "refused")})])
     _test_hooks.http_post = refuse_src_q
     run_one_live_run(
-        _loaded(tmp_path, include_project=True, with_source=False),
+        loaded,
         QUEUE_CREDENTIALS,
         RUNNER_IDENTITY,
         alias="loki",
         node=loki,
         desktop=LOKI_DESKTOP,
-        job=job1,
+        job=claimed_job(
+            dump_json_str({"claimed": _live_run_wire(JOB_1, "claimed", project=sourceless)})
+        ),
     )
     assert refuse_src_q.arguments[0]["status"] == "refused"
+    assert str(refuse_src_q.arguments[0]["detail"]).startswith("PROJECT_REMOTE_MISSING")
 
 
 def test_live_run_worker_concurrency_one_and_failure_propagation(

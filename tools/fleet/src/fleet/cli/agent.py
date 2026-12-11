@@ -548,7 +548,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     registry = declared.read_declared(project_root)
     hub_passes.publish_pass(credentials, identity, registry)
-    hub_passes.main_pass(credentials, identity, registry, mirrors_root=loaded.mirrors)
+    hub_passes.main_pass(credentials, identity, registry, loaded=loaded)
     hub_passes.observe_pass(
         loaded.workspace["machines"], identity, loaded.workspace["native_evidence_seconds"]
     )

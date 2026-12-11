@@ -33,7 +33,7 @@ from fleet.contracts.dispatch import (
 )
 from fleet.contracts.live_run import LiveRunDesktopConfig, LiveRunRequest
 from fleet.contracts.node import NodeConfig
-from fleet.core import _test_hooks, export, queue
+from fleet.core import _test_hooks, export, queue, spec_plans
 from fleet.core.live_run_execute import LIVE_RUN_SSH_CUSHION_SECONDS, execute_live_run
 from fleet.core.live_run_scripts import LIVE_RUN_BUILD_OVERHEAD_SECONDS
 from fleet.core.queue_transport import unanswered
@@ -93,17 +93,13 @@ def run_one_live_run(
         AppError: Only from queue reporting calls (not unanswered transport).
     """
     request, sha = _require_live_run_payload(job)
-    project_plan = loaded.workspace["projects"].get(job["project"])
-    if project_plan is None:
-        job_close.refuse(
-            credentials,
-            job,
-            identity,
-            detail=f"PROJECT_UNKNOWN: project {job['project']!r} is not declared in registry",
-        )
-        return
+    # The job carries its project's row as its commit renders it (osrs-lab
+    # declares quick-run in its own folder, MCPs board task bdb69009); a job
+    # without one names a registered project.
     try:
-        source = export.require_source(job["project"], project_plan["source"])
+        source = export.require_source(
+            job["project"], spec_plans.job_plan(loaded.workspace, job)["source"]
+        )
     except AppError as refusal:
         job_close.refuse(
             credentials,

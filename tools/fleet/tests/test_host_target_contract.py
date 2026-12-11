@@ -1,10 +1,9 @@
 """A project's host target in the registry, and what its decoders refuse (MCPs board task 57791f39).
 
-Criterion A2: osrs-lab/manual-desktop declares host target ``update`` on
-node loki, and a malformed host target is refused by name. The values each
-case expects are written by hand from the task: the shipped declaration is
-the one the task names, and each refusal's field is the key its case
-spoiled. The round-trip property runs over generated host targets, and each
+Criterion A2: a malformed host target is refused by name, and the registry
+names the remote whose render declares osrs-lab/manual-desktop's (MCPs
+board task bdb69009). The values each case expects are written by hand from
+the task: each refusal's field is the key its case spoiled. The round-trip property runs over generated host targets, and each
 spoiled form is one encode never produces.
 """
 
@@ -24,7 +23,7 @@ from fleet.contracts.host_target import (
 )
 from fleet.contracts.project import decode_project_config, encode_project_config
 from fleet.contracts.workspace import decode_fleet_workspace, encode_fleet_workspace
-from fleet.core import host_target, remote, run_lease
+from fleet.core import host_target, remote, run_lease, spec_plans
 from tests._registry import shipped_workspace
 from tests.test_contracts import _project, _workspace
 
@@ -69,11 +68,15 @@ def _declared() -> JSONObject:
 
 
 class TestTheShippedRegistry:
-    def test_manual_desktop_runs_update_on_loki(self) -> None:
-        project = shipped_workspace()["projects"]["osrs-lab/manual-desktop"]
+    def test_manual_desktop_is_read_from_osrs_lab_s_own_render(self) -> None:
+        """MCPs board task bdb69009: osrs-lab declares manual-desktop's host
+        target in its own ``manual-desktop/fleet.json``, so the registry
+        holds no file for it and names the remote the hourly run fetches."""
+        workspace = shipped_workspace()
 
-        assert project["host_target"] == HostTarget(
-            target="update", node="loki", workers=6, deadline_seconds=1800
+        assert "osrs-lab/manual-desktop" not in workspace["projects"]
+        assert spec_plans.rendered_remote(workspace, "osrs-lab/manual-desktop") == (
+            "https://github.com/wagner-austin/osrs-lab.git"
         )
 
 

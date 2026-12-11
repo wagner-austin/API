@@ -2,8 +2,10 @@
 
 Each case drives ``python -m fleet.cli.host_target``'s own ``main`` over a
 real registry, real git and real ``sh``: the remote is a real repository
-(git's ``url.<path>.insteadOf`` points the registry's https remote at it, so
-the hub's real fetch reads it), the hub's mirror and bundle are real, and
+whose head renders the project's row, as osrs-lab's renders manual-desktop's
+(MCPs board task bdb69009; git's ``url.<path>.insteadOf`` points the
+registry's ``rendered_remotes`` https remote at it, so the hub's real fetch
+reads it), the hub's mirror and bundle are real, and
 every ssh the stage, the run and the retire send is carried out on this
 machine by :func:`tests._on_this_machine.on_this_machine`, so the node's
 scripts are the ones a node runs. The remote's Makefile has a target that
@@ -24,7 +26,7 @@ import time
 
 import pytest
 from platform_core.errors import AppError, FleetErrorCode
-from platform_core.json_utils import JSONObject, JSONTypeError
+from platform_core.json_utils import JSONObject, dump_json_str
 
 from fleet.cli import _config
 from fleet.cli import host_target as host_target_cli
@@ -32,8 +34,17 @@ from fleet.contracts.feed import FeedKind
 from fleet.contracts.host_target import HostTarget
 from fleet.contracts.project import ProjectConfig
 from fleet.contracts.retire_record import RetireState
-from fleet.contracts.workspace import FleetWorkspace
-from fleet.core import _test_hooks, host_target, leases, names, records, retire_owed, run_lease
+from fleet.core import (
+    _test_hooks,
+    export,
+    host_target,
+    leases,
+    names,
+    records,
+    retire_owed,
+    run_lease,
+    spec_plans,
+)
 from tests._git_fixtures import git
 from tests._hub_and_node import HubAndNode
 from tests._make_interrupted import make_interrupted
@@ -49,9 +60,10 @@ from tests.conftest import (
     workspace_document,
 )
 
-#: The project the cases run, and the remote its registry line declares.
+#: The project the cases run, and the remote of the repository rendering it,
+#: whose name is the key's first segment (MCPs board task bdb69009).
 PROJECT = "games/desk"
-REMOTE = "https://github.com/example/desk.git"
+REMOTE = "https://github.com/example/games.git"
 
 #: The identity the lease names.
 AGENT = "opus-mcps-1127-cd54"
@@ -79,15 +91,14 @@ MAKEFILE = (
 )
 
 
-def _remote(tmp_path: pathlib.Path) -> tuple[pathlib.Path, str]:
-    """A real repository with two commits on its default branch.
+def _remote(tmp_path: pathlib.Path) -> pathlib.Path:
+    """A real repository whose default branch's first commit holds version one.
 
     Args:
         tmp_path: The case's directory.
 
     Returns:
-        The repository, and its default branch's head, read by the test's
-        own git.
+        The repository.
     """
     repo = tmp_path / "remote"
     (repo / "desk").mkdir(parents=True)
@@ -96,42 +107,75 @@ def _remote(tmp_path: pathlib.Path) -> tuple[pathlib.Path, str]:
     (repo / "desk" / "version.txt").write_text("version one\n", encoding="utf-8")
     git(repo, "add", "--all")
     git(repo, "commit", "--quiet", "-m", "one")
-    (repo / "desk" / "version.txt").write_text("version two\n", encoding="utf-8")
-    git(repo, "commit", "--quiet", "--all", "-m", "two")
-    return repo, git(repo, "rev-parse", "HEAD")
+    return repo
 
 
 def _registry(
-    tmp_path: pathlib.Path, *, host_target_entry: JSONObject | None, enabled: bool = True
-) -> pathlib.Path:
-    """Write a registry whose one project runs on lavender, staged under the case's directory.
+    tmp_path: pathlib.Path,
+    repo: pathlib.Path,
+    *,
+    host_target_entry: JSONObject | None,
+    enabled: bool = True,
+    source_remote: str = REMOTE,
+) -> tuple[pathlib.Path, str]:
+    """Commit the project's row in the remote's render, and write a registry naming the remote.
+
+    The second commit holds version two and ``scripts/fleet/fleet-projects.json``
+    declaring the one project on lavender, as osrs-lab's render declares
+    manual-desktop on loki; the registry holds no file for it.
 
     Args:
-        tmp_path: The case's directory.
+        tmp_path: The case's directory, under which lavender stages.
+        repo: The remote's repository.
         host_target_entry: The project's ``host_target``, or None to leave
             the key out.
         enabled: Whether lavender is enabled.
+        source_remote: The remote the row's source names.
 
     Returns:
-        The registry directory, which ``--config`` names.
+        The registry directory, which ``--config`` names, and the remote's
+        head, read by the test's own git.
     """
+    project: JSONObject = {
+        "worker_ram_gb": 1.1,
+        "minimum_workers": 1,
+        "expected_minutes": 5,
+        "required_tags": [],
+        "source": {"remote": source_remote, "path": "desk", "install": [], "companions": []},
+    }
+    if host_target_entry is not None:
+        project["host_target"] = host_target_entry
+    render = repo / spec_plans.RENDERED_PROJECTS
+    render.parent.mkdir(parents=True)
+    render.write_text(dump_json_str({"projects": {PROJECT: project}}), encoding="utf-8")
+    (repo / "desk" / "version.txt").write_text("version two\n", encoding="utf-8")
+    git(repo, "add", "--all")
+    git(repo, "commit", "--quiet", "-m", "two")
     document = workspace_document()
     lavender = machine_document(enabled=enabled)
     machines_of(document)["lavender"] = lavender
     dispatch = lavender["dispatch"]
     assert isinstance(dispatch, dict)
     dispatch["stage_root"] = (tmp_path / "stage").as_posix()
-    project: JSONObject = {
-        "worker_ram_gb": 1.1,
-        "minimum_workers": 1,
-        "expected_minutes": 5,
-        "required_tags": [],
-        "source": {"remote": REMOTE, "path": "desk", "install": [], "companions": []},
-    }
-    if host_target_entry is not None:
-        project["host_target"] = host_target_entry
-    document["projects"] = {PROJECT: project}
-    return write_registry(tmp_path / "registry", document)
+    document["projects"] = {}
+    document["rendered_remotes"] = [REMOTE]
+    return write_registry(tmp_path / "registry", document), git(repo, "rev-parse", "HEAD")
+
+
+def _fetched(loaded: _config.LoadedWorkspace) -> tuple[export.DefaultBranch, ProjectConfig]:
+    """Fetch the remote's head as the verb does, and read the project's row there.
+
+    Args:
+        loaded: The case's workspace.
+
+    Returns:
+        The fetched branch and the row its render declares.
+    """
+    branch = export.prepare_default_branch(loaded.mirrors, remote=REMOTE)
+    plan = spec_plans.rendered_plan(
+        loaded.workspace, branch["mirror"], head=branch["head"], project=PROJECT
+    )
+    return branch, plan
 
 
 def _entry(target: str) -> JSONObject:
@@ -168,20 +212,20 @@ def _argv(registry: pathlib.Path) -> list[str]:
 
 
 @pytest.fixture(name="hub")
-def _hub(tmp_path: pathlib.Path) -> tuple[pathlib.Path, str]:
-    """Point the registry's remote at a real repository and carry ssh out here.
+def _hub(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Point the rendering remote at a real repository and carry ssh out here.
 
     Args:
         tmp_path: The case's directory.
 
     Returns:
-        The repository and its head.
+        The repository.
     """
-    repo, head = _remote(tmp_path)
+    repo = _remote(tmp_path)
     pin_clock(DEMO_NOW)
     _test_hooks.temp_root = FakeTempRoot(tmp_path / "scratch")
     _test_hooks.run = HubAndNode(repo, remote=REMOTE, reachable=True)
-    return repo, head
+    return repo
 
 
 def _kinds(registry: pathlib.Path) -> list[FeedKind]:
@@ -201,11 +245,10 @@ class TestARealRun:
     def test_a_passing_target_prints_its_lines_with_the_head_and_exits_zero(
         self,
         tmp_path: pathlib.Path,
-        hub: tuple[pathlib.Path, str],
+        hub: pathlib.Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _, head = hub
-        registry = _registry(tmp_path, host_target_entry=_entry("pass"))
+        registry, head = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
 
         status = host_target_cli.main(_argv(registry))
 
@@ -225,9 +268,9 @@ class TestARealRun:
         assert _kinds(registry) == [FeedKind.LEASED, FeedKind.STAGED, FeedKind.PASSED]
 
     def test_a_passing_run_gives_its_lease_back_and_retires_its_tree_keeping_the_transcript(
-        self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        registry = _registry(tmp_path, host_target_entry=_entry("pass"))
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
         stage = (tmp_path / "stage").as_posix()
         runs = registry.parent / "runs"
 
@@ -245,11 +288,10 @@ class TestARealRun:
     def test_a_failing_target_exits_with_make_s_status_and_is_retired(
         self,
         tmp_path: pathlib.Path,
-        hub: tuple[pathlib.Path, str],
+        hub: pathlib.Path,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _, head = hub
-        registry = _registry(tmp_path, host_target_entry=_entry("fail"))
+        registry, head = _registry(tmp_path, hub, host_target_entry=_entry("fail"))
 
         status = host_target_cli.main(_argv(registry))
 
@@ -268,14 +310,14 @@ class TestARealRun:
         assert not pathlib.Path(names.run_enclosure(stage, RUN_ID)).exists()
 
     def test_running_as_a_module_runs_the_target(
-        self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
         """The half that goes missing without an ``if __name__`` block.
 
         The passing target, so the exit 0 is make's and never the boundary's
         refusal status 2.
         """
-        registry = _registry(tmp_path, host_target_entry=_entry("pass"))
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
         saved_argv = sys.argv
         saved_module = sys.modules.pop("fleet.cli.host_target", None)
         sys.argv = ["host_target", *_argv(registry)]
@@ -306,44 +348,48 @@ class TestARealRun:
         assert nothing.calls == []
 
 
-def _with_deadline(loaded: _config.LoadedWorkspace, seconds: int) -> _config.LoadedWorkspace:
-    """The loaded workspace with the project's host target stopped after ``seconds``.
+def _with_deadline(plan: ProjectConfig, seconds: int) -> ProjectConfig:
+    """The project's row with its host target stopped after ``seconds``.
 
-    The registry's decoder refuses a deadline under a minute, which guards a
-    deadline written in minutes; a case that waits out a real deadline would
-    then take a minute, so it shortens the declared one after decoding and
-    runs everything else exactly as loaded.
+    The decoder refuses a deadline under a minute, which guards a deadline
+    written in minutes; a case that waits out a real deadline would then
+    take a minute, so it shortens the declared one after decoding and runs
+    everything else exactly as read.
 
     Args:
-        loaded: The workspace the registry decoded.
+        plan: The row the head's render declares.
         seconds: The deadline the case runs under.
 
     Returns:
-        The same workspace, its one project's host target given that deadline.
+        The same row, its host target given that deadline.
     """
-    project = loaded.workspace["projects"][PROJECT]
-    assert project["host_target"] == HostTarget(
+    assert plan["host_target"] == HostTarget(
         target="slow", node="lavender", workers=3, deadline_seconds=60
     )
     short = HostTarget(target="slow", node="lavender", workers=3, deadline_seconds=seconds)
-    shortened: ProjectConfig = {**project, "host_target": short}
-    workspace: FleetWorkspace = {**loaded.workspace, "projects": {PROJECT: shortened}}
-    return _config.LoadedWorkspace(workspace, loaded.registry, loaded.directory)
+    return {**plan, "host_target": short}
 
 
 class TestTheDeadline:
     def test_a_target_outliving_its_deadline_is_stopped_with_timeout_s_status(
-        self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        """The verb itself, fetch, lease, commit staging, run and retire, on a real staged tree."""
-        _, head = hub
-        registry = _registry(tmp_path, host_target_entry=_entry("slow"))
-        loaded = _with_deadline(_config.load_workspace({_config.CONFIG_FLAG: str(registry)}), 1)
+        """The verb's run, lease, commit staging, run and retire, on a real staged tree."""
+        registry, head = _registry(tmp_path, hub, host_target_entry=_entry("slow"))
+        loaded = _config.load_workspace({_config.CONFIG_FLAG: str(registry)})
+        branch, plan = _fetched(loaded)
         printed: list[str] = []
 
         began = time.monotonic()
-        status = host_target_cli.run(
-            loaded, project=PROJECT, agent=AGENT, session_id=SESSION, emit=printed.append
+        status = host_target_cli.run_plan(
+            loaded,
+            project=PROJECT,
+            plan=_with_deadline(plan, 1),
+            branch=branch,
+            remote=REMOTE,
+            agent=AGENT,
+            session_id=SESSION,
+            emit=printed.append,
         )
         took = time.monotonic() - began
 
@@ -389,11 +435,11 @@ class TestTheDeadline:
 
 class TestAFailureAfterTheLease:
     def test_an_unreachable_node_gives_the_lease_back_and_leaves_the_retire_owed(
-        self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        registry = _registry(tmp_path, host_target_entry=_entry("pass"))
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
         runs = registry.parent / "runs"
-        _test_hooks.run = HubAndNode(hub[0], remote=REMOTE, reachable=False)
+        _test_hooks.run = HubAndNode(hub, remote=REMOTE, reachable=False)
 
         with pytest.raises(AppError) as raised:
             host_target_cli.main(_argv(registry))
@@ -404,11 +450,11 @@ class TestAFailureAfterTheLease:
         assert retire_owed.owed_on(runs / retire_owed.RETIRES_FILE, alias="lavender") == (RUN_ID,)
 
     def test_a_lease_another_run_holds_refuses_before_anything_is_staged(
-        self, tmp_path: pathlib.Path, hub: tuple[pathlib.Path, str]
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        registry = _registry(tmp_path, host_target_entry=_entry("pass"))
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
         loaded = _config.load_workspace({_config.CONFIG_FLAG: str(registry)})
-        plan = loaded.workspace["projects"][PROJECT]
+        _, plan = _fetched(loaded)
         leases.acquire(
             loaded.leases,
             run_lease.open_lease(
@@ -424,7 +470,7 @@ class TestAFailureAfterTheLease:
             ),
             now_unix=DEMO_NOW - 60,
         )
-        _test_hooks.run = HubAndNode(hub[0], remote=REMOTE, reachable=False)
+        _test_hooks.run = HubAndNode(hub, remote=REMOTE, reachable=False)
 
         with pytest.raises(AppError) as raised:
             host_target_cli.main(_argv(registry))
@@ -433,46 +479,123 @@ class TestAFailureAfterTheLease:
         assert not (tmp_path / "stage").exists()
 
 
+def _refused(
+    tmp_path: pathlib.Path, hub: pathlib.Path, argv: list[str]
+) -> AppError[FleetErrorCode]:
+    """Run the verb with the node unreachable, and answer its refusal.
+
+    A refusal from before the lease contacts no node, so the unreachable
+    node, which would refuse ``NODE_UNREACHABLE``, is never asked, and
+    nothing is staged.
+
+    Args:
+        tmp_path: The case's directory.
+        hub: The remote's repository.
+        argv: The command line.
+
+    Returns:
+        The refusal.
+    """
+    _test_hooks.run = HubAndNode(hub, remote=REMOTE, reachable=False)
+    with pytest.raises(AppError) as raised:
+        host_target_cli.main(argv)
+    assert not (tmp_path / "stage").exists()
+    return raised.value
+
+
 class TestARefusalBeforeAnythingRuns:
-    def test_a_project_declaring_no_host_target_is_refused_by_name(
-        self, tmp_path: pathlib.Path
+    def test_a_project_of_no_rendering_repository_is_refused_before_any_fetch(
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        registry = _registry(tmp_path, host_target_entry=None)
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
         nothing = FakeRun([])
         _test_hooks.run = nothing
+        argv = [*_argv(registry)[:2], "--project", "desks/desk", *_argv(registry)[4:]]
 
         with pytest.raises(AppError) as raised:
-            host_target_cli.main(_argv(registry))
+            host_target_cli.main(argv)
 
-        assert raised.value.code is FleetErrorCode.HOST_TARGET_UNDECLARED
-        assert f"project {PROJECT!r} declares no host_target" in raised.value.message
+        assert raised.value.code is FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN
+        assert raised.value.message == (
+            f"desks/desk is of no repository rendered_remotes names ({REMOTE}), "
+            "so no render declares it"
+        )
         assert nothing.calls == []
+
+    def test_a_project_the_head_does_not_render_is_refused_by_name(
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
+    ) -> None:
+        registry, head = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
+        argv = [*_argv(registry)[:2], "--project", "games/chair", *_argv(registry)[4:]]
+
+        refused = _refused(tmp_path, hub, argv)
+
+        assert refused.code is FleetErrorCode.WORKSPACE_PROJECT_UNKNOWN
+        assert refused.message == (
+            f"{spec_plans.RENDERED_PROJECTS} at {head[:12]} renders no project 'games/chair'"
+        )
+
+    def test_a_render_holding_no_object_of_projects_is_refused_naming_the_commit(
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
+    ) -> None:
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"))
+        (hub / spec_plans.RENDERED_PROJECTS).write_text('{"projects": []}', encoding="utf-8")
+        git(hub, "commit", "--quiet", "--all", "-m", "three")
+        head = git(hub, "rev-parse", "HEAD")
+
+        refused = _refused(tmp_path, hub, _argv(registry))
+
+        assert refused.code is FleetErrorCode.PROJECT_SPEC_INVALID
+        assert refused.message.startswith(
+            f"{spec_plans.RENDERED_PROJECTS} at {head[:12]} is not an object of projects "
+            "under 'projects': "
+        )
+
+    def test_a_project_declaring_no_host_target_is_refused_by_name(
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
+    ) -> None:
+        registry, _ = _registry(tmp_path, hub, host_target_entry=None)
+
+        refused = _refused(tmp_path, hub, _argv(registry))
+
+        assert refused.code is FleetErrorCode.HOST_TARGET_UNDECLARED
+        assert f"project {PROJECT!r} declares no host_target" in refused.message
 
     def test_a_node_the_registry_holds_disabled_is_asked_nothing(
-        self, tmp_path: pathlib.Path
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        registry = _registry(tmp_path, host_target_entry=_entry("pass"), enabled=False)
-        nothing = FakeRun([])
-        _test_hooks.run = nothing
+        registry, _ = _registry(tmp_path, hub, host_target_entry=_entry("pass"), enabled=False)
 
-        with pytest.raises(AppError) as raised:
-            host_target_cli.main(_argv(registry))
+        refused = _refused(tmp_path, hub, _argv(registry))
 
-        assert raised.value.code is FleetErrorCode.NODE_DISABLED
-        assert raised.value.message.startswith("lavender is declared disabled")
-        assert nothing.calls == []
+        assert refused.code is FleetErrorCode.NODE_DISABLED
+        assert refused.message.startswith("lavender is declared disabled")
 
-    def test_a_node_the_registry_does_not_hold_refuses_the_registry_by_name(
-        self, tmp_path: pathlib.Path
+    def test_a_node_the_registry_does_not_hold_refuses_the_row_by_name(
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
     ) -> None:
-        registry = _registry(tmp_path, host_target_entry={**_entry("pass"), "node": "loki"})
-        nothing = FakeRun([])
-        _test_hooks.run = nothing
+        registry, _ = _registry(tmp_path, hub, host_target_entry={**_entry("pass"), "node": "loki"})
 
-        with pytest.raises(JSONTypeError, match="runs its host target on node 'loki'"):
-            host_target_cli.main(_argv(registry))
+        refused = _refused(tmp_path, hub, _argv(registry))
 
-        assert nothing.calls == []
+        assert refused.code is FleetErrorCode.PROJECT_SPEC_INVALID
+        assert "runs its host target on node 'loki'" in refused.message
+
+    def test_a_row_sourced_from_another_remote_is_refused_naming_both(
+        self, tmp_path: pathlib.Path, hub: pathlib.Path
+    ) -> None:
+        elsewhere = "https://github.com/example/elsewhere.git"
+        registry, head = _registry(
+            tmp_path, hub, host_target_entry=_entry("pass"), source_remote=elsewhere
+        )
+
+        refused = _refused(tmp_path, hub, _argv(registry))
+
+        assert refused.code is FleetErrorCode.PROJECT_SPEC_INVALID
+        assert refused.message == (
+            f"{PROJECT} at {head[:12]} of {REMOTE} declares its source at {elsewhere}, "
+            "so its commit is not the one fetched"
+        )
 
 
 class TestTheNodeAnswer:
