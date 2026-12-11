@@ -8,10 +8,19 @@ from pathlib import Path
 import pytest
 from platform_core.config import config_test_hooks
 
+from fleet.contracts.source import InstallStep
 from fleet.core import names
 from fleet.core.check_figures import BudgetOutcome, read_budget_reading
 from fleet.core.dialect import PROLOGUE
-from fleet.core.lane_budget import read_lane_budget, receipt_path, tail_line, timeout_path
+from fleet.core.lane_budget import (
+    lane_budget_seconds,
+    read_lane_budget,
+    receipt_path,
+    require_lane_bound,
+    stopping_script,
+    tail_line,
+    timeout_path,
+)
 from fleet.core.linux_unit_end import unit_end_script
 
 
@@ -105,3 +114,29 @@ def test_failed_native_stop_cannot_preserve_successful_recipe(
         assert Path(names.log_path(str(tmp_path))).read_text(encoding="utf-8") == (
             f"FLEET_LANE_FINALIZATION_FAILED: native unit result {native_result}\n"
         )
+
+
+def test_netboot_lane_uses_1800s_bound_while_routine_lanes_stay_at_300s() -> None:
+    routine = (InstallStep(phase="install", argv=("make", "install")),)
+    netboot = (
+        InstallStep(phase="install", argv=("make", "install")),
+        InstallStep(phase="netboot-lane", argv=("make", "netboot-lane")),
+    )
+    assert lane_budget_seconds(routine) == 300
+    assert lane_budget_seconds(netboot) == 1800
+    assert require_lane_bound(300) == 300
+    assert require_lane_bound(1800) == 1800
+    with pytest.raises(ValueError, match="native lane budget 600"):
+        require_lane_bound(600)
+
+    script = stopping_script(
+        target="/tmp/run", unit="fleet-netboot", prologue=PROLOGUE, budget_seconds=1800
+    )
+    assert "'1800'" in script
+    assert "1800000000" in script
+    assert "1800s budget was spent" in script
+
+    within = read_budget_reading("FLEET_LANE_BUDGET: 627000000 1800\n")
+    assert within == {"outcome": BudgetOutcome.WITHIN, "seconds": 627, "bound": 1800}
+    over = read_budget_reading("FLEET_LANE_BUDGET: 1800000001 1800\n")
+    assert over == {"outcome": BudgetOutcome.EXCEEDED, "seconds": 1801, "bound": 1800}

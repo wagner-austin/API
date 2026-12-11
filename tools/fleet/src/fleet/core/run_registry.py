@@ -39,7 +39,13 @@ from fleet.core import names
 from fleet.core.check_results import sh_failures_line, sh_results_digest_line, sh_totals_line
 from fleet.core.commit_tree import COMMIT_PATTERN
 from fleet.core.dialect import PROLOGUE
-from fleet.core.lane_budget import stopping_path, stopping_script, tail_line
+from fleet.core.lane_budget import (
+    lane_budget_seconds,
+    require_lane_bound,
+    stopping_path,
+    stopping_script,
+    tail_line,
+)
 from fleet.core.linux_host_env_probe import (
     sh_host_environment_tail_line,
     sh_record_host_environment,
@@ -106,6 +112,7 @@ def launch_script(
     run_id: str,
     registry_commit: str,
     project_path: str | None = None,
+    budget_seconds: int = BUDGET_SECONDS,
 ) -> str:
     """Record the registry commit, start the build as a transient unit, prove it began.
 
@@ -139,6 +146,7 @@ def launch_script(
         ValueError: From :func:`require_registry_commit`.
     """
     recorded = require_registry_commit(registry_commit)
+    bound = require_lane_bound(budget_seconds)
     unit = names.task_name(run_id)
     build = f"{target}/{names.BUILD_STEM}.sh"
     ended = unit_end_path(target)
@@ -160,10 +168,10 @@ def launch_script(
         f"{unit_end_script(target=target, unit=unit, prologue=PROLOGUE)}"
         f"{UNIT_END_DELIMITER}\n"
         f"cat > '{stopping}' <<'{UNIT_END_DELIMITER}'\n"
-        f"{stopping_script(target=target, unit=unit, prologue=PROLOGUE)}"
+        f"{stopping_script(target=target, unit=unit, prologue=PROLOGUE, budget_seconds=bound)}"
         f"{UNIT_END_DELIMITER}\n"
         f"{CHECK_UNIT} start '{unit}' '{target}' '{build}' '{ended}' "
-        f"'{BUDGET_SECONDS}' '{stopping}' '{STOP_GRACE_SECONDS:g}'\n"
+        f"'{bound}' '{stopping}' '{STOP_GRACE_SECONDS:g}'\n"
         f"printf 'launched\\n'\n"
     )
 
@@ -224,6 +232,7 @@ __all__ = [
     "REGISTRY_MARKER",
     "UNIT_END_DELIMITER",
     "WORKING_TREE",
+    "lane_budget_seconds",
     "launch_script",
     "log_tail_script",
     "read_registry",

@@ -492,6 +492,7 @@ def launch(
             run_id=run_id,
             registry_commit=registry_commit,
             project_path=recipe["path"],
+            budget_seconds=run_registry.lane_budget_seconds(recipe["install"]),
         ),
     )
     row = started_row(lease=lease, host=node["host"], workers=workers, detail=f"staged to {target}")

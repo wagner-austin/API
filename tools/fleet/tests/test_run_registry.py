@@ -119,6 +119,21 @@ class TestTheLaunchStartsTheUnit:
         )
         assert f"{CHECK_UNIT} stop '{unit}'\n" in dialect.stop_script(DEMO_RUN_ID)
 
+    def test_a_netboot_launch_passes_the_1800s_bound_to_check_unit(self) -> None:
+        body = run_registry.launch_script(
+            target=TARGET,
+            run_id=DEMO_RUN_ID,
+            registry_commit=ROLLED_COMMIT,
+            budget_seconds=1800,
+        )
+        unit = names.task_name(DEMO_RUN_ID)
+        build = dialect.script_path(TARGET, names.BUILD_STEM)
+        start = (
+            f"\n{CHECK_UNIT} start '{unit}' '{TARGET}' '{build}' '{unit_end_path(TARGET)}' "
+            f"'1800' '{stopping_path(TARGET)}' '{STOP_GRACE_SECONDS:g}'\n"
+        )
+        assert start in body
+
 
 class TestTheTailReadPrintsTheCommit:
     def test_its_text_reads_the_transcript_then_the_record(self) -> None:

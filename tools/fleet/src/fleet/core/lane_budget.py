@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import re
 import shlex
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Final
 
-from corvis_stdlib.check_budget import BUDGET_SECONDS, charged_seconds, exceeds_budget
+from corvis_stdlib.check_budget import BUDGET_SECONDS, charged_seconds
+from corvis_stdlib.span_bounds import NETBOOT_BOUND_SECONDS
 from maketools.check_deadline import deadline_line
 
+from fleet.contracts.source import InstallStep
 from fleet.core import names
 from fleet.core.build_steps import sh_stop_prebuild_steps_lines
 from fleet.core.linux_isolated_build import EXEC_LANE_CGROUP, EXEC_USER
@@ -30,6 +33,34 @@ from fleet.core.slice_load import (
 MARKER: Final = "FLEET_LANE_BUDGET"
 #: A collector frame, whose last occurrence supersedes recipe output.
 LINE: Final = re.compile(rf"^{MARKER}: (.*)$", re.MULTILINE)
+
+#: Install phase marking an explicitly requested netboot lane (MCPs board task 9accc673).
+NETBOOT_LANE_PHASE: Final = "netboot-lane"
+
+#: Allowed native lane budgets: the 300 s routine budget, or 1800 s for the explicit netboot lane.
+ALLOWED_LANE_BOUNDS: Final[frozenset[int]] = frozenset({BUDGET_SECONDS, NETBOOT_BOUND_SECONDS})
+
+
+def lane_budget_seconds(install: Sequence[InstallStep]) -> int:
+    """Return the native unit budget for a recipe's install phases.
+
+    Routine checks are strictly bounded by :data:`BUDGET_SECONDS` (300 s).
+    Only an explicitly requested netboot lane (declaring the ``netboot-lane``
+    install phase) uses :data:`NETBOOT_BOUND_SECONDS` (1800 s).
+    """
+    if any(step["phase"] == NETBOOT_LANE_PHASE for step in install):
+        return NETBOOT_BOUND_SECONDS
+    return BUDGET_SECONDS
+
+
+def require_lane_bound(budget_seconds: int) -> int:
+    """Refuse any native lane budget outside :data:`ALLOWED_LANE_BOUNDS`."""
+    if budget_seconds not in ALLOWED_LANE_BOUNDS:
+        raise ValueError(
+            f"native lane budget {budget_seconds} is not in allowed bounds "
+            f"{sorted(ALLOWED_LANE_BOUNDS)}"
+        )
+    return budget_seconds
 
 
 def receipt_path(target: str) -> str:
@@ -52,7 +83,9 @@ def stopped_path(target: str) -> str:
     return f"{target}/lane-stopped.txt"
 
 
-def stopping_script(*, target: str, unit: str, prologue: str) -> str:
+def stopping_script(
+    *, target: str, unit: str, prologue: str, budget_seconds: int = BUDGET_SECONDS
+) -> str:
     """Capture native elapsed microseconds and print a timeout before killing work.
 
     A unit stopped at its deadline first records the instant its stop
@@ -64,12 +97,20 @@ def stopping_script(*, target: str, unit: str, prologue: str) -> str:
     prints the phases and stores it spent from that instant
     (:func:`tail_line`), after the unit is gone.
     """
+    bound = require_lane_bound(budget_seconds)
     quoted_unit = shlex.quote(unit)
     receipt = shlex.quote(receipt_path(target))
     timeout = shlex.quote(timeout_path(target))
     stopped = shlex.quote(stopped_path(target))
     log = shlex.quote(names.log_path(target))
-    notice = shlex.quote(deadline_line(unit))
+    notice = shlex.quote(
+        deadline_line(unit)
+        if bound == BUDGET_SECONDS
+        else (
+            f"CHECK STOPPED AT ITS BUDGET: {unit} was still running when its {bound}s "
+            "budget was spent, so it fails and every process it started is being stopped."
+        )
+    )
     stop_pressure = "\n".join(
         f"  {line}"
         for line in sh_stop_pressure_lines(
@@ -91,8 +132,8 @@ def stopping_script(*, target: str, unit: str, prologue: str) -> str:
         f'ended="$(systemctl show {quoted_unit} -p ActiveExitTimestampMonotonic --value)"\n'
         'case "$began:$ended" in *[!0-9:]*|:*|*:) exit 2;; esac\n'
         '[ "$began" -gt 0 ] && [ "$ended" -ge "$began" ]\n'
-        f"printf '%s %s\\n' \"$((ended - began))\" '{BUDGET_SECONDS}' > {receipt}\n"
-        f'if [ "$((ended - began))" -gt {BUDGET_SECONDS * 1_000_000} ]; then\n'
+        f"printf '%s %s\\n' \"$((ended - began))\" '{bound}' > {receipt}\n"
+        f'if [ "$((ended - began))" -gt {bound * 1_000_000} ]; then\n'
         f"  printf '%s\\n' over-budget > {timeout}\n"
         "fi\n"
     )
@@ -136,18 +177,20 @@ def read_lane_budget(tail: str) -> tuple[bool, int, int] | None:
     match = re.fullmatch(r"([0-9]+) ([0-9]+)", value)
     if match is None:
         raise ValueError(f"native lane budget receipt is malformed: {value!r}")
-    bound = int(match.group(2))
-    if bound != BUDGET_SECONDS:
-        raise ValueError(f"native lane budget {bound} differs from required {BUDGET_SECONDS}")
+    bound = require_lane_bound(int(match.group(2)))
     elapsed = timedelta(microseconds=int(match.group(1)))
-    return exceeds_budget(elapsed), charged_seconds(elapsed), bound
+    return elapsed > timedelta(seconds=bound), charged_seconds(elapsed), bound
 
 
 __all__ = [
+    "ALLOWED_LANE_BOUNDS",
     "LINE",
     "MARKER",
+    "NETBOOT_LANE_PHASE",
+    "lane_budget_seconds",
     "read_lane_budget",
     "receipt_path",
+    "require_lane_bound",
     "stopped_path",
     "stopping_path",
     "stopping_script",
