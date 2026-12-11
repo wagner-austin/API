@@ -299,7 +299,7 @@ def test_demure_shares_what_its_stack_leaves() -> None:
     quota (MCPs c55de61f94), and 12 GB beyond MemAvailable, so an idle demure
     with 24 GB free grants a 1-core suite the 10 workers 12 GB holds at
     1.1 GB each, fewer than the 16 cores left to dispatch, admits testdb
-    suites (such as MCPs/books-mcp) since MCPs board task 9a3dc994 provisioned
+    suites since MCPs board task 9a3dc994 provisioned
     corvis-fleet-testdb on demure, and still refuses what it cannot run: a
     suite pinned to another node, one needing netns (MCPs/packages/db), and
     one needing the rootless docker lane (MCPs/execution-deploy).
@@ -319,7 +319,6 @@ def test_demure_shares_what_its_stack_leaves() -> None:
         admissible_workers(node["budget"], logical_cores=24, free_ram_gb=24.0, worker_cores=1) == 10
     )
     for project_name in (
-        "MCPs/books-mcp",
         "MCPs/execution-deployed-demure",
         "MCPs/execution-egress-demure",
         "MCPs/execution-served-demure",
@@ -362,14 +361,7 @@ def test_diphtheria_admits_general_pool_suites_and_its_pinned_suites() -> None:
     }
 
     assert set(DIPHTHERIA_PINNED) <= taken
-    for suite in (
-        "MCPs/watcher",
-        "MCPs/mcp-shared",
-        "MCPs/packages/db",
-        "MCPs/doc-extract-api",
-        "MCPs/transcriber-api",
-        "MCPs/pg-backup-sidecar",
-    ):
+    for suite in ("MCPs/mcp-shared", "MCPs/packages/db"):
         admitted = assess(node, idle_state(node), workspace["projects"][suite], node_tags(node))
         assert admitted["code"] is None
         assert admitted["workers"] >= workspace["projects"][suite]["minimum_workers"]

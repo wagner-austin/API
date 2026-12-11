@@ -32,10 +32,9 @@ MCPs's CUDA PACKAGES SYNC INSIDE THEIR SHARED VIRTUALENV (MCPs board task
 e486b11b). They declare ``shared_venv``, so their recipe reads a virtualenv
 per lock in the node's cache generation, and ``fleet.core.shared_venv``
 runs their ``deps`` steps after it is locked and exported rather than at the
-head of the install steps. Each declares its recipe's own install there:
-MCPs/voice-call's check on sedona spent 400 of its 411 s filling a cold one
-inside the clock (fleet job 84376b52). No MCPs checkout is beside this one,
-so the four are pinned (``tests._registry.CUDA_PROJECTS``), not scanned.
+head of the install steps. They are manifest-declared services, so those
+steps are in each one's MCPs ``service.json`` and arrive with its check's
+spec, not in this registry (MCPs board task d01e98e2).
 """
 
 from __future__ import annotations
@@ -46,13 +45,11 @@ from typing import Final
 
 import pytest
 
-from fleet.contracts.source import DEPS_PHASE, InstallStep
+from fleet.contracts.source import InstallStep
 from fleet.contracts.workspace import decode_fleet_workspace
-from tests._registry import CUDA_PROJECTS, shipped_document
+from tests._registry import shipped_document
 
 API: Final[str] = "https://github.com/wagner-austin/API.git"
-
-MCPS: Final[str] = "https://github.com/wagner-austin/MCPs.git"
 
 #: This repository, four hops up from ``tools/fleet/tests/test_*.py``.
 REPO_ROOT: Final[pathlib.Path] = pathlib.Path(__file__).resolve().parents[3]
@@ -159,46 +156,3 @@ def test_no_registered_project_resolves_its_lock_before_the_clock() -> None:
         if step["argv"][:1] == ("poetry",) and "lock" in step["argv"]
     )
     assert resolving == []
-
-
-#: The install an MCPs CUDA package's own setup runs once its lock is checked,
-#: read off each Makefile at MCPs fa81f3ac2 on 2026-12-02 (MCPs board task
-#: e486b11b): embed-api's, transcriber-api's and voice-call's ``setup`` and
-#: doc-extract-api's ``_venv`` each run ``poetry install --no-cache --with dev``.
-MCPS_RECIPE_INSTALL: Final[tuple[str, ...]] = ("install", "--no-cache", "--with", "dev")
-
-
-def _mcps_deps() -> dict[str, tuple[InstallStep, ...]]:
-    """Every registered MCPs project's ``deps`` steps.
-
-    Returns:
-        Each project's steps of phase :data:`DEPS_PHASE`, keyed by its
-        registry name.
-    """
-    deps: dict[str, tuple[InstallStep, ...]] = {}
-    for name, project in decode_fleet_workspace(shipped_document())["projects"].items():
-        source = project["source"]
-        if source is not None and source["remote"] == MCPS:
-            deps[name] = tuple(step for step in source["install"] if step["phase"] == DEPS_PHASE)
-    return deps
-
-
-#: Every registered MCPs project's ``deps`` steps, keyed by registry name.
-MCPS_DEPS: Final[dict[str, tuple[InstallStep, ...]]] = _mcps_deps()
-
-
-@pytest.mark.parametrize("name", CUDA_PROJECTS)
-def test_an_mcps_cuda_package_syncs_its_shared_venv_before_its_check(name: str) -> None:
-    # A shared_venv project's deps steps run inside the node's virtualenv for its
-    # lock (fleet.core.shared_venv.install_order), so its recipe finds it warm
-    # and the clock measures lint and the suite: voice-call spent 400 of 411 s
-    # filling a cold one inside it (fleet job 84376b52).
-    path = name.removeprefix("MCPs/")
-    assert MCPS_DEPS[name] == (
-        InstallStep(phase=DEPS_PHASE, argv=("poetry", "-C", path, *MCPS_RECIPE_INSTALL)),
-    )
-
-
-def test_no_other_mcps_project_syncs_before_its_check() -> None:
-    syncing = sorted(name for name, steps in MCPS_DEPS.items() if steps)
-    assert syncing == list(CUDA_PROJECTS)

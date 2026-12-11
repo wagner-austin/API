@@ -52,12 +52,12 @@ def test_no_retired_project_is_declared() -> None:
 def test_the_workspace_still_declares_its_live_neighbours() -> None:
     """The membership test above reads the same keys a live project has.
 
-    netfile-mcp took sms-gateway's and login-probe's place in the capacity
-    cases, so an empty answer above comes from the rows being gone, not from
-    a key shape no project matches. centipede is keyed at the registry's
-    root as slime and idle were, so it stands for that shape.
+    repo-contracts is keyed under MCPs as sms-gateway and login-probe were,
+    so an empty answer above comes from the rows being gone, not from a key
+    shape no project matches. centipede is keyed at the registry's root as
+    slime and idle were, so it stands for that shape.
     """
-    assert "MCPs/kvm-mcp" in shipped_workspace()["projects"]
+    assert "MCPs/repo-contracts" in shipped_workspace()["projects"]
     assert "centipede" in shipped_workspace()["projects"]
 
 

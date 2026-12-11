@@ -175,7 +175,7 @@ def ready_state(
     state = probed["state"]
     if state is None:
         return closed(alias, None, f"did not answer; claiming nothing: {probed['reason']}")
-    load = tick_load(state, loaded.workspace)
+    load = tick_load(state, loaded.workspace, specs)
     answered = toolchain.attempt_toolchain(node, writer=alias)
     if not isinstance(answered, tuple):
         return closed(
@@ -200,23 +200,29 @@ def ready_state(
     )
 
 
-def tick_load(state: NodeState, workspace: FleetWorkspace) -> TickLoad:
+def tick_load(
+    state: NodeState, workspace: FleetWorkspace, specs: Mapping[str, SpecCandidate]
+) -> TickLoad:
     """Read the tick's load off a node's measured state.
 
     Args:
         state: What the node reported this tick.
         workspace: The registry, whose projects name the workspaces the
             node's build store holds builds of their own for.
+        specs: The queued specs this runner may fit, whose projects name
+            their sources' workspaces too: an MCPs service's row is in its
+            manifest, not the registry (MCPs board task d01e98e2), and the
+            claim's coverage reads which build each of its checks would seed.
 
     Returns:
         Its live runs and their workers, its free memory, the free space on
         its staging drive, its runners' action cache counts, its GPUs,
         whether it is running on its battery and what its build store holds.
     """
-    named = store_projects(
-        {name: project["source"] for name, project in workspace["projects"].items()},
-        workspace["prepare_store_remote"],
-    )
+    sources = {name: project["source"] for name, project in workspace["projects"].items()}
+    for spec in specs.values():
+        sources[spec["project"]] = spec["plan"]["source"]
+    named = store_projects(sources, workspace["prepare_store_remote"])
     return TickLoad(
         runs=state["live"]["runs"],
         workers=state["live"]["workers"],
@@ -372,7 +378,7 @@ def _claimable(
     for drift in tag_drift(node, answered):
         _log.info("%s (%s) %s", alias, node["host"], drift)
     tags = detected_tags(answered)
-    load = tick_load(state, loaded.workspace)
+    load = tick_load(state, loaded.workspace, specs)
     registered = loaded.workspace["projects"]
     candidates: dict[str, ProjectConfig] = {
         **registered,

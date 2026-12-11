@@ -16,11 +16,21 @@ from platform_core.json_utils import JSONValue, dump_json_str, narrow_json_to_di
 
 from fleet.cli import _config, node_agent, node_claim, node_prepare, node_served
 from fleet.cli._config import LoadedWorkspace
-from fleet.cli.node_ready import Gate, Ready, _claimable, _named
+from fleet.cli.node_ready import Gate, Ready, _claimable, _named, tick_load
+from fleet.contracts.build_store import (
+    ProjectBuild,
+    StoredBuild,
+    StoreInventory,
+    StoreReading,
+    TickInventory,
+    WorkspaceBuild,
+)
 from fleet.contracts.dispatch import decode_job
 from fleet.contracts.host_claim import LaunchingPlan
 from fleet.contracts.job_spec import JobSpec
+from fleet.contracts.node import NodeState
 from fleet.contracts.project import ProjectConfig
+from fleet.contracts.source import ProjectSource
 from fleet.contracts.tags import NodeTag
 from fleet.contracts.width_offer import WidthOffer
 from fleet.contracts.workspace import FleetWorkspace
@@ -150,6 +160,38 @@ class TestTheGate:
         assert gate["tick"]["fits"] == ("cpu", "svc")
         # Only the registry declares a served lane, so only its names are asked.
         assert asked == [("cpu",)]
+
+    def test_a_spec_s_project_names_the_store_workspace_its_source_builds(
+        self, tmp_path: pathlib.Path
+    ) -> None:
+        # MCPs board task d01e98e2: an MCPs service's row lives in its
+        # manifest, so only its queued spec says which workspace builds it.
+        loaded = _loaded(tmp_path)
+        source = ProjectSource(
+            remote=loaded.workspace["prepare_store_remote"],
+            path="svc-dir",
+            install=(),
+            companions=(),
+        )
+        specs = {SVC: SpecCandidate(project="svc", plan={**_cpu(), "source": source})}
+        build = StoredBuild(key="d" * 64, packages=("svc-dir",))
+        held = WorkspaceBuild(workspace="svc-dir", key="d" * 64, planned=("svc-dir",))
+        store = StoreReading(
+            observed=DEMO_NOW,
+            inventory=StoreInventory(written=DEMO_NOW, builds=(build,), workspaces=(held,)),
+        )
+        state: NodeState = {**idle_state(loaded.workspace["nodes"]["lavender"]), "store": store}
+
+        load = tick_load(state, loaded.workspace, specs)
+
+        assert load["prepare"]["inventory"] == TickInventory(
+            written=DEMO_NOW,
+            builds=(build,),
+            projects=(ProjectBuild(project="svc", key="d" * 64, planned=("svc-dir",)),),
+        )
+        assert tick_load(state, loaded.workspace, {})["prepare"]["inventory"] == TickInventory(
+            written=DEMO_NOW, builds=(build,), projects=()
+        )
 
     def test_a_lease_on_a_project_holds_its_specs_too(self, tmp_path: pathlib.Path) -> None:
         loaded = _loaded(tmp_path)

@@ -5,7 +5,9 @@ grants, against the memory a node's probe found free (MCPs board task
 939ec5c7): a run's own memory comes off that memory once the run is live, so
 a booking under what the run holds lets a node admit beside it more than fits.
 
-MCPs/embed-api is booked 2.4 GB a worker (MCPs board task ac1d3248). Its
+MCPs/embed-api is booked 2.4 GB a worker (MCPs board task ac1d3248), in its
+MCPs ``service.json`` since this registry dropped its row (MCPs board task
+d01e98e2), so these cases weigh a suite of that shape (:func:`torch_suite`). Its
 ``make check`` installs a fresh CUDA venv on every run (``poetry install
 --no-cache --with dev``: torch 2.10.0+cu128 and the nvidia-* wheels), and
 systemd's accounting of its units on pendragon read 6.6 to 7.2 GB written and
@@ -103,62 +105,79 @@ def pendragon_with(live: LiveLoad) -> tuple[NodeConfig, NodeState]:
     return node, state
 
 
-def weigh(name: str, live: LiveLoad) -> DispatchVerdict:
-    """Admission's answer for the shipped project ``name`` on pendragon beside ``live``.
+def weigh(project: ProjectConfig, live: LiveLoad) -> DispatchVerdict:
+    """Admission's answer for ``project`` on pendragon beside ``live``.
 
     Args:
-        name: The project's registry name.
+        project: The project's declaration.
         live: The runs already live there.
 
     Returns:
         The verdict.
     """
-    project = shipped_workspace()["projects"][name]
     node, state = pendragon_with(live)
     return assess(node, state, project, node_tags(node) | frozenset(project["required_tags"]))
 
 
-def test_embed_api_is_booked_its_run_s_peak_at_its_minimum_of_workers() -> None:
-    embed = shipped_workspace()["projects"]["MCPs/embed-api"]
-    assert embed["minimum_workers"] == EMBED_WORKERS
-    assert embed["worker_ram_gb"] * embed["minimum_workers"] == 4.8
+def torch_suite() -> ProjectConfig:
+    """A suite booked 2.4 GB a worker at a minimum of 2, its run's 4.8 GB peak.
+
+    MCPs/embed-api's row declared it until its manifest took it out of this
+    registry (MCPs board task d01e98e2); it is made from repo-contracts'
+    shipped row, so it carries real tags.
+    """
+    suite = shipped_workspace()["projects"]["MCPs/repo-contracts"].copy()
+    suite["worker_ram_gb"] = 2.4
+    suite["worker_cores"] = 1
+    suite["worker_cores_measurement"] = None
+    suite["minimum_workers"] = EMBED_WORKERS
+    return suite
 
 
-def test_an_idle_pendragon_grants_embed_api_its_two_workers() -> None:
+def shipped(name: str) -> ProjectConfig:
+    """The shipped project ``name``.
+
+    Args:
+        name: Its registry name.
+
+    Returns:
+        Its declaration.
+    """
+    return shipped_workspace()["projects"][name]
+
+
+def test_an_idle_pendragon_grants_the_torch_suite_its_two_workers() -> None:
     idle = LiveLoad(runs=0, workers=0, cores=0, ram_gb=0.0)
-    assert weigh("MCPs/embed-api", idle) == {"workers": 2, "code": None, "reason": ""}
+    assert weigh(torch_suite(), idle) == {"workers": 2, "code": None, "reason": ""}
 
 
-def test_pendragon_refuses_embed_api_beside_the_deploy_rehearsal_and_repo_contracts() -> None:
-    projects = shipped_workspace()["projects"]
+def test_pendragon_refuses_the_torch_suite_beside_the_deploy_rehearsal_and_repo_contracts() -> None:
     live = beside(
-        placed(projects["MCPs/execution-deploy"], DEPLOY_WORKERS),
-        placed(projects["MCPs/repo-contracts"], CONTRACTS_WORKERS),
+        placed(shipped("MCPs/execution-deploy"), DEPLOY_WORKERS),
+        placed(shipped("MCPs/repo-contracts"), CONTRACTS_WORKERS),
     )
-    verdict = weigh("MCPs/embed-api", live)
+    verdict = weigh(torch_suite(), live)
     assert (verdict["workers"], verdict["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
     assert verdict["reason"].startswith(
         "pendragon has 8.2 GB free against a reservation of 1.5 GB for whoever is using it"
     )
 
 
-def test_pendragon_refuses_the_deploy_rehearsal_beside_embed_api_and_repo_contracts() -> None:
-    projects = shipped_workspace()["projects"]
+def test_pendragon_refuses_the_deploy_rehearsal_beside_the_torch_suite_and_repo_contracts() -> None:
     live = beside(
-        placed(projects["MCPs/embed-api"], EMBED_WORKERS),
-        placed(projects["MCPs/repo-contracts"], CONTRACTS_WORKERS),
+        placed(torch_suite(), EMBED_WORKERS),
+        placed(shipped("MCPs/repo-contracts"), CONTRACTS_WORKERS),
     )
-    verdict = weigh("MCPs/execution-deploy", live)
+    verdict = weigh(shipped("MCPs/execution-deploy"), live)
     assert (verdict["workers"], verdict["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
 
 
-def test_pendragon_refuses_repo_contracts_beside_embed_api_and_the_deploy_rehearsal() -> None:
-    projects = shipped_workspace()["projects"]
+def test_pendragon_refuses_repo_contracts_beside_the_torch_suite_and_the_deploy_rehearsal() -> None:
     live = beside(
-        placed(projects["MCPs/embed-api"], EMBED_WORKERS),
-        placed(projects["MCPs/execution-deploy"], DEPLOY_WORKERS),
+        placed(torch_suite(), EMBED_WORKERS),
+        placed(shipped("MCPs/execution-deploy"), DEPLOY_WORKERS),
     )
-    verdict = weigh("MCPs/repo-contracts", live)
+    verdict = weigh(shipped("MCPs/repo-contracts"), live)
     assert (verdict["workers"], verdict["code"]) == (0, FleetErrorCode.NODE_OWNER_RESERVED)
 
 

@@ -42,7 +42,10 @@ registry/         the workspace, split by concern (MCPs board task 4a78c916)
                   ssh key, Cloudflare zone and account and VPN profile digest
   projects/       one file per project, named by its path (projects/MCPs/
                   mcp-shared.json is MCPs/mcp-shared): what it costs, what it
-                  needs and where its commits come from (source)
+                  needs and where its commits come from (source); an MCPs
+                  service has none here, its <svc>/service.json declares
+                  it and its checks carry that spec (MCPs board task
+                  d01e98e2)
 runs/
   ledger.jsonl    append-only; every dispatch ever made from this machine
   feed.jsonl      append-only; the event stream subscribers tail

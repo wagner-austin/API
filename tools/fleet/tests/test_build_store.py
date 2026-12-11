@@ -1,7 +1,7 @@
 """The build store contract: maketools' inventory, its projects and the tick's wire (5d55c2e1).
 
 lenovold's own inventory file (:data:`tests._store_fixtures.LENOVOLD_INVENTORY`)
-is mapped through the registry this commit ships, and the tick's encoding is
+is mapped through the sources that build its workspaces, and the tick's encoding is
 held to a round trip over generated readings and to a refusal of each shape
 the encoder never writes.
 """
@@ -75,11 +75,16 @@ def _inventory(workspaces: list[JSONValue], entries: list[JSONValue] | None = No
 
 
 class TestTheInventory:
-    def test_lenovold_s_workspaces_are_named_by_the_shipped_registry_s_projects(self) -> None:
-        workspace = shipped_workspace()
+    def test_lenovold_s_workspaces_are_named_by_the_projects_their_sources_build(self) -> None:
+        # Both MCPs services' checks carry their manifests' specs since this
+        # registry dropped their rows (MCPs board task d01e98e2); the runner
+        # names the store by those specs' sources beside the registry's.
         named = store_projects(
-            {name: project["source"] for name, project in workspace["projects"].items()},
-            workspace["prepare_store_remote"],
+            {
+                "MCPs/cloudflared": _source(MCPS, "cloudflared"),
+                "MCPs/kvm-mcp": _source(MCPS, "kvm-mcp"),
+            },
+            shipped_workspace()["prepare_store_remote"],
         )
         reading = StoreReading(
             observed=1796377900, inventory=decode_store_inventory(LENOVOLD_INVENTORY)

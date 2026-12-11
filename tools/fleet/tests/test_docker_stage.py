@@ -4,8 +4,9 @@ MCPs/pg-backup-sidecar's container suites build its Dockerfile's
 ``postgres-runtime`` stage, whose apt layer a cold node built inside fleet
 job 4525c66e until the check was stopped at its budget. The project now
 declares the stage, and the node runner builds it before the job's lease
-(:mod:`fleet.core.image_fill`). These cases hold the declaration's grammar,
-its round trip, and the shipped registry.
+(:mod:`fleet.core.image_fill`). These cases hold the declaration's grammar
+and its round trip; pg-backup-sidecar declares the stage in its MCPs
+``service.json``, which its check's spec carries (MCPs board task d01e98e2).
 """
 
 from __future__ import annotations
@@ -15,10 +16,8 @@ from platform_core.json_utils import JSONObject, JSONTypeError, JSONValue
 
 from fleet.contracts.docker_stage import DockerStage, decode_docker_stages
 from fleet.contracts.project import decode_project_config, encode_project_config
-from fleet.contracts.workspace import decode_fleet_workspace
-from tests._registry import shipped_document
 
-#: pg-backup-sidecar's stage, as the registry declares it.
+#: pg-backup-sidecar's stage, as its manifest declares it.
 RUNTIME: DockerStage = DockerStage(
     dockerfile="pg-backup-sidecar/Dockerfile", target="postgres-runtime"
 )
@@ -100,14 +99,3 @@ class TestTheDeclaration:
             "runtime",
             "builder",
         ]
-
-
-def test_pg_backup_sidecar_alone_declares_its_runtime_stage() -> None:
-    workspace = decode_fleet_workspace(shipped_document())
-    declared = {
-        name: project["docker_stages"]
-        for name, project in workspace["projects"].items()
-        if project["docker_stages"]
-    }
-
-    assert declared == {"MCPs/pg-backup-sidecar": (RUNTIME,)}

@@ -36,7 +36,6 @@ from fleet.contracts.project import (
     encode_project_config,
 )
 from fleet.contracts.source import DEPS_PHASE, InstallStep, decode_install
-from fleet.contracts.workspace import decode_fleet_workspace
 from fleet.core import dialect, names, recipe
 from fleet.core.phase_markers import PHASE_MARKER
 from fleet.core.shared_venv import (
@@ -49,7 +48,6 @@ from fleet.core.shared_venv import (
     project_directory,
     shared_venv_lines,
 )
-from tests._registry import CUDA_PROJECTS, shipped_document
 
 #: The export a run is staged to.
 TARGET: Final = "/home/corvis/fleet/stage/MCPs-embed-api-pendragon-1795900000"
@@ -130,14 +128,6 @@ class TestTheDeclaration:
         decoded = decode_project_config(_project(shared_venv=shared))
 
         assert decode_project_config(encode_project_config(decoded)) == decoded
-
-    def test_the_four_cuda_projects_and_no_other_declare_it(self) -> None:
-        workspace = decode_fleet_workspace(shipped_document())
-        declared = sorted(
-            name for name, project in workspace["projects"].items() if project["shared_venv"]
-        )
-
-        assert declared == list(CUDA_PROJECTS)
 
     def test_the_recipe_carries_it(self) -> None:
         plan = decode_project_config(_project(shared_venv=True))

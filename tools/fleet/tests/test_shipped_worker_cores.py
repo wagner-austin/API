@@ -77,9 +77,26 @@ from __future__ import annotations
 from platform_core.errors import FleetErrorCode
 
 from fleet.contracts.node import LiveLoad
+from fleet.contracts.project import ProjectConfig
 from fleet.contracts.tags import node_tags
+from fleet.contracts.workspace import FleetWorkspace
 from fleet.core.capacity import assess
 from tests._registry import idle_state, shipped_workspace
+
+
+def _one_core_suite(workspace: FleetWorkspace) -> ProjectConfig:
+    """A suite of 0.5 GB and one core a worker with a minimum of 2 workers.
+
+    MCPs/kvm-mcp's and MCPs/watcher's rows declared it until their manifests
+    took them out of this registry (MCPs board task d01e98e2); it is made
+    from repo-contracts' shipped row, so it carries real tags.
+    """
+    suite = workspace["projects"]["MCPs/repo-contracts"].copy()
+    suite["worker_ram_gb"] = 0.5
+    suite["worker_cores"] = 1
+    suite["worker_cores_measurement"] = None
+    suite["minimum_workers"] = 2
+    return suite
 
 #: The runs MCPs/repo-contracts' registry row names beside its worker_cores 2.
 CONTRACTS_CORES_MEASUREMENT = (
@@ -222,7 +239,7 @@ def test_lavender_books_mcp_shared_at_the_cores_its_workers_use() -> None:
     retired package's did (MCPs board task ed6b7418), is."""
     workspace = shipped_workspace()
     shared = workspace["projects"]["MCPs/mcp-shared"]
-    netfile = workspace["projects"]["MCPs/kvm-mcp"]
+    netfile = _one_core_suite(workspace)
     contracts = workspace["projects"]["MCPs/repo-contracts"]
     node = workspace["nodes"]["lavender"]
     shared_tags = node_tags(node) | frozenset(shared["required_tags"])
@@ -233,7 +250,6 @@ def test_lavender_books_mcp_shared_at_the_cores_its_workers_use() -> None:
 
     assert shared["worker_cores"] == 2
     assert shared["worker_cores_measurement"] == SHARED_CORES_MEASUREMENT
-    assert (netfile["worker_cores"], netfile["minimum_workers"]) == (1, 2)
     assert (contracts["worker_cores"], contracts["minimum_workers"]) == (2, 3)
     assert assess(node, state, shared, shared_tags) == {"workers": 3, "code": None, "reason": ""}
 
@@ -276,7 +292,7 @@ def test_execution_twin_takes_lavenders_whole_share_and_one_worker_anywhere() ->
     workspace = shipped_workspace()
     twin = workspace["projects"]["MCPs/execution-twin"]
     contracts = workspace["projects"]["MCPs/repo-contracts"]
-    netfile = workspace["projects"]["MCPs/kvm-mcp"]
+    netfile = _one_core_suite(workspace)
     lavender = workspace["nodes"]["lavender"]
     twin_tags = node_tags(lavender) | frozenset(twin["required_tags"])
     contracts_tags = node_tags(lavender) | frozenset(contracts["required_tags"])
@@ -287,7 +303,6 @@ def test_execution_twin_takes_lavenders_whole_share_and_one_worker_anywhere() ->
     assert (twin["worker_cores"], twin["minimum_workers"]) == (8, 1)
     assert twin["worker_cores_measurement"] == TWIN_CORES_MEASUREMENT
     assert (contracts["worker_cores"], contracts["minimum_workers"]) == (2, 3)
-    assert (netfile["worker_cores"], netfile["minimum_workers"]) == (1, 2)
     assert assess(lavender, state, twin, twin_tags) == {"workers": 1, "code": None, "reason": ""}
 
     state["live"] = LiveLoad(runs=1, workers=1, cores=8, ram_gb=4.5)
@@ -342,7 +357,7 @@ def test_lavender_books_repo_contracts_so_watcher_runs_beside_it_at_its_minimum(
     watcher's 4."""
     workspace = shipped_workspace()
     contracts = workspace["projects"]["MCPs/repo-contracts"]
-    watcher = workspace["projects"]["MCPs/watcher"]
+    watcher = _one_core_suite(workspace)
     node = workspace["nodes"]["lavender"]
     contracts_tags = node_tags(node) | frozenset(contracts["required_tags"])
     watcher_tags = node_tags(node) | frozenset(watcher["required_tags"])
@@ -351,7 +366,6 @@ def test_lavender_books_repo_contracts_so_watcher_runs_beside_it_at_its_minimum(
 
     assert (contracts["worker_cores"], contracts["minimum_workers"]) == (2, 3)
     assert contracts["worker_cores_measurement"] == CONTRACTS_CORES_MEASUREMENT
-    assert (watcher["worker_cores"], watcher["minimum_workers"]) == (1, 2)
     assert assess(node, state, contracts, contracts_tags) == {
         "workers": 3,
         "code": None,
@@ -384,12 +398,11 @@ def test_lavender_books_centipede_on_all_its_spare_cores_and_places_nothing_besi
     18 spare cores grant it 7 and leave 4 to a check beside it."""
     workspace = shipped_workspace()
     centipede = workspace["projects"]["centipede"]
-    netfile = workspace["projects"]["MCPs/kvm-mcp"]
+    netfile = _one_core_suite(workspace)
     beside = LiveLoad(runs=1, workers=7, cores=14, ram_gb=10.5)
 
     assert (centipede["worker_cores"], centipede["minimum_workers"]) == (2, 7)
     assert centipede["worker_cores_measurement"] == CENTIPEDE_CORES_MEASUREMENT
-    assert (netfile["worker_cores"], netfile["minimum_workers"]) == (1, 2)
 
     lavender = workspace["nodes"]["lavender"]
     centipede_tags = node_tags(lavender) | frozenset(centipede["required_tags"])

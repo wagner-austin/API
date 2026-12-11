@@ -63,36 +63,9 @@ def test_every_mcps_workspace_install_goes_through_fleet_prepare() -> None:
             phase="workspace-build", argv=(*PREPARE, "workspace-build", "ROOTS=mcp-shared")
         ),
     )
-    assert prepared["MCPs/media-review-mcp"] == (
-        {"phase": "install", "argv": (*PREPARE, "install")},
-        {"phase": "workspace-build", "argv": (*PREPARE, "workspace-build")},
-    )
-    assert prepared["MCPs/instagram-mcp"] == (
-        {"phase": "install", "argv": (*PREPARE, "install")},
-        {"phase": "workspace-build", "argv": (*PREPARE, "workspace-build")},
-        InstallStep(
-            phase="test-database",
-            argv=(*PREPARE, "test-database", "CONTAINER=corvis-fleet-testdb"),
-        ),
-    )
-    instagram = decode_fleet_workspace(shipped_document())["projects"]["MCPs/instagram-mcp"]
-    assert instagram["exclusive_resources"] == ()
-    assert NodeTag.TESTDB in instagram["required_tags"]
-    # MCPs board task 5d0b7ad8: books-mcp's suite runs its tools against
-    # corvis_test; on pendragon, which holds no test database, fleet job
-    # 35113553 stopped at corvis-db's global setup with no test run.
-    assert prepared["MCPs/books-mcp"] == prepared["MCPs/instagram-mcp"]
-    books = decode_fleet_workspace(shipped_document())["projects"]["MCPs/books-mcp"]
-    assert books["exclusive_resources"] == ()
-    assert NodeTag.TESTDB in books["required_tags"]
-    # MCPs board task 73ed3f36: cloudflared's and google-calendar's suites never
-    # open corvis_test, so they neither prepare nor hold the node's test
-    # database and do not queue behind the checks that do.
-    projects = decode_fleet_workspace(shipped_document())["projects"]
-    for name in ("MCPs/cloudflared", "MCPs/google-calendar"):
-        assert prepared[name] == prepared["MCPs/media-review-mcp"]
-        assert projects[name]["exclusive_resources"] == ()
-        assert projects[name]["required_tags"] == (NodeTag.CXX,)
+    # A manifest-declared MCPs service keeps no row here: its install steps and
+    # tags come from its own service.json, rendered into the spec its check
+    # carries (MCPs board task d01e98e2).
     assert unprepared == ["MCPs/phone-release-execution"]
     # Board task 007bfc7e: these lanes run execution and its nested proxy
     # twin. The existing planner includes their dependencies and generated
