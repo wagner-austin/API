@@ -88,7 +88,7 @@ Environment, read where the pump runs (`tools/hpc-wake/runs/credentials.env`):
 TASKBOARD_MCP_API_KEY       taskboard-mcp's own x-api-key
 CORVIS_TENANT_ID            the tenants row whose board is posted to
 FLEET_HEALTH_WAKE_TASK_ID   the standing task posts land in (88b20894, "Fleet health alerts")
-BOARD_WATCH_URL             optional; defaults to taskboard-mcp in MCPs scripts/fleet/stack-endpoints.json
+BOARD_WATCH_URL             optional; defaults to taskboard-mcp/service.json in MCPs
 ```
 
 The post goes out before the offset advances: at-least-once, the family
