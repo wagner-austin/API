@@ -34,6 +34,7 @@ from platform_core.session_label import (
     STACK_ENV_PATH,
     TENANT_ID_NAME,
 )
+from platform_core.stack_endpoints import TASKBOARD_SERVICE
 
 from ci_wake import _test_hooks
 from ci_wake.cli import enrol as enrol_cli
@@ -83,7 +84,7 @@ WRONG = "opus-dashboard-0911"
 #: The files the label resolution reads: the ones the taskboard's url is
 #: formed from, then the MCPs stack's ``.env`` for its credentials.
 STACK_FILES = {
-    **stack_endpoint_files(),
+    **stack_endpoint_files((TASKBOARD_SERVICE,)),
     STACK_ENV_PATH: (
         f"{API_KEY_NAME}=internal-key\n{TENANT_ID_NAME}=2e137b5f-0000-4000-8000-00000000aa\n"
     ),
