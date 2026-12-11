@@ -13,7 +13,7 @@ from platform_core.error_codes_tooling import BoardWatchErrorCode, StackEndpoint
 from platform_core.errors import AppError
 from platform_core.json_utils import dump_json_str
 from platform_core.mcp_testing import DECLARED_TASKBOARD_URL, stack_endpoint_files
-from platform_core.stack_endpoints import STACK_ENDPOINTS_PATH
+from platform_core.stack_endpoints import TASKBOARD_SERVICE, service_manifest_path
 
 from board_watch import _test_hooks
 from board_watch.config import (
@@ -52,7 +52,7 @@ def test_reads_both_secrets_and_defaults_the_url_to_the_declared_taskboard() -> 
 
 def test_a_declaration_without_a_taskboard_refuses_rather_than_guessing() -> None:
     _, files = _without_override()
-    files.contents[STACK_ENDPOINTS_PATH] = dump_json_str({"services": {}})
+    files.contents[service_manifest_path(TASKBOARD_SERVICE)] = dump_json_str({"units": {}})
     with pytest.raises(AppError) as raised:
         load_credentials()
     assert raised.value.code is StackEndpointErrorCode.UNDECLARED
