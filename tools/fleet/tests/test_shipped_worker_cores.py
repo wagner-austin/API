@@ -98,6 +98,7 @@ def _one_core_suite(workspace: FleetWorkspace) -> ProjectConfig:
     suite["minimum_workers"] = 2
     return suite
 
+
 #: The runs MCPs/repo-contracts' registry row names beside its worker_cores 2.
 CONTRACTS_CORES_MEASUREMENT = (
     "Fleet jobs bb4159fd and f5f9366d on lavender and 6b23ca14, 3d1a1569 and 1b8ee2a1 on "
